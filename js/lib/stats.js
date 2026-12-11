@@ -1,0 +1,52 @@
+import { listChanges } from './model.js'
+
+const round1 = (n) => Math.round(n * 10) / 10
+const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null)
+const r1 = (n) => (n == null ? null : round1(n))
+
+// only reps exactly as planned: added (多跑), modified and removed reps are not comparable
+const comparable = (r) => r.kind === 'timed' && r.change == null && r.origin != null && r.timeSec != null
+
+export function sessionStats(session) {
+  const reps = session.reps.filter(comparable)
+  const times = reps.map((r) => r.timeSec)
+  const half = Math.floor(times.length / 2)
+  const hr = reps.filter((r) => r.hrEnd != null).map((r) => r.hrEnd)
+  const rec = reps.filter((r) => r.hrEnd != null && r.hrRecover != null).map((r) => r.hrEnd - r.hrRecover)
+  return {
+    count: times.length,
+    avg: r1(mean(times)),
+    best: times.length ? Math.min(...times) : null,
+    worst: times.length ? Math.max(...times) : null,
+    fade: times.length >= 2 ? r1(mean(times.slice(times.length - half)) - mean(times.slice(0, half))) : null,
+    avgHrEnd: r1(mean(hr)),
+    avgRecovery: r1(mean(rec))
+  }
+}
+
+// sessions: sessionsFor() output (one student, one template, ascending)
+export function compareData(sessions, { limit = 6 } = {}) {
+  const start = Number.isFinite(limit) ? Math.max(0, sessions.length - limit) : 0
+  const picked = sessions.slice(start)
+  const width = Math.max(0, ...picked.flatMap((s) => s.reps.filter((r) => r.origin != null).map((r) => r.origin + 1)))
+  const rows = picked.map((s, i) => ({
+    sessionId: s.id,
+    number: start + i + 1,
+    date: s.date,
+    rpe: s.rpe,
+    stars: s.stars,
+    stats: sessionStats(s),
+    changes: listChanges(s)
+  }))
+  const series = picked.map((s, i) => {
+    const points = Array.from({ length: width }, (_, k) => ({ x: k + 1, y: null, changed: false }))
+    for (const r of s.reps) {
+      if (r.origin == null) continue
+      const p = points[r.origin]
+      p.changed = r.change === 'modified' || r.change === 'removed'
+      p.y = r.change === 'removed' || r.kind !== 'timed' ? null : r.timeSec
+    }
+    return { sessionId: s.id, label: `第${rows[i].number}次 ${s.date.slice(5)}`, points }
+  })
+  return { rows, series }
+}

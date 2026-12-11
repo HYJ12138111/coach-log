@@ -1,0 +1,439 @@
+import {
+  createTemplate, startSession, updateRepResult, editRep, addRep, removeRep, restoreRep,
+  listChanges, finishSession, saveAsNewTemplate, sessionsFor, sessionNumber, cleanRep
+} from '../lib/model.js'
+import { parseDuration, formatDuration, localTime } from '../lib/time.js'
+import { parseQuickPlan, summarizeReps } from '../lib/quickgen.js'
+import { esc, el } from './dom.js'
+import { showView, toast, currentStudent } from './app.js'
+
+const DEFAULT_REP = { label: '400m', distanceM: 400, restSec: 90, kind: 'timed' }
+
+let ctx = null // { container, state, session, template, history, timer }
+
+const now = () => new Date()
+
+async function save(session) {
+  ctx.session = session
+  await ctx.state.db.put('sessions', session)
+}
+
+function parseHr(v) {
+  const t = String(v ?? '').trim()
+  if (!t) return { ok: true, value: null }
+  if (!/^\d{2,3}$/.test(t)) return { ok: false }
+  const n = Number(t)
+  return n >= 30 && n <= 240 ? { ok: true, value: n } : { ok: false }
+}
+
+// ---------- reference values (上次 / 最好) ----------
+function refsFor(origin) {
+  if (origin == null || !ctx.history.length) return ''
+  const vals = ctx.history.map((s) => s.reps.find((r) => r.origin === origin && r.change === null && r.kind === 'timed')?.timeSec).filter((v) => v != null)
+  const last = [...ctx.history].reverse().map((s) => s.reps.find((r) => r.origin === origin && r.change === null)?.timeSec).find((v) => v != null)
+  if (!vals.length) return ''
+  return `上次 ${formatDuration(last)} · 最好 ${formatDuration(Math.min(...vals))}`
+}
+
+// ---------- rest timer ----------
+function stopTimer() {
+  if (ctx?.timer) clearInterval(ctx.timer.id)
+  if (ctx) ctx.timer = null
+}
+
+function startTimer(index, endAt = null) {
+  stopTimer()
+  const rep = ctx.session.reps[index]
+  if (!rep || !rep.restSec) return
+  endAt = endAt ?? Date.now() + rep.restSec * 1000
+  const tick = () => {
+    const box = ctx?.container.querySelector('.timer')
+    if (!box || !box.isConnected) return stopTimer()
+    const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000))
+    box.classList.remove('idle')
+    box.textContent = `第${index + 1}组后休息 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+    box.classList.toggle('zero', left === 0)
+    if (left === 0) {
+      stopTimer()
+      box.textContent = `休息结束，开始第${index + 2}组`
+      if (navigator.vibrate) navigator.vibrate(200)
+    }
+  }
+  ctx.timer = { id: setInterval(tick, 250), index, endAt }
+  tick()
+}
+
+// ---------- start panel ----------
+async function renderStart(container, state, student) {
+  const templates = (await state.db.getAll('templates')).filter((t) => !t.archived)
+  const mine = (await state.db.sessionsByStudent(student.id)).filter((s) => s.status === 'done')
+  const lastUse = (id) => mine.filter((s) => s.templateId === id).map((s) => s.date).sort().pop() || ''
+  templates.sort((a, b) => (lastUse(b.id) || b.createdAt).localeCompare(lastUse(a.id) || a.createdAt))
+  container.innerHTML = `
+    <section class="card">
+      <h2>${esc(student.name)} · 开始一节训练课</h2>
+      <div class="start-grid">
+        <div>
+          <h3>从计划库调出</h3>
+          <ul class="list">
+            ${templates.map((t) => `
+              <li><button class="btn" type="button" style="width:100%;justify-content:space-between" data-start-template="${esc(t.id)}">
+                <span>${esc(t.name)}</span><span class="muted small">${esc(summarizeReps(t.reps))}</span></button></li>`).join('') || '<li class="muted">计划库还是空的</li>'}
+          </ul>
+        </div>
+        <div>
+          <h3>快捷新建</h3>
+          <input id="quick-text" style="width:100%" placeholder="如 400m×8 休90s + 200m×4 休60s" autocomplete="off">
+          <p class="muted" id="quick-preview">输入后预览组数</p>
+          <button class="btn primary" type="button" data-action="quick-start">开始</button>
+        </div>
+        <div>
+          <h3>空白开始</h3>
+          <p class="muted">边练边加组，练完给计划起名，自动进计划库。</p>
+          <button class="btn" type="button" data-action="blank-start">空白开始</button>
+        </div>
+      </div>
+    </section>`
+
+  const input = container.querySelector('#quick-text')
+  input.addEventListener('input', () => {
+    const out = container.querySelector('#quick-preview')
+    if (!input.value.trim()) { out.textContent = '输入后预览组数'; return }
+    try { const reps = parseQuickPlan(input.value); out.textContent = `共 ${reps.length} 组：${summarizeReps(reps)}` } catch (e) { out.textContent = e.message }
+  })
+  let starting = false
+  const begin = async (template, extraReps = []) => {
+    if (starting) return
+    starting = true
+    let s = startSession({ student, template, now: now() })
+    extraReps.forEach((r, i) => { s = addRep(s, r, i, now()) })
+    await state.db.put('sessions', s)
+    await showView('record')
+  }
+  container.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-start-template]')
+    if (t) return begin(templates.find((x) => x.id === t.dataset.startTemplate))
+    const a = e.target.closest('[data-action]')?.dataset.action
+    if (a === 'blank-start') return begin(null)
+    if (a === 'quick-start') {
+      let reps
+      try { reps = parseQuickPlan(input.value) } catch (err) { toast(err.message); return }
+      return begin(null, reps)
+    }
+  })
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') container.querySelector('[data-action="quick-start"]').click() })
+}
+
+// ---------- live session ----------
+function rateButtons(name, max, value) {
+  return Array.from({ length: max }, (_, i) => i + 1)
+    .map((v) => `<button type="button" data-${name}="${v}" class="${value === v ? 'on' : ''}">${name === 'stars' ? '★'.repeat(v) : v}</button>`).join('')
+}
+
+function repRow(r, i, currentIndex) {
+  const cls = ['rep', r.change === 'removed' ? 'removed' : '', i === currentIndex ? 'current' : ''].join(' ')
+  const changed = r.change && ctx.session.templateId ? `<span class="chg">${{ modified: '改动', removed: '删除', added: '新增' }[r.change]}</span>` : ''
+  const result = r.change === 'removed'
+    ? '<td colspan="3" class="muted">本课未跑</td>'
+    : r.kind === 'check'
+      ? `<td colspan="3"><label class="row"><input type="checkbox" class="done" ${r.done ? 'checked' : ''} style="min-height:auto;width:28px;height:28px"> 完成</label></td>`
+      : `<td><input class="time num" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${esc(formatDuration(r.timeSec))}" aria-label="第${i + 1}组用时" placeholder="用时"></td>
+         <td><input class="hr hr-end num" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${r.hrEnd ?? ''}" aria-label="第${i + 1}组即刻心率" placeholder="即刻"></td>
+         <td><input class="hr hr-rec num" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${r.hrRecover ?? ''}" aria-label="第${i + 1}组休息末心率" placeholder="休息末"></td>`
+  return `<tr class="${cls}" data-index="${i}">
+    <td class="idx">${i + 1}</td>
+    <td><button type="button" class="rep-label">${esc(r.label)}</button> <span class="muted small">休${r.restSec}s</span> ${changed}</td>
+    ${result}
+    <td class="ref">${esc(refsFor(r.origin))}</td>
+    <td>${r.change === 'removed' ? '' : `<input class="note" value="${esc(r.note)}" placeholder="备注" aria-label="第${i + 1}组备注" maxlength="60">`}</td>
+  </tr>`
+}
+
+const FIELD_KEYS = ['time', 'hr-end', 'hr-rec', 'note']
+const fieldKey = (input) => {
+  const tr = input.closest && input.closest('tr.rep')
+  if (tr) {
+    const k = FIELD_KEYS.find((c) => input.classList.contains(c))
+    return k ? `tr.rep[data-index="${tr.dataset.index}"] input.${k}` : null
+  }
+  return input.id ? `#${input.id}` : null
+}
+
+// Keep what the coach is typing (not yet committed) and where the cursor is across a redraw.
+function captureInputs(container) {
+  const dirty = []
+  for (const input of container.querySelectorAll('input:not([type=checkbox]), textarea')) {
+    if (input.value !== input.defaultValue) {
+      const key = fieldKey(input)
+      if (key) dirty.push([key, input.value, input.classList.contains('invalid')])
+    }
+  }
+  const a = document.activeElement
+  const focus = a && container.contains(a) ? fieldKey(a) : null
+  return { dirty, focus }
+}
+
+function restoreInputs(container, { dirty, focus }) {
+  for (const [key, value, invalid] of dirty) {
+    const input = container.querySelector(key)
+    if (input) { input.value = value; input.classList.toggle('invalid', invalid) }
+  }
+  if (focus) container.querySelector(focus)?.focus()
+}
+
+function renderSession() {
+  const { container, session: s, template, number } = ctx
+  const kept = captureInputs(container)
+  const student = currentStudent()
+  const currentIndex = s.reps.findIndex((r) => r.change !== 'removed' && !r.done)
+  const changes = s.templateId ? listChanges(s) : []
+  container.innerHTML = `
+    <section class="card">
+      <div class="session-head">
+        <span class="plan-name">${esc(template ? template.name : '新计划（练完命名）')}</span>
+        ${template ? `<span class="chg" style="background:#eee6d8;color:var(--ink)">第${number}次</span>` : ''}
+        <span class="muted">${esc(student.name)} · ${esc(s.date)} ${esc(localTime(new Date(s.startedAt)))} 开始</span>
+        <span class="grow"></span>
+        <span class="timer num${ctx.timer ? '' : ' idle'}" aria-live="polite">${ctx.timer ? '' : '填完用时后自动开始休息倒计时'}</span>
+      </div>
+      ${changes.length ? `<p class="changes">${changes.map((c) => `<span class="chg">${esc(c)}</span>`).join(' ')}</p>` : ''}
+      <table class="reps">
+        <thead><tr><th>#</th><th>内容（点按修改）</th><th>用时</th><th>即刻心率</th><th>休息末</th><th>参考</th><th>备注</th></tr></thead>
+        <tbody>${s.reps.map((r, i) => repRow(r, i, currentIndex)).join('')}</tbody>
+      </table>
+      <div class="row wrap" style="margin-top:12px">
+        <button class="btn" type="button" data-action="add-rep">+ 加一组</button>
+        <input id="append-text" placeholder="追加，如 200m×2 休60s" autocomplete="off">
+        <button class="btn" type="button" data-action="append">追加</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>练后评价</h2>
+      <div class="row wrap"><span style="width:96px">RPE</span><div class="rate">${rateButtons('rpe', 10, s.rpe)}</div></div>
+      <div class="row wrap" style="margin-top:10px"><span style="width:96px">状态</span><div class="rate">${rateButtons('stars', 5, s.stars)}</div></div>
+      <textarea id="session-note" style="margin-top:10px" placeholder="总评备注" maxlength="500">${esc(s.note)}</textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" type="button" data-action="finish">完成本课</button>
+        <span class="grow"></span>
+        <button class="btn ghost" type="button" data-action="discard">放弃本课</button>
+      </div>
+    </section>`
+  if (ctx.timer) startTimer(ctx.timer.index, ctx.timer.endAt)
+  restoreInputs(container, kept)
+}
+
+function focusInRow(index, selector) {
+  const input = ctx.container.querySelector(`tr.rep[data-index="${index}"] ${selector}`)
+  if (input) { input.focus(); input.select?.() }
+}
+
+const ORDER = ['input.time', 'input.hr-end', 'input.hr-rec']
+
+async function onFieldChange(e) {
+  const input = e.target
+  const tr = input.closest('tr.rep')
+  if (tr) {
+    const i = Number(tr.dataset.index)
+    if (input.classList.contains('time')) {
+      const v = input.value.trim() === '' ? null : parseDuration(input.value)
+      if (input.value.trim() !== '' && v == null) { input.classList.add('invalid'); toast('用时格式如 78.2 或 1:18.2'); return }
+      input.defaultValue = input.value
+      const had = ctx.session.reps[i].timeSec
+      await save(updateRepResult(ctx.session, i, { timeSec: v, done: v != null }, now()))
+      if (v != null && had == null) startTimer(i)
+      const free = !ctx.container.contains(document.activeElement) || document.activeElement === document.body
+      renderSession()
+      if (v != null && free) focusInRow(i, 'input.hr-end')
+      return
+    }
+    if (input.classList.contains('hr')) {
+      const { ok, value } = parseHr(input.value)
+      if (!ok) { input.classList.add('invalid'); toast('心率填 30–240 的整数'); return }
+      input.classList.remove('invalid')
+      input.defaultValue = input.value
+      await save(updateRepResult(ctx.session, i, { [input.classList.contains('hr-end') ? 'hrEnd' : 'hrRecover']: value }, now()))
+      return
+    }
+    if (input.classList.contains('note')) input.defaultValue = input.value
+    if (input.classList.contains('note')) return save(updateRepResult(ctx.session, i, { note: input.value.trim() }, now()))
+    if (input.classList.contains('done')) {
+      await save(updateRepResult(ctx.session, i, { done: input.checked }, now()))
+      if (input.checked) startTimer(i)
+      return renderSession()
+    }
+  }
+  if (input.id === 'session-note') input.defaultValue = input.value
+  if (input.id === 'session-note') return save({ ...ctx.session, note: input.value, updatedAt: now().toISOString() })
+}
+
+function onKeydown(e) {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return
+  const tr = e.target.closest('tr.rep')
+  if (!tr) { if (e.target.id === 'append-text') ctx.container.querySelector('[data-action="append"]').click(); return }
+  e.preventDefault()
+  const i = Number(tr.dataset.index)
+  const k = ORDER.findIndex((sel) => e.target.matches(sel))
+  e.target.blur()
+  // after blur's change handler re-renders, move to the next field
+  setTimeout(() => {
+    if (e.target.classList.contains('invalid')) return
+    if (k >= 0 && k < ORDER.length - 1) focusInRow(i, ORDER[k + 1])
+    else if (k === ORDER.length - 1) focusInRow(i + 1, 'input.time')
+  }, 30)
+}
+
+function editDialog(index) {
+  const r = ctx.session.reps[index]
+  const d = el(`<div class="dialog"><form class="card">
+    <h2>第${index + 1}组</h2>
+    ${r.original && r.change === 'modified' ? `<p class="muted">计划原为：${esc(r.original.label)} 休${r.original.restSec}s</p>` : ''}
+    <label class="row">内容 <input id="edit-label" class="grow" value="${esc(r.label)}" maxlength="20"></label>
+    <label class="row">距离(米) <input id="edit-dist" class="grow" inputmode="numeric" value="${r.distanceM ?? ''}" placeholder="可不填"></label>
+    <label class="row">组后休息(秒) <input id="edit-rest" class="grow" inputmode="numeric" value="${r.restSec}"></label>
+    <label class="row">记录方式 <select id="edit-kind" class="grow"><option value="timed"${r.kind === 'timed' ? ' selected' : ''}>计时</option><option value="check"${r.kind === 'check' ? ' selected' : ''}>只记完成</option></select></label>
+    <div class="row">
+      <button class="btn primary" type="submit" data-action="save-edit">保存</button>
+      ${r.change === 'removed'
+        ? '<button class="btn" type="button" data-action="restore-rep">恢复这一组</button>'
+        : '<button class="btn" type="button" data-action="remove-rep">本课不跑这一组</button>'}
+      <span class="grow"></span>
+      <button class="btn ghost" type="button" data-action="cancel">取消</button>
+    </div>
+  </form></div>`)
+  const close = () => d.remove()
+  d.querySelector('#edit-label').addEventListener('input', (e) => {
+    const m = e.target.value.trim().match(/^(\d+(?:\.\d+)?)\s*(m|米|km|公里)$/i)
+    if (m) d.querySelector('#edit-dist').value = Math.round(Number(m[1]) * (/k|公/i.test(m[2]) ? 1000 : 1))
+  })
+  d.querySelector('form').addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const label = d.querySelector('#edit-label').value.trim()
+    if (!label) { toast('内容不能为空'); return }
+    const distRaw = d.querySelector('#edit-dist').value.trim()
+    const rest = Number(d.querySelector('#edit-rest').value)
+    if (distRaw && !(Number(distRaw) > 0)) { toast('距离要填正数'); return }
+    if (!(rest >= 0)) { toast('休息秒数要填数字'); return }
+    await save(editRep(ctx.session, index, { label, distanceM: distRaw ? Number(distRaw) : null, restSec: Math.round(rest), kind: d.querySelector('#edit-kind').value }, now()))
+    close()
+    renderSession()
+  })
+  d.addEventListener('click', async (e) => {
+    const a = e.target.closest('[data-action]')?.dataset.action
+    if (a === 'cancel' || e.target === d) close()
+    if (a === 'remove-rep') { await save(removeRep(ctx.session, index, now())); close(); renderSession() }
+    if (a === 'restore-rep') { await save(restoreRep(ctx.session, index, now())); close(); renderSession() }
+  })
+  document.body.appendChild(d)
+  d.querySelector('#edit-label').focus()
+}
+
+function finishDialog() {
+  const s = ctx.session
+  const isNew = !s.templateId
+  const changes = isNew ? [] : listChanges(s)
+  if (!s.reps.some((r) => r.change !== 'removed')) { toast('还没有任何一组'); return }
+  const d = el(`<div class="dialog"><form class="card">
+    <h2>完成本课</h2>
+    ${isNew ? `<label class="row">计划名称 <input id="plan-name" class="grow" value="${esc(summarizeReps(s.reps))}" maxlength="30"></label>
+      <p class="muted">这节课的内容会存进计划库，下次可直接调出。</p>` : ''}
+    ${changes.length ? `<p>本课有改动：${changes.map((c) => `<span class="chg">${esc(c)}</span>`).join(' ')}</p>
+      <label class="row"><input type="radio" name="save-mode" value="minor" checked style="min-height:auto;width:22px;height:22px"> 保存为本课小改动（计划不变，仍计入「${esc(ctx.template.name)}」的对比）</label>
+      <label class="row"><input type="radio" name="save-mode" value="new" style="min-height:auto;width:22px;height:22px"> 另存为新计划（大改，单独对比）</label>
+      <label class="row">新计划名称 <input id="new-plan-name" class="grow" value="${esc(summarizeReps(s.reps.filter((r) => r.change !== 'removed')))}" maxlength="30"></label>` : ''}
+    <div class="row">
+      <button class="btn primary" type="submit" data-action="confirm-finish">确认完成</button>
+      <span class="grow"></span>
+      <button class="btn ghost" type="button" data-action="cancel">继续记录</button>
+    </div>
+  </form></div>`)
+  d.addEventListener('click', (e) => { if (e.target.closest('[data-action="cancel"]') || e.target === d) d.remove() })
+  let saving = false
+  d.querySelector('form').addEventListener('submit', async (e) => {
+    e.preventDefault()
+    if (saving) return
+    const db = ctx.state.db
+    let session = ctx.session
+    const t = now()
+    const mode = d.querySelector('input[name="save-mode"]:checked')?.value || 'minor'
+    let name = null
+    if (isNew) name = d.querySelector('#plan-name').value
+    else if (mode === 'new') name = d.querySelector('#new-plan-name').value
+    if (name !== null && !name.trim()) { toast('请给计划起个名字'); return }
+    saving = true
+    d.querySelector('[data-action="confirm-finish"]').disabled = true
+    if (name !== null) {
+      const res = saveAsNewTemplate(session, name, t)
+      await db.put('templates', res.template)
+      session = res.session
+    }
+    session = finishSession(session, { rpe: session.rpe, stars: session.stars, note: session.note }, t)
+    await db.put('sessions', session)
+    stopTimer()
+    d.remove()
+    toast('本课已保存')
+    await showView('compare', { templateId: session.templateId })
+  })
+  document.body.appendChild(d)
+}
+
+function bindSession() {
+  const c = ctx.container
+  c.addEventListener('change', onFieldChange)
+  c.addEventListener('keydown', onKeydown)
+  c.addEventListener('input', (e) => { if (e.target.classList.contains('invalid')) e.target.classList.remove('invalid') })
+  c.addEventListener('click', async (e) => {
+    const label = e.target.closest('.rep-label')
+    if (label) return editDialog(Number(label.closest('tr').dataset.index))
+    const rpe = e.target.closest('[data-rpe]')
+    if (rpe) { await save({ ...ctx.session, rpe: Number(rpe.dataset.rpe), updatedAt: now().toISOString() }); return renderSession() }
+    const stars = e.target.closest('[data-stars]')
+    if (stars) { await save({ ...ctx.session, stars: Number(stars.dataset.stars), updatedAt: now().toISOString() }); return renderSession() }
+    const a = e.target.closest('[data-action]')?.dataset.action
+    if (a === 'add-rep') {
+      const last = [...ctx.session.reps].reverse().find((r) => r.change !== 'removed')
+      await save(addRep(ctx.session, last ? cleanRep(last) : DEFAULT_REP, ctx.session.reps.length, now()))
+      return renderSession()
+    }
+    if (a === 'append') {
+      let reps
+      try { reps = parseQuickPlan(c.querySelector('#append-text').value) } catch (err) { toast(err.message); return }
+      let s = ctx.session
+      for (const r of reps) s = addRep(s, r, s.reps.length, now())
+      await save(s)
+      return renderSession()
+    }
+    if (a === 'finish') return finishDialog()
+    if (a === 'discard') {
+      if (!confirm('放弃本课？已填的数据会删除。')) return
+      stopTimer()
+      await ctx.state.db.delete('sessions', ctx.session.id)
+      return showView('record')
+    }
+  })
+}
+
+export async function render(container, state, params = {}) {
+  stopTimer()
+  const student = currentStudent()
+  let session = await state.db.activeSession(student.id)
+  if (!session && params.templateId) {
+    const template = await state.db.get('templates', params.templateId)
+    if (template) {
+      session = startSession({ student, template, now: now() })
+      await state.db.put('sessions', session)
+    }
+  }
+  if (!session) {
+    ctx = null
+    return renderStart(container, state, student)
+  }
+  const template = session.templateId ? await state.db.get('templates', session.templateId) : null
+  const all = await state.db.sessionsByStudent(student.id)
+  ctx = {
+    container, state, session, template, timer: null,
+    history: template ? sessionsFor(all, student.id, template.id) : [],
+    number: template ? sessionNumber(all, session) : null
+  }
+  renderSession()
+  bindSession()
+}
