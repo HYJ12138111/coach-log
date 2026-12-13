@@ -11,14 +11,15 @@ export function sessionStats(session) {
   const reps = session.reps.filter(comparable)
   const times = reps.map((r) => r.timeSec)
   const half = Math.floor(times.length / 2)
+  const sameDistance = reps.length >= 2 && reps[0].distanceM > 0 && reps.every(r => r.distanceM === reps[0].distanceM)
   const hr = reps.filter((r) => r.hrEnd != null).map((r) => r.hrEnd)
   const rec = reps.filter((r) => r.hrEnd != null && r.hrRecover != null).map((r) => r.hrEnd - r.hrRecover)
   return {
     count: times.length,
-    avg: r1(mean(times)),
+    avg: times.length ? Math.round(mean(times) * 100) / 100 : null,
     best: times.length ? Math.min(...times) : null,
     worst: times.length ? Math.max(...times) : null,
-    fade: times.length >= 2 ? r1(mean(times.slice(times.length - half)) - mean(times.slice(0, half))) : null,
+    fade: sameDistance ? Math.round((mean(times.slice(-half)) - mean(times.slice(0, half))) * 100) / 100 : null,
     avgHrEnd: r1(mean(hr)),
     avgRecovery: r1(mean(rec))
   }

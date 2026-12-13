@@ -36,7 +36,9 @@ function refsFor(origin) {
 }
 
 // ---------- rest timer ----------
-function stopTimer() {
+const timerKey = (id) => 'coach-log:rest:' + id
+function stopTimer(keep = false) {
+  if (!keep && ctx?.session) sessionStorage.removeItem(timerKey(ctx.session.id))
   if (ctx?.timer) clearInterval(ctx.timer.id)
   if (ctx) ctx.timer = null
 }
@@ -44,18 +46,20 @@ function stopTimer() {
 function startTimer(index, endAt = null) {
   stopTimer()
   const rep = ctx.session.reps[index]
-  if (!rep || !rep.restSec) return
+  const next = () => ctx.session.reps.findIndex((r,j) => j > index && !r.done && r.change !== 'removed')
+  if (!rep?.done || rep.change === 'removed' || !rep.restSec || next() < 0) return
   endAt = endAt ?? Date.now() + rep.restSec * 1000
+  sessionStorage.setItem(timerKey(ctx.session.id), JSON.stringify({index, endAt}))
   const tick = () => {
     const box = ctx?.container.querySelector('.timer')
-    if (!box || !box.isConnected) return stopTimer()
+    if (!box || !box.isConnected) return stopTimer(true)
     const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000))
     box.classList.remove('idle')
     box.textContent = `第${index + 1}组后休息 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
     box.classList.toggle('zero', left === 0)
     if (left === 0) {
       stopTimer()
-      box.textContent = `休息结束，开始第${index + 2}组`
+      box.textContent = next() < 0 ? '本课各组已完成' : `休息结束，开始第${next() + 1}组`
       if (navigator.vibrate) navigator.vibrate(200)
     }
   }
@@ -72,6 +76,7 @@ async function renderStart(container, state, student) {
   container.innerHTML = `
     <section class="card">
       <h2>${esc(student.name)} · 开始一节训练课</h2>
+      <button class="btn small" data-action="strength" style="margin-bottom:12px">力量训练库 · 动画跟练 →</button>
       <div class="start-grid">
         <div>
           <h3>从计划库调出</h3>
@@ -114,6 +119,7 @@ async function renderStart(container, state, student) {
     const t = e.target.closest('[data-start-template]')
     if (t) return begin(templates.find((x) => x.id === t.dataset.startTemplate))
     const a = e.target.closest('[data-action]')?.dataset.action
+    if (a === 'strength') return showView('library', {strength:true})
     if (a === 'blank-start') return begin(null)
     if (a === 'quick-start') {
       let reps
@@ -187,6 +193,9 @@ function renderSession() {
   const student = currentStudent()
   const currentIndex = s.reps.findIndex((r) => r.change !== 'removed' && !r.done)
   const changes = s.templateId ? listChanges(s) : []
+  const active = s.reps.filter(r => r.change !== 'removed')
+  const complete = active.filter(r => r.done).length
+  if (ctx.timer && !s.reps.some((r,i) => i > ctx.timer.index && r.change !== 'removed' && !r.done)) stopTimer()
   container.innerHTML = `
     <section class="card">
       <div class="session-head">
@@ -194,7 +203,8 @@ function renderSession() {
         ${template ? `<span class="chg" style="background:#eee6d8;color:var(--ink)">第${number}次</span>` : ''}
         <span class="muted">${esc(student.name)} · ${esc(s.date)} ${esc(localTime(new Date(s.startedAt)))} 开始</span>
         <span class="grow"></span>
-        <span class="timer num${ctx.timer ? '' : ' idle'}" aria-live="polite">${ctx.timer ? '' : '填完用时后自动开始休息倒计时'}</span>
+        <b class="num">${complete} / ${active.length} 组</b>
+        <span class="timer num${ctx.timer ? '' : ' idle'}" aria-live="polite">${ctx.timer ? '' : active.length && complete === active.length ? '本课各组已完成' : '填完用时后自动计时'}</span>
       </div>
       ${changes.length ? `<p class="changes">${changes.map((c) => `<span class="chg">${esc(c)}</span>`).join(' ')}</p>` : ''}
       <table class="reps">
@@ -230,6 +240,7 @@ function focusInRow(index, selector) {
 const ORDER = ['input.time', 'input.hr-end', 'input.hr-rec']
 
 async function onFieldChange(e) {
+  const owner = ctx
   const input = e.target
   const tr = input.closest('tr.rep')
   if (tr) {
@@ -240,7 +251,10 @@ async function onFieldChange(e) {
       input.defaultValue = input.value
       const had = ctx.session.reps[i].timeSec
       await save(updateRepResult(ctx.session, i, { timeSec: v, done: v != null }, now()))
+      if (ctx !== owner) return
+      if (v == null && ctx.timer?.index === i) stopTimer()
       if (v != null && had == null) startTimer(i)
+      if (!ctx.container.isConnected) return
       const free = !ctx.container.contains(document.activeElement) || document.activeElement === document.body
       renderSession()
       if (v != null && free) focusInRow(i, 'input.hr-end')
@@ -258,6 +272,8 @@ async function onFieldChange(e) {
     if (input.classList.contains('note')) return save(updateRepResult(ctx.session, i, { note: input.value.trim() }, now()))
     if (input.classList.contains('done')) {
       await save(updateRepResult(ctx.session, i, { done: input.checked }, now()))
+      if (ctx !== owner) return
+      if (!input.checked && ctx.timer?.index === i) stopTimer()
       if (input.checked) startTimer(i)
       return renderSession()
     }
@@ -413,7 +429,7 @@ function bindSession() {
 }
 
 export async function render(container, state, params = {}) {
-  stopTimer()
+  stopTimer(true)
   const student = currentStudent()
   let session = await state.db.activeSession(student.id)
   if (!session && params.templateId) {
@@ -429,8 +445,11 @@ export async function render(container, state, params = {}) {
   }
   const template = session.templateId ? await state.db.get('templates', session.templateId) : null
   const all = await state.db.sessionsByStudent(student.id)
+  if (!container.isConnected) return
+  let saved = null
+  try { saved = JSON.parse(sessionStorage.getItem(timerKey(session.id))) } catch {}
   ctx = {
-    container, state, session, template, timer: null,
+    container, state, session, template, timer: saved?.endAt > Date.now() ? saved : null,
     history: template ? sessionsFor(all, student.id, template.id) : [],
     number: template ? sessionNumber(all, session) : null
   }

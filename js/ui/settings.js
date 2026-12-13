@@ -85,7 +85,7 @@ function fmtTime(iso) {
 export async function render(container, state, params = {}) {
   const students = state.students
   container.innerHTML = `
-    ${params.needStudent ? '<div class="banner">先添加学生，再开始记录。</div>' : ''}
+    ${params.needStudent ? '<div class="banner">添加学生后即可记录跑课。<a class="btn small" href="#strength">直接打开力量训练库</a></div>' : ''}
     <section class="card">
       <h2>学生</h2>
       <form class="row" data-form="add-student">
@@ -104,7 +104,7 @@ export async function render(container, state, params = {}) {
     </section>
     <section class="card">
       <h2>备份与恢复</h2>
-      <p>数据只保存在这台 iPad 上。上次备份：<b id="last-backup">${fmtTime(state.settings.lastBackupAt)}</b></p>
+      <p>数据只保存在当前设备和浏览器。手机和 iPad 之间可用 JSON 备份合并记录。<br>上次备份 <b id="last-backup">${fmtTime(state.settings.lastBackupAt)}</b></p>
       <div class="row wrap">
         <button class="btn primary" type="button" data-action="backup-json">备份全部数据</button>
         <button class="btn" type="button" data-action="backup-csv">导出表格（CSV）</button>

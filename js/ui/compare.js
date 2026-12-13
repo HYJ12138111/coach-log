@@ -6,7 +6,7 @@ import { esc } from './dom.js'
 import { showView, currentStudent } from './app.js'
 
 const dash = (v, f = (x) => x) => (v == null ? '—' : esc(f(v)))
-const signed = (v) => (v > 0 ? `+${v.toFixed(1)}` : v.toFixed(1))
+const signed = (v) => (v > 0 ? '+' : '') + v.toFixed(2) + ' 秒'
 
 export async function render(container, state, params = {}) {
   const student = currentStudent()
@@ -64,7 +64,7 @@ export async function render(container, state, params = {}) {
           <td style="text-align:left">${r.changes.length ? `<span class="chg">${esc(r.changes.join('；'))}</span>` : ''}</td>
         </tr>`).join('')}</tbody>
       </table>
-      <p class="muted small">平均、最快、最慢只算与计划一致的组；掉速 = 后半程平均 − 前半程平均（正数表示后程变慢）；恢复 = 即刻心率 − 休息末心率。</p>
+      <p class="muted small">统计仅含符合计划的计时组。相同距离至少两组才显示掉速，后半组均时减前半组均时，奇数组略过中间一组。正数表示后程变慢。恢复为即刻心率减休息末心率。</p>
     </section>`
 
   container.querySelector('#compare-plan').addEventListener('change', (e) => showView('compare', { templateId: e.target.value }))

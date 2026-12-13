@@ -2,6 +2,7 @@ import { createTemplate, cleanRep } from '../lib/model.js'
 import { parseQuickPlan, summarizeReps } from '../lib/quickgen.js'
 import { esc, el } from './dom.js'
 import { showView, toast, currentStudent } from './app.js'
+import { renderStrength } from './strength.js'
 
 function editDialog(state, template, used) {
   const d = el(`<div class="dialog"><form class="card">
@@ -31,8 +32,18 @@ function editDialog(state, template, used) {
   document.body.appendChild(d)
 }
 
-export async function render(container, state) {
+export async function render(container, state, params = {}) {
   const student = currentStudent()
+  const tabs = el(`<div class="libtabs">
+    <button class="btn" aria-pressed="${!params.strength}">跑步计划</button>
+    <button class="btn" aria-pressed="${!!params.strength}">力量训练库</button>
+  </div>`)
+  tabs.firstElementChild.onclick = () => !student ? showView('settings', { needStudent: true }) : showView('library')
+  tabs.lastElementChild.onclick = () => { if (!params.strength) showView('library', {strength: true}) }
+  if (params.strength || !student) {
+    container.append(tabs)
+    return renderStrength(container, student?.id)
+  }
   const templates = (await state.db.getAll('templates')).filter((t) => !t.archived)
   const sessions = (await state.db.getAll('sessions')).filter((s) => s.status === 'done')
   const mine = sessions.filter((s) => s.studentId === student.id)
@@ -71,6 +82,7 @@ export async function render(container, state) {
       }).join('') || '<p class="muted card">计划库还是空的。在「记录」里快捷新建或空白开始，练完会自动存进来。</p>'}
     </div>`
 
+  container.prepend(tabs)
   container.querySelector('#plan-search').addEventListener('input', (e) => {
     const q = e.target.value.trim().toLowerCase()
     for (const item of container.querySelectorAll('.plan-item')) item.hidden = q !== '' && !item.dataset.name.includes(q)

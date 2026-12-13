@@ -22,14 +22,15 @@ function niceTicks(min, max, count = 4) {
  * opts: {width, height, yLabel, xLabel, xLabels?: string[], format?: (y)=>string}
  */
 export function lineChartSVG(series, opts = {}) {
-  const { width = 640, height = 300, yLabel = '', xLabel = '组', xLabels = null, format = (y) => String(y) } = opts
+  const { width = 640, yLabel = '', xLabel = '组', xLabels = null, format = (y) => String(y) } = opts
+  const legendH = series.length > 1 ? 24 * Math.ceil(series.length / 3) : 0
+  const height = (opts.height ?? 300) + Math.max(0, legendH - 48)
   const pts = series.flatMap((s) => s.points.filter((p) => p.y != null && Number.isFinite(p.y)))
   const head = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="${esc(yLabel)}折线图" font-family="inherit" font-size="13">`
   if (!pts.length) {
     return `${head}<text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="${INK2}">暂无数据</text></svg>`
   }
-  const legendH = series.length > 1 ? 24 * Math.ceil(series.length / 3) : 0
-  const m = { l: 56, r: 16, t: 16, b: 36 + legendH }
+  const m = { l: 80, r: 28, t: 16, b: 36 + legendH }
   const pw = width - m.l - m.r
   const ph = height - m.t - m.b
   let lo = Math.min(...pts.map((p) => p.y))
@@ -49,7 +50,9 @@ export function lineChartSVG(series, opts = {}) {
     out.push(`<line x1="${m.l}" x2="${width - m.r}" y1="${y}" y2="${y}" stroke="${GRID}" stroke-width="1"/>`)
     out.push(`<text x="${m.l - 8}" y="${y + 4}" text-anchor="end" fill="${INK2}">${esc(format(t))}</text>`)
   }
+  const stride = Math.max(1, Math.ceil((xMax - xMin + 1) * (xLabels ? 60 : 28) / pw))
   for (let x = xMin; x <= xMax; x++) {
+    if (x !== xMax && ((x - xMin) % stride || xMax - x < stride)) continue
     const label = xLabels ? xLabels[x - xMin] ?? x : x
     out.push(`<text x="${f1(sx(x))}" y="${height - legendH - 14}" text-anchor="middle" fill="${INK2}">${esc(label)}</text>`)
   }

@@ -1,0 +1,236 @@
+import { moves, plans } from '../lib/exercises.js'
+import { draw, phase } from '../lib/pose.js'
+
+const mmss = s => [Math.floor(s/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')
+const restTypes = ['换边','组间间歇','动作间歇']
+const sessions = new Map()
+let audio
+function beep() {
+  if (!audio || audio.state !== 'running') return
+  const osc = audio.createOscillator(), gain = audio.createGain()
+  osc.frequency.value = 740
+  gain.gain.setValueAtTime(.11,audio.currentTime)
+  gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.32)
+  osc.connect(gain).connect(audio.destination)
+  osc.start(); osc.stop(audio.currentTime+.34)
+}
+function newPlan(index) {
+  return plans[index][3].split(' ').map(part=>{
+    const [id,sets,reps]=part.split(':'), m=moves[id]
+    return {...m, sets:+sets||m.sets, reps:+reps||m.reps, done:0, right:false}
+  })
+}
+const dose=m=>m.sets+' 组 × '+(m.side?'每侧 ':'')+m.reps+(m.hold?' 秒':' 次')
+const duration=m=>m.hold?m.reps:m.reps*m.sec
+const box=m=>['jump','box'].includes(m.id)?'22 -72 416 403':m.id==='dead'||m.id==='bridge'?'22 56 420 270':'46 9 370 321'
+export function renderStrength(root,student) {
+  const key=student||'guest'
+  const s=sessions.get(key)||{index:0,lists:plans.map((_,i)=>newPlan(i)),pos:0,swap:15,gap:120,sound:true,mode:'ready',paused:false}
+  sessions.set(key,s)
+  const $=sel=>root.querySelector(sel)
+  const list=()=>s.lists[s.index], current=()=>list()[s.pos]
+  const next=()=>s.index!==4 && list().findIndex((m,j)=>j>s.pos&&m.done<m.sets)
+  const resting=()=>restTypes.includes(s.mode)
+  const timing=()=>s.mode!=='ready'
+  let demo=!matchMedia('(prefers-reduced-motion: reduce)').matches, preview=0, speed=1, last=0, lastLabel='',lastDraw=''
+  let wake
+  async function stayAwake(){
+    if(!navigator.wakeLock||wake||!root.isConnected||document.hidden)return
+    try {
+      wake=await navigator.wakeLock.request('screen')
+      if(!root.isConnected||!timing()||s.paused) wake.release()
+      wake.addEventListener('release',()=>{wake=null})
+    } catch {}
+  }
+  function unlock(){
+    try{
+      const Audio=window.AudioContext||window.webkitAudioContext
+      if(s.sound && Audio){audio??=new Audio();audio.resume().catch(()=>{})}
+    } catch {}
+    stayAwake()
+  }
+  root.insertAdjacentHTML('beforeend',`
+    <section class="st">
+      <div class="st-intro"><div><small>STRENGTH　/　21 个动作</small><h2>力量训练库</h2></div>
+      <select aria-label="训练阶段" id="st-plan">${plans.map(([name,sub],i)=>`<option value="${i}">${name} · ${sub}</option>`).join('')}</select>
+      <button class="btn small" id="st-audio"></button></div>
+      <div class="st-tip"></div>
+      <div class="st-grid">
+        <aside><input id="st-search" type="search" autocomplete="off" placeholder="搜动作、器械或部位" aria-label="搜索全部动作"><div class="st-list"></div></aside>
+        <div class="st-pane"></div>
+      </div>
+      <details class="st-info"><summary>使用提示与训练安排</summary>
+      <p>阶段按恢复情况选择，无需按周自动升级。先热身，跑量大时从首次体验开始，和教练确认安排。若影响跑课，先减组或暂停。疼痛或异常无力时停止。</p>
+      <p>橙点标示观察位置。侧面动画用于学习节奏，负重与跳跃请教练现场指导。单侧动作先左后右，换边间歇结束后点开始。全部动作页仅单项跟练。</p>
+      <p>组数和进度仅在当前打开的页面内按学生分开保留，刷新会重置，不写入跑课统计。请保持页面在前台，系统静音或锁屏可能使提示音失效。</p></details>
+    </section>`)
+  const sound=()=>$('#st-audio').textContent=s.sound?'提示音 开':'提示音 关'
+  sound()
+  $('#st-audio').onclick=()=>{s.sound=!s.sound;sound();if(s.sound){unlock();beep()}}
+  function menu(){
+    $('#st-plan').value=s.index
+    $('.st-tip').textContent=plans[s.index][2]
+    $('#st-search').hidden=s.index!==4
+    const q=$('#st-search').value.trim()
+    $('.st-list').innerHTML=list().map((m,j)=>{
+      if(s.index===4 && ![m.name,m.group,m.gear,m.target].join('').includes(q))return ''
+      return `<button data-move="${j}" aria-pressed="${s.pos===j}"><svg aria-hidden="true" viewBox="${box(m)}">${draw(m,m.id==='pogo'?.25:m.phases[0][1],true)}</svg><span><b>${m.name}</b><small>${dose(m)}</small></span><em>${m.done===m.sets?'✓':m.done?m.done+'/'+m.sets:String(j+1).padStart(2,'0')}</em></button>`
+    }).join('')||'<p class="muted">没有找到，试试“蹲”或“哑铃”。</p>'
+    const active=$('.st-list [aria-pressed=true]'), parent=$('.st-list')
+    if(active){
+      const a=active.getBoundingClientRect(),b=parent.getBoundingClientRect()
+      if(a.top<b.top||a.bottom>b.bottom)parent.scrollTop+=a.top-b.top
+      if(a.left<b.left||a.right>b.right)parent.scrollLeft+=a.left-b.left
+    }
+  }
+  function choose(index,pos){
+    if(timing()&&!confirm('切换会结束当前计时，已完成的组数保留。继续吗？')){ $('#st-plan').value=s.index;return }
+    s.index=index;s.pos=pos;s.mode='ready';s.paused=false;wake?.release()
+    preview=0;render()
+  }
+  $('#st-plan').onchange=e=>{$('#st-search').value='';choose(+e.target.value,0)}
+  $('#st-search').oninput=menu
+  $('.st-list').onclick=e=>{
+    const b=e.target.closest('[data-move]')
+    if(b&&+b.dataset.move!==s.pos)choose(s.index,+b.dataset.move)
+  }
+  function render(){
+    const m=current()
+    menu()
+    const num=(k,n,v,max,min=0)=>`<label>${n}<input type="number" inputmode="numeric" min="${min}" max="${max}" data-val="${k}" value="${v}"></label>`
+    $('.st-pane').innerHTML=`
+      <div class="st-stage">
+        <div class="st-title"><h2>${m.name}</h2><small>${m.target}　/　${m.gear}</small></div>
+        <div class="st-art">
+          <svg role="img" aria-label="${m.name}侧面演示" viewBox="${box(m)}"></svg>
+          <b id="st-phase"></b><span id="st-time"></span>
+        </div>
+        <div class="st-phases"></div>
+        <div class="st-scrub"><button id="st-play"></button><input aria-label="演示进度" type="range" min="0" max="1000" value="0"><button id="st-speed">${speed}×</button></div>
+      </div>
+      <div class="st-desk">
+        <div class="st-clock">
+          <span id="st-status" role="status"></span>
+          <strong id="st-digits"></strong>
+          <div class="st-bar"><i></i></div>
+          <span id="st-count"></span>
+        </div>
+        <div class="st-actions"><button id="st-main" class="btn primary"></button><button id="st-reset" class="btn">重置</button>
+          <button id="st-add" class="btn">＋15 秒</button><button id="st-skip" class="btn">跳过间歇</button></div>
+        <div class="st-desc"></div>
+        <details id="st-edit"><summary>调整组次和间歇</summary><div>
+          ${num('sets','组数',m.sets,12,1)}${num('reps',m.hold?'保持秒数':m.side?'每侧次数':'次数',m.reps,120,1)}
+          ${num('rest','组间秒数',m.rest,600)}${m.side?num('swap','换边秒数',s.swap,300):''}
+          ${s.index!==4?num('gap','动作间秒数',s.gap,600):''}
+        </div></details>
+      </div>
+      <section class="st-cues"><h3>动作要领</h3><ol>${m.notes.map(n=>`<li>${n}</li>`).join('')}</ol><p>${m.avoid}</p></section>`
+    $('#st-play').onclick=()=>{demo=!demo;controls()}
+    $('#st-speed').onclick=()=>{speed=speed===1?.5:1;$('#st-speed').textContent=speed+'×'}
+    $('.st-scrub input').oninput=e=>{preview=m.sec*e.target.value/1000;demo=false;controls()}
+    $('#st-edit').onchange=e=>{
+      const k=e.target.dataset.val
+      if(!k)return
+      const v=Math.min(+e.target.max,Math.max(k==='sets'?Math.max(1,m.done+(m.right?1:0)):+e.target.min,Math.round(+e.target.value)))
+      if(k==='swap'||k==='gap')s[k]=v
+      else m[k]=v
+      e.target.value=v
+      menu();controls()
+    }
+    $('#st-main').onclick=()=>{
+      if(timing()){
+        if(s.paused){s.end=Date.now()+s.left*1000;s.paused=false;unlock()}
+        else {s.left=remaining();s.paused=true;wake?.release()}
+        controls()
+      }else if(m.done===m.sets){
+        if(next()>-1&&s.index!==4)choose(s.index,next())
+        else {m.done=0;m.right=false;render()}
+      }else{
+        begin('准备',3);unlock()
+        if(innerWidth<=700||innerHeight<750) $('.st-pane').scrollIntoView({block:'start'})
+      }
+    }
+    $('#st-reset').onclick=()=>{
+      if((m.done||m.right||timing())&&!confirm('重置本动作的计时和已完成组数？'))return
+      m.done=0;m.right=false;s.mode='ready';s.paused=false;preview=0;wake?.release();render()
+    }
+    $('#st-add').onclick=()=>{s.total+=15;s.end+=15000;if(s.paused)s.left+=15;paint()}
+    $('#st-skip').onclick=()=>finishRest()
+    lastDraw='';controls()
+  }
+  function controls(){
+    const m=current(), finished=m.done===m.sets
+    $('#st-main').textContent=timing()?(s.paused?'继续':'暂停'):finished?(s.index!==4&&next()>=0?'下一动作':'再练一次'):m.right?'开始右侧':m.done?'开始下一组':'开始跟练'
+    $('#st-play').textContent=demo?'暂停演示':'播放演示'
+    for(const el of root.querySelectorAll('.st-scrub > *'))el.disabled=timing()
+    $('#st-add').hidden=$('#st-skip').hidden=!resting()
+    $('#st-edit').hidden=timing()
+    $('.st-clock').classList.toggle('is-rest',resting())
+    $('.st-desc').textContent=dose(m)+' · '+(m.sets>1?'组间 '+m.rest+' 秒':'单组')+(m.side?' · 换边 '+s.swap+' 秒':'')+(s.index!==4&&s.pos<list().length-1?' · 动作间 '+s.gap+' 秒':'')
+    $('.st-phases').innerHTML=m.phases.map(([n,d])=>`<span>${n} <b>${m.hold?m.reps:d}s</b></span>`).join('')
+    lastLabel=''
+    paint()
+  }
+  const remaining=()=>s.paused?s.left:Math.max(0,(s.end-Date.now())/1000)
+  function begin(mode,seconds){
+    s.mode=mode;s.paused=false;s.total=seconds;s.end=Date.now()+seconds*1000
+    if(!seconds)finishRest()
+    else controls()
+  }
+  function finishRest(){
+    const advance=s.mode==='动作间歇'&&next()>=0
+    s.mode='ready';s.paused=false;preview=0;wake?.release()
+    if(advance)s.pos=next()
+    render()
+  }
+  function advance(){
+    if(s.sound)beep()
+    const m=current()
+    if(resting())return finishRest()
+    if(s.mode==='准备')return begin('跟练',duration(m))
+    if(m.side&&!m.right){m.right=true;return begin('换边',s.swap)}
+    m.right=false;m.done++;menu()
+    if(m.done<m.sets)return begin('组间间歇',m.rest)
+    if(s.index!==4&&next()>=0)return begin('动作间歇',s.gap)
+    finishRest()
+  }
+  function paint(){
+    const m=current(),run=s.mode==='跟练',r=resting(),done=m.done===m.sets
+    const left=timing()?remaining():done?0:duration(m),elapsed=run?s.total-left:0
+    const t=run?(m.hold?elapsed*m.sec/m.reps:elapsed%m.sec):timing()?0:preview
+    const frame=phase(m,t),wall=m.hold&&!timing(),cue=wall&&t<2?'沿墙下滑':wall&&t>m.sec-2?'沿墙站起':frame.name
+    const tag=frame.i+'-'+s.mode+'-'+s.paused+'-'+m.id+cue
+    if(tag!==lastLabel){
+      lastLabel=tag
+      $('#st-phase').textContent=r?'休息':s.mode==='准备'?'准备':cue
+      $('.st-phases').querySelectorAll('span').forEach((n,i)=>n.classList.toggle('now',i===frame.i&&!r))
+      $('#st-status').textContent=(s.paused?'已暂停 · ':'')+(timing()?s.mode:done?'动作完成':'准备跟练')+(m.side&&!done&&!r?(m.right?' · 右侧':' · 左侧'):'')
+    }
+    const drawKey=m.id+'-'+(m.hold&&cue==='保持'?'hold':Math.round(t*30))+(m.right?'r':'l')
+    if(drawKey!==lastDraw){
+      lastDraw=drawKey
+      $('.st-art svg').innerHTML='<path d="M20 305 H450" stroke="#acc1c5" stroke-width="1"/><g'+(m.right?' transform="translate(460 0) scale(-1 1)"':'')+'>'+draw(m,t,false,wall)+'</g>'
+    }
+    $('#st-time').textContent=wall?'入位示意':m.hold?m.reps+'s 保持':m.sec+'s / 次'
+    $('.st-scrub input').value=Math.round(t/m.sec*1000)
+    $('#st-digits').textContent=mmss(Math.ceil(left))
+    $('.st-bar i').style.width=(timing()?100*(1-left/s.total):100*m.done/m.sets)+'%'
+    const count='第 '+Math.min(m.done+1,m.sets)+' / '+m.sets+' 组'
+    $('#st-count').textContent=r?(s.mode==='动作间歇'?'下一项 · '+list()[next()].name:s.mode==='换边'?'休息后换右侧 · '+count:'接下来 · '+count):done?'已完成 '+m.done+' 组':count+'　'+(m.hold?'保持':run?'第 '+(1+Math.floor(elapsed/m.sec))+' / '+m.reps+' 次':(m.side?'每侧 ':'')+m.reps+' 次')
+  }
+  function loop(ts){
+    if(!root.isConnected){
+      if(timing()&&!resting()&&!s.paused){s.left=remaining();s.paused=true}
+      wake?.release()
+      return
+    }
+    if(ts-last>=32){
+      if(timing()&&!s.paused&&remaining()<=0)advance()
+      if(!timing()&&demo)preview=(preview+Math.min(.1,(ts-last)/1000)*speed)%current().sec
+      if((timing()&&!s.paused)||(!timing()&&demo))paint()
+      last=ts
+    }
+    requestAnimationFrame(loop)
+  }
+  render();requestAnimationFrame(loop)
+}

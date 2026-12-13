@@ -1,6 +1,6 @@
-const round1 = (n) => Math.round(n * 10) / 10
+const round2 = (n) => Math.round(n * 100) / 100
 
-// '1:18.2' | '78.2' | '78,2' | '2:05:00' -> seconds (1 decimal) or null
+// Accept mm:ss.xx or seconds, preserving hundredths.
 export function parseDuration(input) {
   if (input == null) return null
   const text = String(input).trim().replace(/，|,/g, '.').replace(/：/g, ':')
@@ -17,17 +17,18 @@ export function parseDuration(input) {
   let total = sec
   if (nums.length === 1) total += nums[0] * 60
   if (nums.length === 2) total += nums[0] * 3600 + nums[1] * 60
-  const rounded = round1(total)
-  return rounded > 0 ? rounded : null
+  const rounded = round2(total)
+  return Number.isFinite(rounded) && rounded > 0 ? rounded : null
 }
 
 export function formatDuration(sec) {
   if (sec == null || !Number.isFinite(sec)) return ''
-  const tenths = Math.round(sec * 10)
-  if (tenths < 600) return (tenths / 10).toFixed(1)
-  const h = Math.floor(tenths / 36000)
-  const m = Math.floor((tenths % 36000) / 600)
-  const s = ((tenths % 600) / 10).toFixed(1).padStart(4, '0')
+  const ticks = Math.round(sec * 100)
+  const digits = ticks % 10 ? 2 : 1
+  if (ticks < 6000) return (ticks / 100).toFixed(digits)
+  const h = Math.floor(ticks / 360000)
+  const m = Math.floor((ticks % 360000) / 6000)
+  const s = ((ticks % 6000) / 100).toFixed(digits).padStart(3 + digits, '0')
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
 }
 

@@ -45,8 +45,8 @@ function renderTopbar() {
 async function renderBanners() {
   const box = $('#banners')
   const parts = []
-  if (!isStandalone()) {
-    parts.push('<div class="banner warn" data-banner="install"><span>请点 Safari 的<b>分享</b>按钮 →「<b>添加到主屏幕</b>」，以后从主屏幕图标打开。否则数据可能被系统清除。</span></div>')
+  if (!isStandalone() && (/iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) {
+    parts.push('<div class="banner warn" data-banner="install"><span>Safari 分享 → 添加到主屏幕。请固定从同一入口使用并定期备份。</span></div>')
   }
   const sessions = await state.db.getAll('sessions')
   if (sessions.length) {
@@ -69,10 +69,13 @@ export async function refresh() {
 }
 
 export async function showView(name, params = {}) {
-  if (!activeStudents().length && name !== 'settings') {
+  if (!activeStudents().length && name !== 'settings' && name !== 'library') {
     name = 'settings'
     params = { needStudent: true }
   }
+  if (name === 'library' && !activeStudents().length) params = { strength: true }
+  const hash = name === 'library' && params.strength ? '#strength' : ''
+  if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash)
   state.view = name
   state.params = params
   renderTopbar()
@@ -81,6 +84,7 @@ export async function showView(name, params = {}) {
   const container = document.createElement('main')
   container.id = 'view'
   old.replaceWith(container)
+  if (name !== old.dataset.view || name === 'library') window.scrollTo(0,0)
   container.dataset.view = name
   await VIEWS[name].render(container, state, params)
 }
@@ -89,7 +93,7 @@ export async function setStudent(id) {
   state.currentStudentId = id
   localStorage.setItem(STUDENT_KEY, id)
   renderTopbar()
-  await showView(state.view === 'settings' ? 'record' : state.view, {})
+  await showView(state.view === 'settings' ? 'record' : state.view, state.params.strength ? { strength: true } : {})
 }
 
 async function boot() {
@@ -106,7 +110,9 @@ async function boot() {
   const flush = () => { const a = document.activeElement; if (a && a !== document.body && typeof a.blur === 'function') a.blur() }
   window.addEventListener('pagehide', flush)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush() })
-  await showView('record')
+  const route = () => location.hash === '#strength' ? showView('library', { strength: true }) : showView('record')
+  window.addEventListener('hashchange', route)
+  await route()
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {})
 }
 
