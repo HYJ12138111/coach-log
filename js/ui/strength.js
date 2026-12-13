@@ -18,17 +18,18 @@ function beep() {
 function newPlan(index) {
   return plans[index][3].split(' ').map(part=>{
     const [id,sets,reps]=part.split(':'), m=moves[id]
-    return {...m, sets:+sets||m.sets, reps:+reps||m.reps, done:0, right:false}
+    return {...m, sets:+sets||m.sets, reps:+reps||m.reps, done:0, right:false, original:id}
   })
 }
 const dose=m=>m.sets+' 组 × '+(m.side?'每侧 ':'')+m.reps+(m.hold?' 秒':' 次')
 const duration=m=>m.hold?m.reps:m.reps*m.sec
-const ground=new Set('bridge dead onebridge longbridge slider thrust sideplank plank push bear climber bird ballbridge sideleg bandbridge cablerow press bandleg bandhold'.split(' '))
-const box=m=>['jump','box','stickover'].includes(m.id)?'22 -72 416 403':ground.has(m.id)?'15 95 430 240':['hingeone','lower','drive','step','snap','hipdrop','hopstick'].includes(m.id)?'10 -28 440 363':'46 9 370 321'
+const ground=new Set('bridge dead onebridge longbridge slider thrust sideplank plank push bear climber bird ballbridge sideleg bandbridge cablerow press bandleg bandhold heelhold starplank dbdead'.split(' '))
+const box=m=>['jump','box','stickover','minihops'].includes(m.id)?'22 -72 416 403':ground.has(m.id)?'15 95 430 240':['hingeone','lower','drive','step','snap','hipdrop','hopstick','crossrdl','singlepogo','yreach','skater'].includes(m.id)?'10 -28 440 363':'46 9 370 321'
 const thumbnails=new Map()
 function thumb(m){
   if(!thumbnails.has(m.id)){
     const sample={pogo:.25,carry:1,hopstick:1.18,linehop:.25,ecc:3,snap:1.5,bandbridge:3,adduct:.8,walkover:.75,stickover:.95}
+    Object.assign(sample,{minihops:.325,singlepogo:.25,yreach:5,skater:1,bandtravel:1})
     thumbnails.set(m.id,draw(m,sample[m.id]??m.phases[0][1],true))
   }
   return thumbnails.get(m.id)
@@ -36,6 +37,7 @@ function thumb(m){
 const facets={group:'部位',equipment:'器械',level:'难度'}
 const catalog=4
 const fieldStart=plans.indexOf(fieldPlans[0])
+const advancedStart=plans.findIndex(([name])=>name==='单腿平衡与伸髋')
 const kitCount=Object.values(moves).filter(m=>m.kit).length
 const total=Object.keys(moves).length
 export function renderStrength(root,student) {
@@ -70,7 +72,7 @@ export function renderStrength(root,student) {
       <button class="btn small" id="st-browse">全部 ${total} 项</button>
       <select aria-label="训练阶段和专项组合" id="st-plan">
         <optgroup label="哑铃、弹力带、瑜伽垫与低栏">${fieldPlans.map(([name],i)=>`<option value="${fieldStart+i}">${name}</option>`).join('')}</optgroup>
-        ${plans.slice(0,fieldStart).map(([name,sub],i)=>`${i===0?'<optgroup label="阶段计划">':i===4?'</optgroup><optgroup label="动作目录">':i===5?'</optgroup><optgroup label="专项组合">':''}<option value="${i}">${name}${i===0?' · 各 1 组':i<4?' · '+sub:''}</option>`).join('')}</optgroup>
+        ${plans.slice(0,fieldStart).map(([name,sub],i)=>`${i===0?'<optgroup label="阶段计划">':i===4?'</optgroup><optgroup label="动作目录">':i===5?'</optgroup><optgroup label="专项组合">':i===advancedStart?'</optgroup><optgroup label="进阶选练">':''}<option value="${i}">${name}${i===0?' · 各 1 组':i<4?' · '+sub:''}</option>`).join('')}</optgroup>
       </select>
       <button class="btn small" id="st-audio"></button></div>
       <div class="st-field" role="group" aria-label="按训练目标选择组合">
@@ -175,6 +177,44 @@ export function renderStrength(root,student) {
     const b=e.target.closest('[data-move]')
     if(b&&+b.dataset.move!==s.pos)choose(s.index,+b.dataset.move)
   }
+  // A plan slot keeps its own versions. Switching never resets another movement's work.
+  function guidance(m){
+    const catalogView=s.index===catalog
+    const {why,ready,easier,harder}=m.path||{}
+    if(!why&&m.original===m.id)return ''
+    const choices=new Map()
+    if(easier)choices.set(easier,'退阶')
+    if(harder)choices.set(harder,'进阶')
+    if(!catalogView&&m.original!==m.id)choices.set(m.original,'还原')
+    const buttons=[...choices].map(([id,label])=>{
+      const inList=list().some(x=>x.id===id)
+      return `<button type="button" class="btn small soft" data-variant="${id}">${label} · ${moves[id].name}${!catalogView&&inList?'（查看）':''}</button>`
+    }).join('')
+    return `<div class="st-path">
+      ${why?`<div><b>练习目的</b> ${why}</div><div><b>进阶条件</b> ${ready}</div>`:''}
+      ${buttons?`<div class="row wrap">${buttons}</div><small>${catalogView?'点选查看对应动作。':'替换后采用新动作的组次，不增加项目。计时中无法切换。'}</small>`:''}
+    </div>`
+  }
+  function changeVariant(id){
+    if(timing()||!moves[id])return
+    const j=list().findIndex(x=>x.id===id)
+    if(j>=0){
+      if(s.index===catalog&&!matches(list()[j])){
+        const keepKit=s.kitOnly&&moves[id].kit
+        clearFilters();s.kitOnly=keepKit
+      }
+      choose(s.index,j)
+    }else{
+      const m=current()
+      if(m.right||m.done)return
+      s.variants??=new Map()
+      const key=s.index+'-'+s.pos+'-'
+      s.variants.set(key+m.id,m)
+      list()[s.pos]=s.variants.get(key+id)||{...moves[id],original:m.original,done:0,right:false}
+      preview=0;render()
+    }
+    $('.st-pane').scrollIntoView({block:'start'})
+  }
   function render(){
     const m=current()
     lastDraw=lastLabel=''
@@ -214,7 +254,8 @@ export function renderStrength(root,student) {
       </div>
       <section class="st-cues"><div class="st-cue-head"><h3>动作要领</h3>
         ${m.demo?`<a class="btn soft small" href="${m.demo[1]}" target="_blank" rel="noopener noreferrer" aria-label="查看${m.name}真人视频，在新窗口打开">视频 · ${m.demo[0]} ↗</a>`:''}</div>
-        <ol>${m.notes.map(n=>`<li>${n}</li>`).join('')}</ol><p>${m.avoid}</p></section>`
+        <ol>${m.notes.map(n=>`<li>${n}</li>`).join('')}</ol><p>${m.avoid}</p>${guidance(m)}</section>`
+    for(const b of root.querySelectorAll('[data-variant]'))b.onclick=()=>changeVariant(b.dataset.variant)
     $('#st-play').onclick=()=>{demo=!demo;controls()}
     $('#st-speed').onclick=()=>{speed=speed===1?.5:1;$('#st-speed').textContent=speed+'×'}
     $('.st-scrub input').oninput=e=>{preview=m.sec*e.target.value/1000;demo=false;controls()}
@@ -252,6 +293,11 @@ export function renderStrength(root,student) {
     $('#st-kit').disabled=timing()
     for(const el of root.querySelectorAll('#st-filter > *'))el.disabled=timing()||$('.st-pane').hidden&&el.id==='st-pick'
     const m=current(), finished=m.done===m.sets
+    for(const b of root.querySelectorAll('[data-variant]')){
+      const locked=s.index!==catalog&&(m.done>0||m.right)&&!list().some(x=>x.id===b.dataset.variant)
+      b.disabled=timing()||locked
+      if(locked)$('.st-path small').textContent='已记录的组数会保留。若要替换动作，请先重置本项。'
+    }
     $('#st-main').textContent=timing()?(s.paused?'继续':'暂停'):finished?(next()>=0?'下一动作':'再练一次'):m.right?'开始右侧':m.done?'开始下一组':'开始跟练'
     $('#st-main').insertAdjacentHTML('afterbegin',icon(timing()&&!s.paused?'pause':finished?'arrow':'play'))
     $('#st-play').innerHTML=icon(demo?'pause':'play')+(demo?'暂停演示':'播放演示')

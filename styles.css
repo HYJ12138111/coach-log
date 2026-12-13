@@ -245,6 +245,10 @@ h2>.ico{color:var(--accent);margin-right:5px;transform:translateY(-1px)}
 #st-edit>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 16px 18px;font-size:14px}
 #st-edit input{width:100%;margin-top:4px}
 .st-cues{grid-column:1/-1}
+.st-path{display:grid;gap:8px;color:var(--muted);font-size:15px;line-height:1.6;margin-top:16px}
+.st-path b{color:var(--ink);margin-right:6px}
+.st-path .row{gap:8px;margin-top:4px}
+.st-path button{white-space:normal;height:auto;padding-block:7px}
 .st-cue-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .st-research p{line-height:1.75}
 .st-research a{font-weight:600;text-underline-offset:3px}

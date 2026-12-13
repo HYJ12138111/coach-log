@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="app-version" content="7">
+  <meta name="app-version" content="8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/lanes-180.png">
   <link rel="icon" href="icons/lanes.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
   <title>场边训练记录</title>
 </head>
 <body>
@@ -47,7 +47,7 @@
       sw.addEventListener('controllerchange', check)
       // Prioritize loading the interactive page over the full offline download.
       window.addEventListener('load', () => {
-        sw.register('./sw.js?v=7', {updateViaCache:'none'}).then(reg => {
+        sw.register('./sw.js?v=8', {updateViaCache:'none'}).then(reg => {
           check()
           if (reg.active && !reg.installing) reg.update().catch(()=>{})
         }).catch(()=>{})
@@ -56,15 +56,15 @@
   </script>
   <script type="importmap">
     {"imports":{
-      "./js/ui/app.js":"./js/ui/app.js?v=7",
-      "./js/ui/compare.js":"./js/ui/compare.js?v=7",
-      "./js/ui/overview.js":"./js/ui/overview.js?v=7",
-      "./js/ui/record.js":"./js/ui/record.js?v=7",
-      "./js/ui/library.js":"./js/ui/library.js?v=7",
-      "./js/ui/settings.js":"./js/ui/settings.js?v=7",
-      "./js/lib/exercises.js":"./js/lib/exercises.js?v=7",
-      "./js/lib/pose.js":"./js/lib/pose.js?v=7",
-      "./js/ui/strength.js":"./js/ui/strength.js?v=7"
+      "./js/ui/app.js":"./js/ui/app.js?v=8",
+      "./js/ui/compare.js":"./js/ui/compare.js?v=8",
+      "./js/ui/overview.js":"./js/ui/overview.js?v=8",
+      "./js/ui/record.js":"./js/ui/record.js?v=8",
+      "./js/ui/library.js":"./js/ui/library.js?v=8",
+      "./js/ui/settings.js":"./js/ui/settings.js?v=8",
+      "./js/lib/exercises.js":"./js/lib/exercises.js?v=8",
+      "./js/lib/pose.js":"./js/lib/pose.js?v=8",
+      "./js/ui/strength.js":"./js/ui/strength.js?v=8"
     }}
   </script>
   <script type="module">import './js/ui/app.js'</script>
