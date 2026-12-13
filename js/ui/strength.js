@@ -23,12 +23,12 @@ function newPlan(index) {
 }
 const dose=m=>m.sets+' 组 × '+(m.side?'每侧 ':'')+m.reps+(m.hold?' 秒':' 次')
 const duration=m=>m.hold?m.reps:m.reps*m.sec
-const ground=new Set('bridge dead onebridge longbridge slider thrust sideplank plank push bear climber bird'.split(' '))
+const ground=new Set('bridge dead onebridge longbridge slider thrust sideplank plank push bear climber bird ballbridge sideleg bandbridge cablerow press'.split(' '))
 const box=m=>['jump','box'].includes(m.id)?'22 -72 416 403':ground.has(m.id)?'15 95 430 240':['hingeone','lower','drive','step','snap','hipdrop','hopstick'].includes(m.id)?'10 -28 440 363':'46 9 370 321'
 const thumbnails=new Map()
 function thumb(m){
   if(!thumbnails.has(m.id)){
-    const sample={pogo:.25,carry:1,hopstick:1.18,linehop:.25,ecc:3,snap:1.5}
+    const sample={pogo:.25,carry:1,hopstick:1.18,linehop:.25,ecc:3,snap:1.5,bandbridge:3,adduct:.8}
     thumbnails.set(m.id,draw(m,sample[m.id]??m.phases[0][1],true))
   }
   return thumbnails.get(m.id)
@@ -70,7 +70,7 @@ export function renderStrength(root,student) {
       <button class="btn small" id="st-audio"></button></div>
       <div class="st-tip"></div>
       <div id="st-filter" hidden>
-        <input id="st-search" type="search" autocomplete="off" placeholder="搜名称或肌群" aria-label="搜索全部动作">
+        <input id="st-search" type="search" autocomplete="off" placeholder="搜动作、肌群或视频" aria-label="搜索全部动作">
         ${Object.entries(facets).map(([k,v])=>`<select aria-label="${v}" id="st-${k}"><option value="">全部${v}</option>${[...new Set(Object.values(moves).map(m=>m[k]))].map(value=>`<option>${value}</option>`).join('')}</select>`).join('')}
         <button class="btn small" id="st-clear">清空筛选</button>
         <select id="st-pick" aria-label="按名称跳到动作"></select>
@@ -79,6 +79,13 @@ export function renderStrength(root,student) {
         <aside><div class="st-order"><strong>动作列表</strong><span></span></div><div class="st-list"></div></aside>
         <div class="st-pane"></div>
       </div>
+      <details class="st-info st-research"><summary>研究依据 · 后程还能不能顶住？</summary>
+      <p>后程抬腿困难可能有多种原因。先和教练在相似跑课中对照末两组用时、动作稳定性和次日恢复。不要靠缩短间歇或练到力竭来判断效果。</p>
+      <p><a href="https://pubmed.ncbi.nlm.nih.gov/30741859/" target="_blank" rel="noopener noreferrer">800 米专项 · 2021</a>　13 名高水平男子跑者训练 25 周，两组 800 米表现均有改善。样本小，未设只跑步的对照组，无法判定单个动作的贡献。</p>
+      <p><a href="https://pubmed.ncbi.nlm.nih.gov/38627351/" target="_blank" rel="noopener noreferrer">跑步表现 · 2024</a>　汇总研究支持较大负荷或组合力量训练，证据确定性从很低到中等。<a href="https://pubmed.ncbi.nlm.nih.gov/38165636/" target="_blank" rel="noopener noreferrer">跑步经济性综述</a>也提示效果受跑速影响。初学先练技术，负荷由教练把关。</p>
+      <p><a href="https://pubmed.ncbi.nlm.nih.gov/40016936/" target="_blank" rel="noopener noreferrer">疲劳后表现 · 2025</a>　28 名男子跑者的试验中，力量与弹跳组合改善了 90 分钟跑后的高强度持续能力。该测试与中距离比赛末段不同。</p>
+      <p><a href="https://pubmed.ncbi.nlm.nih.gov/41662339/" target="_blank" rel="noopener noreferrer">慢速与等长练习 · 2026</a>　部分力量与跳跃指标改善，跑步表现及经济性未显著改善。组次、节奏与间歇是可调示例，单项练习没有直接验证“耐酸”效果。</p>
+      <p><a href="https://pubmed.ncbi.nlm.nih.gov/33499791/" target="_blank" rel="noopener noreferrer">小腿肌腱训练 · 2021</a>　专项干预提示踝跖屈力量与跑步能耗值得关注。这里的徒手提踵只用于练习支撑，不能等同于研究负荷。</p></details>
       <details class="st-info"><summary>使用提示与训练安排</summary>
       <p>阶段按恢复情况选择，无需按周自动升级。先热身，跑量大时从首次体验开始，和教练确认安排。若影响跑课，先减组或暂停。疼痛或异常无力时停止。</p>
       <p>橙点标示观察位置。动画用于学习节奏，负重与跳跃请教练现场指导。单侧动作先左后右，换边间歇结束后点开始。全部动作页仅单项跟练。</p>
@@ -97,12 +104,12 @@ export function renderStrength(root,student) {
   function matches(m){
     const query=$('#st-search').value.trim().toLowerCase()
     return filters.every(k=>!$('#st-'+k).value||$('#st-'+k).value===m[k])&&
-      [m.name,m.group,m.gear,m.target,m.equipment,m.level].join('').toLowerCase().includes(query)
+      [m.name,m.group,m.gear,m.target,m.equipment,m.level,m.video?'真人视频示范':''].join('').toLowerCase().includes(query)
   }
   function menu(){
     $('#st-plan').value=s.index
-    $('.st-tip').textContent=plans[s.index][2]
     const all=s.index===catalog
+    $('.st-tip').textContent=all?'搜「视频」查看带真人示范的动作。单项按需跟练，新动作先减到 1 组。':plans[s.index][2]
     $('#st-filter').hidden=!all
     $('#st-browse').innerHTML=icon(all?'arrow':'library')+(all?'返回组合':'全部 '+total+' 项')
     const found=list().map((m,j)=>j).filter(j=>!all||matches(list()[j]))
@@ -150,6 +157,7 @@ export function renderStrength(root,student) {
   }
   function render(){
     const m=current()
+    lastDraw=lastLabel=''
     menu()
     const num=(k,n,v,max,min=0)=>`<label>${n}<input type="number" inputmode="numeric" min="${min}" max="${max}" data-val="${k}" value="${v}"></label>`
     $('.st-pane').innerHTML=`
@@ -184,7 +192,9 @@ export function renderStrength(root,student) {
           ${s.index!==catalog?num('gap','动作间秒数',s.gap,600):''}
         </div></details>
       </div>
-      <section class="st-cues"><h3>动作要领</h3><ol>${m.notes.map(n=>`<li>${n}</li>`).join('')}</ol><p>${m.avoid}</p></section>`
+      <section class="st-cues"><div class="st-cue-head"><h3>动作要领</h3>
+        ${m.video?`<a class="btn soft small" href="https://us.physitrack.com/home-exercise-video/${m.video}" target="_blank" rel="noopener noreferrer" aria-label="查看${m.name}真人视频，在新窗口打开">真人视频 · Physitrack ↗</a>`:''}</div>
+        <ol>${m.notes.map(n=>`<li>${n}</li>`).join('')}</ol><p>${m.avoid}</p></section>`
     $('#st-play').onclick=()=>{demo=!demo;controls()}
     $('#st-speed').onclick=()=>{speed=speed===1?.5:1;$('#st-speed').textContent=speed+'×'}
     $('.st-scrub input').oninput=e=>{preview=m.sec*e.target.value/1000;demo=false;controls()}

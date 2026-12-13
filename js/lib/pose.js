@@ -23,7 +23,59 @@ function rig(m,t,preview){
  function rail(x){bg+=rect(x,116,7,188,'#acbec8')+rect(x-3,111,13,9,'#496477');arm=()=>offset([x,129],3,0)}
  let isSquat=['squat','back','goblet','repeat'].includes(id)
  const depth=m.hold?(preview?ease(Math.min(t,m.sec-t)/2):1):z
- if(['chair','snap','mini','hopstick'].includes(id)){
+ if(['seatdrive','bandknee','legcurl'].includes(id)){
+   const machine=id==='legcurl'
+   H=[186,218];S=along(H,78,machine?-11:0)
+   bench(153,232,86,72)
+   bg+=line([163,226],offset(S,-24,-10),'#496477',12)
+   K=along(H,68,id==='seatdrive'?94-26*z:94)
+   A=along(K,65,machine?103+86*z:id==='bandknee'?180-75*z:180)
+   heel=machine?-77+86*z:id==='bandknee'?-75*z:0
+   arm=()=>offset(S,29,70)
+   if(id==='seatdrive'){
+     L=[252,223];B=[252,288]
+     front=line(mix(H,L,.78),mix(H,K,.78),'#b95418',9)
+   }else if(machine){
+     bg+=rect(229,240,20,60,'#a5b8c1')+line([218,201],[218,236],'#496477',9)
+     front=circle([225,200],12,'#304c60')+line(K,mix(K,A,.83),'#678b9e',6)+circle(K,6,'#304c60')+circle(offset(mix(K,A,.83),-9*Math.cos(heel*rad),-9*Math.sin(heel*rad)),11,'#304c60')
+   }else{
+     L=[250,223];B=[250,288]
+     arm=()=>offset(S,44,29)
+     front=line(arm(),along(along(A,17,90+heel),14,180+heel),'#b95418',5)
+   }
+ }else if(id==='press'){
+   H=[195,241];S=along(H,78,-51)
+   A=along(H,130-35*z,45);K=joint(H,A,68,65,-1);heel=-135
+   const plate=along(A,20,45)
+   bg=line([129,278],[349,58],'#a3b8c5',9)+line([79,172],[192,264],'#496477',14)+line([189,264],[218,235],'#496477',12)+rect(98,295,248,8,'#496477')+rect(168,255,13,41,'#496477')
+   front=line(offset(plate,-42,-42),offset(plate,32,32),'#324e61',9)+circle(offset(plate,26,26),15,'#526f81')
+   arm=()=>offset(H,-12,8)
+ }else if(id==='cablerow'){
+   H=[168,282];S=along(H,78,-5)
+   A=[295,272];K=joint(H,A,68,65,-1);heel=-65
+   arm=()=>offset(S,68-44*z,33+15*z)
+   bg=rect(85,298,294,7,'#496477')+rect(361,135,12,164,'#496477')+rect(351,236-39*z,31,36,'#7d99a8')+line([299,234],[319,294],'#496477',8)+line([360,253],arm(),'#496477',3)
+   front=circle(arm(),6,'#254355')
+ }else if(id==='kickback'){
+   rail(281);arm2=arm;arm=null
+   L=K;B=A;K=along(H,68,186+21*z);A=along(K,65,191+19*z);heel=12+18*z
+   front=line(mix(B,L,.16),mix(A,K,.16),'#b95418',6)
+ }else if(['ballbridge','bandbridge'].includes(id)){
+   mat=true;bg=rect(50,300,365,5,'#537584')
+   S=[130,283];arm=()=>offset(S,77,9)
+   if(id==='ballbridge'){
+     H=along(S,78,90-29*z);A=[294,285];K=joint(H,A,68,65,-1)
+     L=offset(K,19,-5);B=offset(A,19,-3)
+     prop=circle(offset(K,10,-6),11,'#c96829')
+   }else{
+     bench(305,269,76,35)
+     H=along(S,78,90-17*[E,1,1,1-E][i])
+     B=[331,256];L=joint(H,B,68,65,-1);otherHeel=-66
+     const lift=[0,E,1-E,0][i]
+     A=mix(B,offset(H,48,-83),lift);K=joint(H,A,68,65,-1);heel=-66
+     front=line(offset(B,16,-13),offset(A,16,-13),'#b95418',6)
+   }
+ }else if(['chair','snap','mini','hopstick'].includes(id)){
    let q=id==='chair'?.91*z:.52*z,x=231,y=289
    if(id==='chair')bench(107,227,107,77)
    if(id==='snap')q=[0,.59*E,.59,.59*(1-E)][i]
@@ -89,8 +141,9 @@ function rig(m,t,preview){
    K=joint(H,A,68,65,-1)
    if(id==='onebridge'){L=along(H,68,7-23*z);B=along(L,65,87-24*z);otherHeel=-60}
    arm=id==='thrust'?()=>offset(H,0,-17):()=>offset(S,77,9)
- }else if(['tib','bentone','calfhold','benttwo','ecc','curl','wallmarch'].includes(id)){
+ }else if(['tib','bentone','calfhold','benttwo','ecc','curl','wallmarch','onehold'].includes(id)){
    let h=depth
+   if(id==='onehold')h=preview?ease(Math.min(t,m.sec-t)):1
    if(id==='ecc')h=[E,1,1-E,0][i]
    if(['tib','curl','wallmarch'].includes(id))h=0
    const bent=['bentone','benttwo'].includes(id)
@@ -101,8 +154,13 @@ function rig(m,t,preview){
      H=[175,164];S=along(H,78,0);K=joint(H,A,68,65,-1)
      A=offset(A,-4*z,-3*z);heel=-30*z
    }else{
-     if(id==='benttwo'||id==='wallmarch'){
+     if(id==='benttwo'||id==='wallmarch'||id==='onehold'){
        bg+=rect(324,30,10,274,'#a4b6ba')
+       if(id==='onehold'){
+         const lift=preview?ease(Math.min(t,m.sec-t)-1):1
+         S=along(H,78,14)
+         B=offset(A,-37*lift,-18*lift);L=joint(H,B,68,65,-1);otherHeel=heel
+       }
        if(id==='wallmarch'){
          H=along(A,133,14);K=mix(H,A,.5);S=along(H,78,14)
          B=A;L=K;K=along(H,68,165-84*z);A=along(K,65,199-15*z)
@@ -218,7 +276,7 @@ function rig(m,t,preview){
  if(!B){B=offset(A,10,-3);L=offset(K,5,-2);otherHeel=heel}
  W=arm?arm():offset(S,13,76);R=joint(S,W,39,40,1)
  G=arm2?arm2():offset(W,8,-3);F=joint(offset(S,6,0),G,39,40,1)
- if(['bridge','onebridge','longbridge','slider'].includes(id)){R=mix(S,W,.52);F=offset(R,4,-4)}
+ if(['bridge','onebridge','longbridge','slider','ballbridge','bandbridge'].includes(id)){R=mix(S,W,.52);F=offset(R,4,-4)}
  if(id==='plank'){R=[S[0],294];F=offset(R,6,-4)}
  if(id==='row'){R=offset(S,-4-37*z,39-40*z);F=mix(S,G,.5)}
  if(['push','incline','bird','bear','climber'].includes(id)){
@@ -237,6 +295,9 @@ function rig(m,t,preview){
  if(['tib','calfhold','benttwo','bentone','ecc','curl'].includes(id))mark=A
  if(['drive','mini','lower','hopstick','reverse','splithold','wallmarch','climber'].includes(id))mark=K
  if(['row','push','incline'].includes(id))mark=R
+ if(['seatdrive','bandknee','press','legcurl','bandbridge'].includes(id))mark=K
+ if(['onehold','kickback'].includes(id))mark=A
+ if(id==='cablerow')mark=R
  return {A,K,H,S,R,W,B,L,F,G,heel,otherHeel,bg,prop,front,angle,mark,mat,mirror}
 }
 const line=(a,b,c,w)=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/>'
@@ -249,13 +310,20 @@ function segment(a,b,w,v,c){
  return group(a,Math.atan2(dy,dx)/rad,path('M0 -'+w+' Q'+l*.35+' '+(-w*1.12)+' '+l+' -'+v+' a'+v+' '+v+' 0 0 1 0 '+2*v+' Q'+l*.4+' '+(w*1.14)+' 0 '+w+' a'+w+' '+w+' 0 0 1 0 -'+2*w,c))
 }
 // Front view for lateral motion. Side planks use the same body proportions, rotated about the shoulder.
-const frontal = new Set(['bandwalk','lateral','abduct','hipdrop','carry','linehop','sideplank'])
+const frontal = new Set(['bandwalk','lateral','abduct','hipdrop','carry','linehop','sideplank','adduct','seatout','sideleg'])
 export const perspective=m=>frontal.has(m.id)?'正面':'侧面'
 function frontView(m,t,thumb,preview){
  const {i,p}=phase(m,t),id=m.id,e=ease(p),z=i===0?e:i===1?1:1-e
  const navy='#213340',skin='#d68c5a',blue='#1977a4',dark='#345364'
  let h=[230,159],r=[254,290],l=[206,290],tilt=0,feet=0,hand,prop='',bg='',knee=0
- if(id==='lateral'){
+ if(id==='adduct'){
+   h=[216,159];l=[202,290];r=along([230,159],130,153+43*z);feet=-27+43*z
+   bg=rect(371,228,7,76,dark)+line([374,267],offset(r,0,-10),'#b95418',5)
+ }else if(id==='seatout'){
+   h=[230,209];l=[202,290];r=[258,290]
+   bg=rect(172,225,116,8,dark)+rect(183,233,9,71,dark)+rect(268,233,9,71,dark)
+   prop=line([206-21*z,216],[254+21*z,216],'#b95418',9)
+ }else if(id==='lateral'){
    l=[155,290];r=[305,290];h=[230+57*z,183+37*z];knee=z
  }else if(id==='bandwalk'){
    h=[230+11*z,174];l=[197,290];r=[263+40*z,290-9*Math.sin(pi*z)]
@@ -273,23 +341,27 @@ function frontView(m,t,thumb,preview){
    h=[230+dx,168-32*flight];l=[216+dx,290-23*flight];r=[244+dx,290-23*flight]
    bg=rect(228,277,4,31,'#bf5215')
  }
- const side=id==='sideplank'
+ const side=id==='sideplank'||id==='sideleg'
  if(side){
    const rise=preview?ease(Math.min(t,m.sec-t)/2):1
    h=[215,279-20*rise];l=[83,288];r=[97,278]
    bg=rect(48,300,361,5,dark)
  }
+ if(id==='sideleg'){
+   h=[215,278];l=[82,286];r=along([215,270],133,-90+28*z);feet=90+28*z
+ }
  const hip1=offset(h,-14,-tilt/2),hip2=offset(h,14,tilt/2)
- const top=side?[291,256-9*(preview?ease(Math.min(t,m.sec-t)/2):1)]:offset(h,0,-78)
+ const top=id==='sideleg'?[291,270]:side?[291,256-9*(preview?ease(Math.min(t,m.sec-t)/2):1)]:offset(h,0,-78)
  let left=offset(top,-24,0),right=offset(top,24,0)
  if(side){left=offset(top,0,19);right=offset(top,0,-19)}
  function limb(hip,a,sign,angle){
    const origin=side?offset(h,0,sign*-8):hip
    const k=mix(origin,a,.52)
+   if(id==='seatout'){k[0]=230+sign*(28+23*z);k[1]=224}
    k[0]+=sign*knee*(sign>0?13:0)
    if(id==='carry')k[1]-=Math.max(0,(290-a[1])*.52)
    if(id==='lateral'&&sign<0)k[1]-=6
-   const foot=group(a,angle,rect(-6,-4,12,10,'#fff')+rect(-9,5,18,9,'#fff')+line([-9,13],[9,13],navy,3))
+   const foot=group(a,angle,rect(-6,-4,12,10,'#d0e4ec')+rect(-9,5,18,9,'#e6f1f5')+line([-9,13],[9,13],navy,3))
    return segment(k,a,8,5,skin)+segment(origin,k,12,8,skin)+segment(origin,mix(origin,k,.56),14,11,navy)+foot
  }
  let arms=''
@@ -300,13 +372,14 @@ function frontView(m,t,thumb,preview){
      elbow=offset(sh,sign*12,37);wrist=offset(elbow,sign*6,39)
      if(j===1)prop+=line(offset(wrist,-14,0),offset(wrist,14,0),dark,6)+[-15,15].map(x=>line(offset(wrist,x,-10),offset(wrist,x,10),navy,10)).join('')
    }
-   if((id==='abduct'&&j===0)||(id==='hipdrop'&&j===1)){
+   if((['abduct','adduct'].includes(id)&&j===0)||(id==='hipdrop'&&j===1)){
      wrist=offset(sh,sign*66,34);elbow=offset(sh,sign*31,30)
      bg+=rect(wrist[0]-4,wrist[1],8,304-wrist[1],dark)
    }
    if(side){
      elbow=j===0?[291,294]:offset(sh,-33,-13)
      wrist=j===0?[330,295]:offset(h,9,-21)
+     if(id==='sideleg'&&j===0){elbow=[327,294];wrist=[322,278]}
    }
    arms+=segment(sh,elbow,7,5,skin)+segment(elbow,wrist,6,4,skin)+circle(wrist,5.5,skin)
  }
@@ -316,9 +389,9 @@ function frontView(m,t,thumb,preview){
    circle([-6,-107],1.4,navy)+circle([6,-107],1.4,navy)+
    path('M-24 -77 L-10 -83 Q0 -68 10 -83 L24 -77 L20 0 H-20Z',blue)+
    path('M-23 -68 L-15 -53 L-15 -6 H-20Z','#81bfd2')+rect(-21,-6,42,15,navy))
- const mark=id==='abduct'?r:id==='hipdrop'?hip1:id==='linehop'?r:hip2
- return bg+limb(hip1,l,-1,0)+limb(hip2,r,1,feet)+torso+arms+prop+
-  (thumb?'':circle(side?h:mark,7,'white')+circle(side?h:mark,4.6,'#bd5215'))
+ const mark=side?h:['abduct','adduct','linehop'].includes(id)?r:id==='hipdrop'?hip1:id==='seatout'?[258+23*z,224]:hip2
+ return bg+limb(hip1,l,-1,id==='sideleg'?90:0)+limb(hip2,r,1,feet)+torso+arms+prop+
+  (thumb?'':circle(mark,7,'white')+circle(mark,4.6,'#bd5215'))
 }
 export function draw(m,t,thumb=false,preview=false){
  if(frontal.has(m.id))return frontView(m,t,thumb,preview)

@@ -15,7 +15,7 @@
   <main>
     <h1>场边训练记录</h1>
     <p id="status" role="status">正在检查更新，训练记录会保留在当前浏览器。</p>
-    <button id="retry" hidden>重试</button><a id="open" href="./?v=5">直接打开</a>
+    <button id="retry" hidden>重试</button><a id="open" href="./?v=6">直接打开</a>
   </main>
   <script>
   // This distinct path bypasses the old workers' ignoreSearch rule for the home page.
@@ -38,13 +38,24 @@
   }
   if(!sw) go()
   else {
-    const check = () => sw.controller?.postMessage('check-release')
+    function check() {
+      const worker=sw.controller
+      if(!worker || opened) return
+      if(worker.state==='activating') {
+        worker.addEventListener('statechange',check,{once:true})
+      } else if(worker.state==='activated') worker.postMessage('check-release')
+    }
     sw.addEventListener('message',e=>{
-      if (e.source===sw.controller && Number(e.data?.release)>=5) go()
+      if (e.source===sw.controller && Number(e.data?.release)>=6) go()
     })
     sw.addEventListener('controllerchange',check)
+    check()
     setTimeout(fail,15000)
-    sw.register('./sw.js',{updateViaCache:'none'}).then(async reg=>{
+    async function update() {
+      const existing = await sw.getRegistration()
+      if (opened) return
+      if (!existing) return go()
+      const reg=await sw.register('./sw.js?v=6',{updateViaCache:'none'})
       function activate() {
         if(reg.waiting) reg.waiting.postMessage('activate-release')
         if(!reg.installing && !reg.waiting) check()
@@ -62,7 +73,8 @@
       if(reg.active && !reg.waiting && !reg.installing) await reg.update().catch(()=>{})
       activate()
       sw.ready.then(activate)
-    }).catch(fail)
+    }
+    update().catch(fail)
   }
   </script>
 </body>

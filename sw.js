@@ -1,4 +1,4 @@
-const RELEASE = '5'
+const RELEASE = '6'
 const CACHE_VERSION = 'coach-log-v' + RELEASE + '-navigation'
 const PRECACHE = [
   './index.html',
@@ -55,7 +55,7 @@ self.addEventListener('message',event=>{
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     self.clients.claim().then(async () => {
-      const previous = ['coach-log-v1','coach-log-v2-strength','coach-log-v3-endurance','coach-log-v4-track']
+      const previous = ['coach-log-v1','coach-log-v2-strength','coach-log-v3-endurance','coach-log-v4-track','coach-log-v5-navigation']
       const keys = await caches.keys()
       await Promise.all(keys.filter(key=>previous.includes(key)).map(key=>caches.delete(key)))
     })

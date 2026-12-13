@@ -233,6 +233,9 @@ h2>.ico{color:var(--accent);margin-right:5px;transform:translateY(-1px)}
 #st-edit>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 16px 18px;font-size:14px}
 #st-edit input{width:100%;margin-top:4px}
 .st-cues{grid-column:1/-1}
+.st-cue-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.st-research p{line-height:1.75}
+.st-research a{font-weight:600;text-underline-offset:3px}
 .st-cues ol{display:grid;grid-template-columns:repeat(3,1fr);list-style:none;padding:0;gap:20px;counter-reset:cue;margin:14px 0}
 .st-cues li{font-size:15px;line-height:1.65;counter-increment:cue;display:flex;gap:10px}
 .st-cues li:before{content:counter(cue,decimal-leading-zero);color:var(--accent);font-weight:650}
