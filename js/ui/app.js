@@ -1,6 +1,7 @@
 import { openDB, requestPersist } from '../store/db.js'
 import { localDate } from '../lib/time.js'
 import { esc, WEEKDAYS } from './dom.js'
+import { icon } from './visual.js'
 import * as record from './record.js'
 import * as library from './library.js'
 import * as compare from './compare.js'
@@ -39,7 +40,12 @@ function renderTopbar() {
   sel.disabled = !list.length
   const d = new Date()
   $('#today').textContent = `${localDate(d).slice(5).replace('-', '/')} 周${WEEKDAYS[d.getDay()]}`
-  for (const b of document.querySelectorAll('.nav button')) b.classList.toggle('on', b.dataset.view === state.view)
+  for (const b of document.querySelectorAll('.nav button')) {
+    const active=b.dataset.view === state.view
+    b.classList.toggle('on',active)
+    if(active)b.setAttribute('aria-current','page')
+    else b.removeAttribute('aria-current')
+  }
 }
 
 async function renderBanners() {
@@ -57,6 +63,10 @@ async function renderBanners() {
     }
   }
   box.innerHTML = parts.join('')
+  for(const banner of box.children){
+    banner.hidden = sessionStorage.getItem('coach-log:hide:'+banner.dataset.banner)==='1'
+    banner.insertAdjacentHTML('beforeend',`<button aria-label="本次关闭提示" data-action="hide-banner">${icon('close')}</button>`)
+  }
 }
 
 export async function refresh() {
@@ -87,6 +97,12 @@ export async function showView(name, params = {}) {
   if (name !== old.dataset.view || name === 'library') window.scrollTo(0,0)
   container.dataset.view = name
   await VIEWS[name].render(container, state, params)
+  for(const table of container.querySelectorAll('table.data')){
+    const labels=Array.from(table.querySelectorAll('thead th'),th=>th.textContent)
+    for(const row of table.tBodies[0].rows){
+      for(const cell of row.cells) cell.dataset.label=labels[cell.cellIndex]
+    }
+  }
 }
 
 export async function setStudent(id) {
@@ -97,6 +113,7 @@ export async function setStudent(id) {
 }
 
 async function boot() {
+  for (const b of document.querySelectorAll('.nav button')) b.insertAdjacentHTML('afterbegin',icon(b.dataset.view))
   state.db = await openDB()
   requestPersist()
   state.currentStudentId = localStorage.getItem(STUDENT_KEY)
@@ -104,6 +121,11 @@ async function boot() {
   $('#student').addEventListener('change', (e) => setStudent(e.target.value))
   for (const b of document.querySelectorAll('.nav button')) b.addEventListener('click', () => showView(b.dataset.view))
   $('#banners').addEventListener('click', async (e) => {
+    if(e.target.closest('[data-action="hide-banner"]')){
+      const banner=e.target.closest('[data-banner]')
+      banner.hidden=true
+      sessionStorage.setItem('coach-log:hide:'+banner.dataset.banner,'1')
+    }
     if (e.target.closest('[data-action="backup-now"]')) await settings.backupNow(state, 'json')
   })
   // iPad auto-lock / app switch: blur the field being typed so its change handler saves it
@@ -112,6 +134,9 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush() })
   const route = () => location.hash === '#strength' ? showView('library', { strength: true }) : showView('record')
   window.addEventListener('hashchange', route)
+  matchMedia('(max-width:700px)').addEventListener('change',()=>{
+    if(state.view==='overview'||state.view==='compare')showView(state.view,state.params)
+  })
   await route()
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {})
 }

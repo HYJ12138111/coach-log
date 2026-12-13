@@ -1,4 +1,5 @@
 import { moves, plans } from '../lib/exercises.js'
+import { icon } from './visual.js'
 import { draw, phase, perspective } from '../lib/pose.js'
 
 const mmss = s => [Math.floor(s/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')
@@ -63,9 +64,9 @@ export function renderStrength(root,student) {
   }
   root.insertAdjacentHTML('beforeend',`
     <section class="st">
-      <div class="st-intro"><div><small>STRENGTH　/　中长跑</small><h2>力量训练库</h2></div>
+      <div class="st-intro"><div><div class="kicker">STRENGTH　 /　中长跑</div><h1>力量训练库</h1></div>
       <button class="btn small" id="st-browse">全部 ${total} 项</button>
-      <select aria-label="训练阶段和专项组合" id="st-plan">${plans.map(([name,sub],i)=>`${i===0?'<optgroup label="阶段计划">':i===4?'</optgroup><optgroup label="动作目录">':i===5?'</optgroup><optgroup label="专项组合">':''}<option value="${i}">${name} · ${sub}</option>`).join('')}</optgroup></select>
+      <select aria-label="训练阶段和专项组合" id="st-plan">${plans.map(([name,sub],i)=>`${i===0?'<optgroup label="阶段计划">':i===4?'</optgroup><optgroup label="动作目录">':i===5?'</optgroup><optgroup label="专项组合">':''}<option value="${i}">${name}${i===0?' · 各 1 组':i<4?' · '+sub:''}</option>`).join('')}</optgroup></select>
       <button class="btn small" id="st-audio"></button></div>
       <div class="st-tip"></div>
       <div id="st-filter" hidden>
@@ -75,7 +76,7 @@ export function renderStrength(root,student) {
         <select id="st-pick" aria-label="按名称跳到动作"></select>
       </div>
       <div class="st-grid">
-        <aside><div class="st-list"></div></aside>
+        <aside><div class="st-order"><strong>动作列表</strong><span></span></div><div class="st-list"></div></aside>
         <div class="st-pane"></div>
       </div>
       <details class="st-info"><summary>使用提示与训练安排</summary>
@@ -85,7 +86,11 @@ export function renderStrength(root,student) {
       <p>编排参考 <a href="https://pubmed.ncbi.nlm.nih.gov/38165636/" target="_blank" rel="noopener">中长跑力量训练综述</a> · <a href="https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/core-strength/art-20546851" target="_blank" rel="noopener">躯干练习示范</a>。具体组合和剂量是练习示例。</p>
       <p>组数和进度仅在当前打开的页面内按学生分开保留，刷新会重置，不写入跑课统计。请保持页面在前台，系统静音或锁屏可能使提示音失效。</p></details>
     </section>`)
-  const sound=()=>$('#st-audio').textContent=s.sound?'提示音 开':'提示音 关'
+  const sound=()=>{
+    $('#st-audio').setAttribute('aria-pressed',String(s.sound))
+    $('#st-audio').innerHTML=icon(s.sound?'audio':'mute')+'<span>'+(s.sound?'提示音 开':'提示音 关')+'</span>'
+    $('#st-audio').setAttribute('aria-label',s.sound?'关闭提示音':'开启提示音')
+  }
   sound()
   $('#st-audio').onclick=()=>{s.sound=!s.sound;sound();if(s.sound){unlock();beep()}}
   const filters=Object.keys(facets)
@@ -99,7 +104,7 @@ export function renderStrength(root,student) {
     $('.st-tip').textContent=plans[s.index][2]
     const all=s.index===catalog
     $('#st-filter').hidden=!all
-    $('#st-browse').textContent=all?'返回组合':'全部 '+total+' 项'
+    $('#st-browse').innerHTML=icon(all?'arrow':'library')+(all?'返回组合':'全部 '+total+' 项')
     const found=list().map((m,j)=>j).filter(j=>!all||matches(list()[j]))
     if(all){
       $('#st-pick').innerHTML=found.map(j=>`<option value="${j}">${found.length} 项 · ${list()[j].name}</option>`).join('')||'<option>无匹配动作</option>'
@@ -107,6 +112,7 @@ export function renderStrength(root,student) {
       if(found.length)$('#st-pick').value=s.pos
     }
     $('.st-pane').hidden=!found.length
+    $('.st-order span').textContent=all?found.length+' 项':list().filter(m=>m.done===m.sets).length+' / '+list().length+' 完成'
     $('.st-list').innerHTML=list().map((m,j)=>{
       if(!found.includes(j))return ''
       return `<button data-move="${j}" aria-pressed="${s.pos===j}"><svg aria-hidden="true" viewBox="${box(m)}">${thumb(m)}</svg><span><b>${m.name}</b><small>${dose(m)}</small></span><em>${m.done===m.sets?'✓':m.done?m.done+'/'+m.sets:String(j+1).padStart(2,'0')}</em></button>`
@@ -148,7 +154,7 @@ export function renderStrength(root,student) {
     const num=(k,n,v,max,min=0)=>`<label>${n}<input type="number" inputmode="numeric" min="${min}" max="${max}" data-val="${k}" value="${v}"></label>`
     $('.st-pane').innerHTML=`
       <div class="st-stage">
-        <div class="st-title"><h2>${m.name}</h2><small>${m.level} · ${m.target}　/　${m.gear}</small></div>
+        <div class="st-title"><h2>${m.name}</h2><small><b>${m.level}</b> ${m.target}　/　${m.gear}</small></div>
         <div class="st-art">
           <svg role="img" aria-label="${m.name}${perspective(m)}演示" viewBox="${box(m)}"></svg>
           <b id="st-phase"></b><span id="st-time"></span>
@@ -159,14 +165,20 @@ export function renderStrength(root,student) {
       <div class="st-desk">
         <div class="st-clock">
           <span id="st-status" role="status"></span>
-          <strong id="st-digits"></strong>
-          <div class="st-bar"><i></i></div>
+          <div class="st-dial">
+            <svg viewBox="0 0 220 220" aria-hidden="true">
+              <circle cx="110" cy="110" r="105" stroke="#31556b" stroke-width="5"/>
+              <circle class="st-arc" cx="110" cy="110" r="105" stroke="#8bdfdd" stroke-width="5" stroke-linecap="round" stroke-dasharray="659.735" transform="rotate(-90 110 110)"/>
+              <circle cx="110" cy="110" r="94" stroke="#6690a0" stroke-width="5" stroke-dasharray="1 8.84366"/>
+            </svg>
+            <strong id="st-digits"></strong>
+          </div>
           <span id="st-count"></span>
         </div>
-        <div class="st-actions"><button id="st-main" class="btn primary"></button><button id="st-reset" class="btn">重置</button>
+        <div class="st-actions"><button id="st-main" class="btn primary"></button><button id="st-reset" class="btn" aria-label="重置当前动作" title="重置当前动作">${icon('reset')}<span>重置</span></button>
           <button id="st-add" class="btn">＋15 秒</button><button id="st-skip" class="btn">跳过间歇</button></div>
         <div class="st-desc"></div>
-        <details id="st-edit"><summary>调整组次和间歇</summary><div>
+        <details id="st-edit"><summary>${icon('settings')}调整组次和间歇</summary><div>
           ${num('sets','组数',m.sets,12,1)}${num('reps',m.hold?'保持秒数':m.side?'每侧次数':'次数',m.reps,120,1)}
           ${num('rest','组间秒数',m.rest,600)}${m.side?num('swap','换边秒数',s.swap,300):''}
           ${s.index!==catalog?num('gap','动作间秒数',s.gap,600):''}
@@ -210,7 +222,9 @@ export function renderStrength(root,student) {
     for(const el of root.querySelectorAll('#st-filter > *'))el.disabled=timing()||$('.st-pane').hidden&&el.id==='st-pick'
     const m=current(), finished=m.done===m.sets
     $('#st-main').textContent=timing()?(s.paused?'继续':'暂停'):finished?(next()>=0?'下一动作':'再练一次'):m.right?'开始右侧':m.done?'开始下一组':'开始跟练'
-    $('#st-play').textContent=demo?'暂停演示':'播放演示'
+    $('#st-main').insertAdjacentHTML('afterbegin',icon(timing()&&!s.paused?'pause':finished?'arrow':'play'))
+    $('#st-play').innerHTML=icon(demo?'pause':'play')+(demo?'暂停演示':'播放演示')
+    $('.st').classList.toggle('is-timing',timing())
     for(const el of root.querySelectorAll('.st-scrub > *'))el.disabled=timing()
     $('#st-add').hidden=$('#st-skip').hidden=!resting()
     $('#st-edit').hidden=timing()
@@ -263,7 +277,7 @@ export function renderStrength(root,student) {
     $('#st-time').textContent=wall?'入位示意':m.hold?m.reps+'s 保持':m.sec+'s / 次'
     $('.st-scrub input').value=Math.round(t/m.sec*1000)
     $('#st-digits').textContent=mmss(Math.ceil(left))
-    $('.st-bar i').style.width=(timing()?100*(1-left/s.total):100*m.done/m.sets)+'%'
+    $('.st-arc').style.strokeDashoffset=timing()?659.735*(1-left/s.total):0
     const count='第 '+Math.min(m.done+1,m.sets)+' / '+m.sets+' 组'
     $('#st-count').textContent=r?(s.mode==='动作间歇'?'下一项 · '+list()[next()].name:s.mode==='换边'?'休息后换右侧 · '+count:'接下来 · '+count):done?'已完成 '+m.done+' 组':count+'　'+(m.hold?'保持':run?'第 '+(1+Math.floor(elapsed/m.sec))+' / '+m.reps+' 次':(m.side?'每侧 ':'')+m.reps+' 次')
   }

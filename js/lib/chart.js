@@ -1,8 +1,7 @@
-// Validated categorical palette (dataviz reference, light mode). Fixed order, never cycled.
-export const SERIES_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17']
-const INK = '#211e1a'
-const INK2 = '#6b645b'
-const GRID = '#e4ddd2'
+export const SERIES_COLORS = ['#005a8c', '#ad5117', '#217860', '#70419b', '#a44267', '#176879']
+const INK = '#122e40'
+const INK2 = '#526475'
+const GRID = '#dfe8eb'
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 const f1 = (n) => Math.round(n * 10) / 10
@@ -22,15 +21,18 @@ function niceTicks(min, max, count = 4) {
  * opts: {width, height, yLabel, xLabel, xLabels?: string[], format?: (y)=>string}
  */
 export function lineChartSVG(series, opts = {}) {
-  const { width = 640, yLabel = '', xLabel = '组', xLabels = null, format = (y) => String(y) } = opts
-  const legendH = series.length > 1 ? 24 * Math.ceil(series.length / 3) : 0
-  const height = (opts.height ?? 300) + Math.max(0, legendH - 48)
+  const { yLabel = '', xLabel = '组', xLabels = null, format = (y) => String(y) } = opts
+  const compact = typeof window!=='undefined' && window.innerWidth<=700
+  const width = compact?360:(opts.width??640)
+  const columns=compact?2:3
+  const legendH = series.length > 1 ? 24 * Math.ceil(series.length / columns) : 0
+  const height = compact?210+legendH:(opts.height ?? 300) + Math.max(0, legendH - 48)
   const pts = series.flatMap((s) => s.points.filter((p) => p.y != null && Number.isFinite(p.y)))
   const head = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="${esc(yLabel)}折线图" font-family="inherit" font-size="13">`
   if (!pts.length) {
     return `${head}<text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="${INK2}">暂无数据</text></svg>`
   }
-  const m = { l: 80, r: 28, t: 16, b: 36 + legendH }
+  const m = { l: compact?70:80, r: 28, t: 16, b: 36 + legendH }
   const pw = width - m.l - m.r
   const ph = height - m.t - m.b
   let lo = Math.min(...pts.map((p) => p.y))
@@ -81,9 +83,9 @@ export function lineChartSVG(series, opts = {}) {
 
   if (series.length > 1) {
     series.forEach((s, i) => {
-      const col = i % 3
-      const row = Math.floor(i / 3)
-      const x = m.l + col * Math.min(200, pw / 3)
+      const col = i % columns
+      const row = Math.floor(i / columns)
+      const x = (compact?15:m.l) + col * Math.min(200, (compact?width:pw) / columns)
       const y = height - legendH + row * 24 + 8
       out.push(`<rect x="${x}" y="${y - 9}" width="14" height="4" rx="2" fill="${SERIES_COLORS[i % SERIES_COLORS.length]}"/>`)
       out.push(`<text x="${x + 20}" y="${y - 3}" fill="${INK}">${esc(s.label)}</text>`)

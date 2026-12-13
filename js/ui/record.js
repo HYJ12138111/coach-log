@@ -5,6 +5,7 @@ import {
 import { parseDuration, formatDuration, localTime } from '../lib/time.js'
 import { parseQuickPlan, summarizeReps } from '../lib/quickgen.js'
 import { esc, el } from './dom.js'
+import { icon } from './visual.js'
 import { showView, toast, currentStudent } from './app.js'
 
 const DEFAULT_REP = { label: '400m', distanceM: 400, restSec: 90, kind: 'timed' }
@@ -74,31 +75,31 @@ async function renderStart(container, state, student) {
   const lastUse = (id) => mine.filter((s) => s.templateId === id).map((s) => s.date).sort().pop() || ''
   templates.sort((a, b) => (lastUse(b.id) || b.createdAt).localeCompare(lastUse(a.id) || a.createdAt))
   container.innerHTML = `
-    <section class="card">
-      <h2>${esc(student.name)} · 开始一节训练课</h2>
-      <button class="btn small" data-action="strength" style="margin-bottom:12px">力量训练库 · 动画跟练 →</button>
-      <div class="start-grid">
-        <div>
-          <h3>从计划库调出</h3>
-          <ul class="list">
-            ${templates.map((t) => `
-              <li><button class="btn" type="button" style="width:100%;justify-content:space-between" data-start-template="${esc(t.id)}">
-                <span>${esc(t.name)}</span><span class="muted small">${esc(summarizeReps(t.reps))}</span></button></li>`).join('') || '<li class="muted">计划库还是空的</li>'}
-          </ul>
-        </div>
-        <div>
-          <h3>快捷新建</h3>
-          <input id="quick-text" style="width:100%" placeholder="如 400m×8 休90s + 200m×4 休60s" autocomplete="off">
-          <p class="muted" id="quick-preview">输入后预览组数</p>
-          <button class="btn primary" type="button" data-action="quick-start">开始</button>
-        </div>
-        <div>
-          <h3>空白开始</h3>
-          <p class="muted">边练边加组，练完给计划起名，自动进计划库。</p>
-          <button class="btn" type="button" data-action="blank-start">空白开始</button>
-        </div>
-      </div>
-    </section>`
+    <section class="hero">
+      <div class="kicker">TRAINING　 /　今日训练</div>
+      <h1>${esc(student.name)}的训练课</h1>
+      <p>调出已有计划，或在场边逐组记录。</p>
+      <button class="btn primary" data-action="blank-start">${icon('plus')} 空白开课</button>
+      <button class="btn soft" data-action="strength">${icon('weight')} 力量跟练</button>
+    </section>
+    <div class="home-grid">
+      <section class="card recent">
+        <div class="row"><h2 class="grow">常用计划</h2><button class="btn ghost small" data-action="plans">计划库 ${icon('arrow')}</button></div>
+        <ul class="list">
+          ${templates.map((t) => `<li><button type="button" data-start-template="${esc(t.id)}">
+            <span class="disc">${icon('track')}</span><span><strong>${esc(t.name)}</strong><small>${esc(summarizeReps(t.reps))}</small></span>
+            <span class="set-num">${t.reps.length} 组</span>${icon('chevron')}</button></li>`).join('') || '<li class="empty">还没有计划。用快捷开课记录一次，完成后就能在这里复用。</li>'}
+        </ul>
+      </section>
+      <section class="card quick">
+        <h2>${icon('timer')} 快捷开课</h2>
+        <label for="quick-text">输入距离、组数和间歇</label>
+        <input id="quick-text" placeholder="400m×8 休90s + 200m×4 休60s" autocomplete="off">
+        <div class="examples">${['400m×6 休90s','200m×8 休60s','1km×4 休2分'].map(v=>`<button data-example="${v}">${v}</button>`).join('')}</div>
+        <p class="muted small" id="quick-preview" aria-live="polite">点选示例后可修改，再开始记录。</p>
+        <button class="btn primary" type="button" data-action="quick-start">开始记录 ${icon('arrow')}</button>
+      </section>
+    </div>`
 
   const input = container.querySelector('#quick-text')
   input.addEventListener('input', () => {
@@ -117,9 +118,12 @@ async function renderStart(container, state, student) {
   }
   container.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-start-template]')
+    const example=e.target.closest('[data-example]')
+    if(example){input.value=example.dataset.example;input.dispatchEvent(new Event('input'));input.focus();return}
     if (t) return begin(templates.find((x) => x.id === t.dataset.startTemplate))
     const a = e.target.closest('[data-action]')?.dataset.action
     if (a === 'strength') return showView('library', {strength:true})
+    if (a === 'plans') return showView('library')
     if (a === 'blank-start') return begin(null)
     if (a === 'quick-start') {
       let reps
@@ -197,15 +201,14 @@ function renderSession() {
   const complete = active.filter(r => r.done).length
   if (ctx.timer && !s.reps.some((r,i) => i > ctx.timer.index && r.change !== 'removed' && !r.done)) stopTimer()
   container.innerHTML = `
-    <section class="card">
+    <section class="card live">
       <div class="session-head">
-        <span class="plan-name">${esc(template ? template.name : '新计划（练完命名）')}</span>
-        ${template ? `<span class="chg" style="background:#eee6d8;color:var(--ink)">第${number}次</span>` : ''}
-        <span class="muted">${esc(student.name)} · ${esc(s.date)} ${esc(localTime(new Date(s.startedAt)))} 开始</span>
-        <span class="grow"></span>
+        <div class="session-name"><h2 class="plan-name">${esc(template ? template.name : '新训练课')}</h2>
+        <small>${esc(student.name)} · ${esc(localTime(new Date(s.startedAt)))} 开始 ${template ? ` · 第 ${number} 次` : ' · 练完后命名'}</small></div>
         <b class="num">${complete} / ${active.length} 组</b>
         <span class="timer num${ctx.timer ? '' : ' idle'}" aria-live="polite">${ctx.timer ? '' : active.length && complete === active.length ? '本课各组已完成' : '填完用时后自动计时'}</span>
       </div>
+      <div class="progress"><i style="width:${active.length?complete/active.length*100:0}%"></i></div>
       ${changes.length ? `<p class="changes">${changes.map((c) => `<span class="chg">${esc(c)}</span>`).join(' ')}</p>` : ''}
       <table class="reps">
         <thead><tr><th>#</th><th>内容（点按修改）</th><th>用时</th><th>即刻心率</th><th>休息末</th><th>参考</th><th>备注</th></tr></thead>
@@ -217,7 +220,7 @@ function renderSession() {
         <button class="btn" type="button" data-action="append">追加</button>
       </div>
     </section>
-    <section class="card">
+    <section class="card rating">
       <h2>练后评价</h2>
       <div class="row wrap"><span style="width:96px">RPE</span><div class="rate">${rateButtons('rpe', 10, s.rpe)}</div></div>
       <div class="row wrap" style="margin-top:10px"><span style="width:96px">状态</span><div class="rate">${rateButtons('stars', 5, s.stars)}</div></div>

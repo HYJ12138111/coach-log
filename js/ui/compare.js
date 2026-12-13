@@ -4,6 +4,7 @@ import { lineChartSVG } from '../lib/chart.js'
 import { formatDuration } from '../lib/time.js'
 import { esc } from './dom.js'
 import { showView, currentStudent } from './app.js'
+import { title,stats,icon } from './visual.js'
 
 const dash = (v, f = (x) => x) => (v == null ? '—' : esc(f(v)))
 const signed = (v) => (v > 0 ? '+' : '') + v.toFixed(2) + ' 秒'
@@ -22,8 +23,10 @@ export async function render(container, state, params = {}) {
 
   const hist = templateId ? sessionsFor(all, student.id, templateId) : []
   if (!hist.length) {
-    container.innerHTML = `<section class="card"><div class="row wrap"><h2 style="margin:0">对比</h2>${usedIds.length ? picker : ''}</div>
-      <p class="muted">${templateId ? `${esc(student.name)}还没练过这个计划。` : `${esc(student.name)}还没有完成的训练课。`}</p></section>`
+    container.innerHTML = title('COMPARE　 /　'+esc(student.name),'训练对比',usedIds.length?picker:'')+`<section class="card empty">
+      ${icon('compare')}<h2>${templateId?'还没练过这个计划':'还没有完成的训练课'}</h2>
+      <p>完成跑课后，可以在这里对比每组用时、后程掉速和心率变化。</p><button class="btn primary">去记录 ${icon('arrow')}</button></section>`
+    container.querySelector('.empty button').onclick=()=>showView('record')
     container.querySelector('#compare-plan')?.addEventListener('change', (e) => showView('compare', { templateId: e.target.value }))
     return
   }
@@ -33,19 +36,18 @@ export async function render(container, state, params = {}) {
   const xLabels = data.rows.map((r) => `第${r.number}次`)
   const trend = (label, pick) => [{ label, points: data.rows.map((r, i) => ({ x: i + 1, y: pick(r) })) }]
 
+  const recent=data.rows.at(-1).stats
   container.innerHTML = `
-    <section class="card">
+    ${title('COMPARE　 /　'+esc(student.name),'训练对比',picker)}
+    ${stats([['最近均时',dash(recent.avg,formatDuration)],['最近最快组',dash(recent.best,formatDuration)],['后程掉速',dash(recent.fade,signed)],['平均即刻心率',dash(recent.avgHrEnd),recent.avgHrEnd==null?'':'bpm']])}
+    <section class="card chart">
       <div class="row wrap">
-        <h2 style="margin:0">${esc(student.name)} · 对比</h2>
-        ${picker}
-        <span class="grow"></span>
+        <h3 class="grow">各组用时</h3>
         <span class="muted">共 ${hist.length} 次</span>
         <button class="btn small${showAll ? '' : ' primary'}" type="button" data-range="recent">最近6次</button>
         <button class="btn small${showAll ? ' primary' : ''}" type="button" data-range="all">全部</button>
       </div>
-    </section>
-    <section class="card chart">
-      <h3>各组用时（每次一条线，空心点 = 有改动）</h3>
+      <p class="muted small">每条线代表一次训练，空心点表示该组有改动。</p>
       ${lineChartSVG(data.series, { width: 1080, height: 340, yLabel: '用时', format: formatDuration })}
     </section>
     <div class="chart-grid">

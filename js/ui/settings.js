@@ -1,4 +1,5 @@
 import { createStudent } from '../lib/model.js'
+import { icon, title } from './visual.js'
 import { buildBackup, validateBackup, mergeBackup, sessionsToCSV, backupFileName } from '../lib/backup.js'
 import { esc, el } from './dom.js'
 import { refresh, showView, toast, setStudent, state as appState } from './app.js'
@@ -85,33 +86,40 @@ function fmtTime(iso) {
 export async function render(container, state, params = {}) {
   const students = state.students
   container.innerHTML = `
-    ${params.needStudent ? '<div class="banner">添加学生后即可记录跑课。<a class="btn small" href="#strength">直接打开力量训练库</a></div>' : ''}
-    <section class="card">
-      <h2>学生</h2>
+    ${params.needStudent?`<section class="hero">
+      <div class="kicker">TRACK LOG　 /　场边训练记录</div>
+      <h1>开始第一堂训练</h1>
+      <p>先添加一位学生，或直接打开力量训练库跟练。</p>
+      <a href="#strength" class="btn primary">${icon('weight')} 力量训练库 ${icon('arrow')}</a>
+    </section>`:title('SETTINGS','训练设置')}
+    <div class="settings-grid">
+    <section class="card students">
+      <h2>${icon('person')} 学生管理</h2>
       <form class="row" data-form="add-student">
-        <input id="new-student" name="name" placeholder="学生姓名" autocomplete="off" maxlength="20">
-        <button class="btn primary" type="submit">添加学生</button>
+        <input id="new-student" class="grow" name="name" placeholder="输入学生姓名" aria-label="学生姓名" autocomplete="off" maxlength="20">
+        <button class="btn primary" type="submit">${icon('plus')}添加学生</button>
       </form>
       <ul class="list" id="student-list">
         ${students.map((s) => `
           <li class="row${s.archived ? ' archived' : ''}" data-id="${esc(s.id)}">
+            <span class="avatar">${esc(Array.from(s.name)[0])}</span>
             <input class="grow" value="${esc(s.name)}" data-field="name" aria-label="姓名" maxlength="20">
-            <span class="muted">${s.archived ? '已停用' : ''}</span>
-            <button class="btn" type="button" data-action="${s.archived ? 'unarchive' : 'archive'}">${s.archived ? '恢复' : '停用'}</button>
-          </li>`).join('') || '<li class="muted">还没有学生</li>'}
+            ${s.archived?'<span class="muted small">已停用</span>':''}
+            <button class="btn small" type="button" data-action="${s.archived ? 'unarchive' : 'archive'}">${s.archived ? '恢复' : '停用'}</button>
+          </li>`).join('')}
       </ul>
-      <p class="muted">停用的学生不出现在顶部列表，历史记录保留。</p>
+      <p class="muted small">${students.length?'点击姓名可以修改。停用学生后，历史记录仍会保留。':'添加后可在页面顶部切换学生，分别记录训练。'}</p>
     </section>
-    <section class="card">
-      <h2>备份与恢复</h2>
-      <p>数据只保存在当前设备和浏览器。手机和 iPad 之间可用 JSON 备份合并记录。<br>上次备份 <b id="last-backup">${fmtTime(state.settings.lastBackupAt)}</b></p>
+    <section class="card backups">
+      <h2>${icon('shield')} 数据与备份</h2>
+      <div class="backup-date">最近备份 <b id="last-backup">${fmtTime(state.settings.lastBackupAt)}</b></div>
+      <p class="muted small">记录保存在当前设备和浏览器。换设备时，用 JSON 备份文件恢复并合并记录。</p>
       <div class="row wrap">
-        <button class="btn primary" type="button" data-action="backup-json">备份全部数据</button>
-        <button class="btn" type="button" data-action="backup-csv">导出表格（CSV）</button>
-        <label class="btn">恢复备份<input type="file" accept=".json,application/json" data-action="restore" hidden></label>
+        <button class="btn" type="button" data-action="backup-json">${icon('download')}备份全部数据</button>
+        <label class="btn">${icon('upload')}恢复备份<input type="file" accept=".json,application/json" data-action="restore" hidden></label>
+        <button class="btn ghost" type="button" data-action="backup-csv">导出 CSV 表格</button>
       </div>
-      <p class="muted">备份会打开系统分享，可发到微信“文件传输助手”或存到“文件”App。恢复时按记录合并，不会重复。</p>
-    </section>`
+    </section></div>`
 
   container.querySelector('[data-form="add-student"]').addEventListener('submit', async (e) => {
     e.preventDefault()

@@ -4,6 +4,7 @@ import { lineChartSVG } from '../lib/chart.js'
 import { formatDuration, localDate } from '../lib/time.js'
 import { esc } from './dom.js'
 import { showView, currentStudent } from './app.js'
+import { title,stats } from './visual.js'
 
 function mondayOf(dateStr) {
   const [y, m, d] = dateStr.split('-').map(Number)
@@ -38,21 +39,17 @@ export async function render(container, state) {
 
   const rpeSessions = done.filter((s) => s.rpe != null).slice(-10)
   const rpeChart = lineChartSVG([{ label: 'RPE', points: rpeSessions.map((s, i) => ({ x: i + 1, y: s.rpe })) }],
-    { width: 1080, height: 220, yLabel: 'RPE', xLabels: rpeSessions.map((s) => s.date.slice(5)) })
+    { width: 560, height: 210, yLabel: 'RPE', xLabels: rpeSessions.map((s) => s.date.slice(5)) })
 
   container.innerHTML = `
-    <section class="card"><h2 style="margin:0">${esc(student.name)} · 总览</h2></section>
-    <div class="stat-tiles">
-      <div class="tile"><div class="muted">本周训练</div><div class="v num">${perWeek[3]} 次</div></div>
-      <div class="tile"><div class="muted">近4周训练</div><div class="v num">${perWeek.reduce((a, b) => a + b, 0)} 次</div></div>
-      <div class="tile"><div class="muted">练过的计划</div><div class="v num">${plans.length} 个</div></div>
-      <div class="tile"><div class="muted">最近一次 RPE</div><div class="v num">${lastRpe ?? '—'}</div></div>
-    </div>
+    ${title('OVERVIEW　 /　'+esc(student.name),'训练总览')}
+    ${stats([['本周训练',perWeek[3],'次'],['近 4 周训练',perWeek.reduce((a,b)=>a+b,0),'次'],['已练计划',plans.length,'份'],['最近一次 RPE',lastRpe??'—']])}
+    <div class="history-grid">
     <section class="card">
-      <h3>近4周每周课次</h3>
-      <table class="data"><thead><tr>${weeks.map((w, i) => `<th>${i === 3 ? '本周' : `${w.slice(5)} 起`}</th>`).join('')}</tr></thead>
-      <tbody><tr>${perWeek.map((n) => `<td>${n}</td>`).join('')}</tr></tbody></table>
+      <h3>近 4 周课次</h3>
+      <div class="week-bars">${perWeek.map((n,i)=>`<div><span>${i===3?'本周':weeks[i].slice(5).replace('-','/')+' 起'}</span><div class="progress"><i style="width:${100*n/Math.max(1,...perWeek)}%"></i></div><b>${n} 次</b></div>`).join('')}</div>
     </section>
+    <section class="card chart"><h3>最近 10 次训练强度 <small>RPE</small></h3>${rpeSessions.length?rpeChart:'<p class="empty">完成训练并填写 RPE 后，强度趋势会显示在这里。</p>'}</section></div>
     <section class="card">
       <h3>各计划进展</h3>
       ${plans.length ? `<table class="data">
@@ -63,8 +60,7 @@ export async function render(container, state) {
           <td>${p.best ? `${esc(formatDuration(p.best.st.avg))}（${esc(p.best.s.date.slice(5))}）` : '—'}</td>
           <td><button class="btn small" type="button" data-overview-compare="${esc(p.id)}">对比</button></td>
         </tr>`).join('')}</tbody></table>` : '<p class="muted">还没有完成的训练课。</p>'}
-    </section>
-    <section class="card chart"><h3>最近10次 RPE</h3>${rpeChart}</section>`
+    </section>`
 
   container.addEventListener('click', (e) => {
     const b = e.target.closest('[data-overview-compare]')

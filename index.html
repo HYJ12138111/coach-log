@@ -7,21 +7,22 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="训练记录">
-  <meta name="theme-color" content="#F3EEE5">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="apple-touch-icon" href="icons/lanes-180.png">
+  <link rel="icon" href="icons/lanes.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
   <title>场边训练记录</title>
 </head>
 <body>
   <header class="topbar">
+    <div class="brand"><img src="icons/lanes.svg" alt="" width="38" height="38"><div>场边<span>TRACK LOG</span></div></div>
     <label class="student-pick">
       <span class="sr">当前学生</span>
       <select id="student" aria-label="当前学生"></select>
     </label>
     <span id="today" class="today"></span>
-    <nav class="nav" aria-label="页面">
+    <nav class="nav" aria-label="主导航">
       <button type="button" data-view="record">记录</button>
       <button type="button" data-view="library">计划库</button>
       <button type="button" data-view="compare">对比</button>

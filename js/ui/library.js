@@ -3,6 +3,7 @@ import { parseQuickPlan, summarizeReps } from '../lib/quickgen.js'
 import { esc, el } from './dom.js'
 import { showView, toast, currentStudent } from './app.js'
 import { renderStrength } from './strength.js'
+import { icon, title } from './visual.js'
 
 function editDialog(state, template, used) {
   const d = el(`<div class="dialog"><form class="card">
@@ -35,8 +36,8 @@ function editDialog(state, template, used) {
 export async function render(container, state, params = {}) {
   const student = currentStudent()
   const tabs = el(`<div class="libtabs">
-    <button class="btn" aria-pressed="${!params.strength}">跑步计划</button>
-    <button class="btn" aria-pressed="${!!params.strength}">力量训练库</button>
+    <button class="btn" aria-pressed="${!params.strength}">${icon('track')}跑步计划</button>
+    <button class="btn" aria-pressed="${!!params.strength}">${icon('weight')}力量训练库</button>
   </div>`)
   tabs.firstElementChild.onclick = () => !student ? showView('settings', { needStudent: true }) : showView('library')
   tabs.lastElementChild.onclick = () => { if (!params.strength) showView('library', {strength: true}) }
@@ -54,24 +55,21 @@ export async function render(container, state, params = {}) {
   templates.sort((a, b) => (info(b.id).last || b.createdAt).localeCompare(info(a.id).last || a.createdAt))
 
   container.innerHTML = `
-    <section class="card">
-      <div class="row wrap">
-        <h2 style="margin:0">计划库</h2>
-        <input id="plan-search" class="grow" placeholder="搜索计划名称" autocomplete="off" type="search">
-      </div>
-      <form class="row wrap" data-form="new-plan" style="margin-top:12px">
+    ${title('RUNNING　 /　'+templates.length+' 份计划','跑步计划','<input id="plan-search" placeholder="搜索计划名称" aria-label="搜索计划名称" autocomplete="off" type="search">')}
+    <section class="card new-plan">
+      <form class="row wrap" data-form="new-plan">
         <input id="new-plan-name" placeholder="新计划名称" maxlength="30">
         <input id="new-plan-reps" class="grow" placeholder="内容，如 400m×8 休90s">
-        <button class="btn" type="submit">新建计划</button>
+        <button class="btn primary" type="submit">${icon('plus')} 新建计划</button>
       </form>
     </section>
     <div class="plans">
       ${templates.map((t) => {
         const i = info(t.id)
         return `<article class="card plan-item" data-name="${esc(t.name.toLowerCase())}">
-          <h3>${esc(t.name)}</h3>
-          <div class="summary">${esc(summarizeReps(t.reps))}（${t.reps.length}组）</div>
-          <div class="muted small">${esc(student.name)}：${i.count ? `已练 ${i.count} 次 · 最近 ${i.last.slice(5)}` : '还没练过'}</div>
+          <div class="row"><span class="disc">${icon('track')}</span><h3 class="grow">${esc(t.name)}</h3><b class="set-num">${t.reps.length} 组</b></div>
+          <div class="summary">${esc(summarizeReps(t.reps))}</div>
+          <div class="muted small">${esc(student.name)} · ${i.count ? `已练 ${i.count} 次 · 最近 ${i.last.slice(5)}` : '还没练过'}</div>
           <div class="row wrap">
             <button class="btn primary small" type="button" data-library-start="${esc(t.id)}">调出开课</button>
             <button class="btn small" type="button" data-library-compare="${esc(t.id)}"${i.count ? '' : ' disabled'}>对比</button>
@@ -80,12 +78,13 @@ export async function render(container, state, params = {}) {
           </div>
         </article>`
       }).join('') || '<p class="muted card">计划库还是空的。在「记录」里快捷新建或空白开始，练完会自动存进来。</p>'}
-    </div>`
+    </div><p class="empty" id="no-match" hidden>没有匹配的计划，请换个名称搜索。</p>`
 
   container.prepend(tabs)
   container.querySelector('#plan-search').addEventListener('input', (e) => {
     const q = e.target.value.trim().toLowerCase()
     for (const item of container.querySelectorAll('.plan-item')) item.hidden = q !== '' && !item.dataset.name.includes(q)
+    container.querySelector('#no-match').hidden = !templates.length || !!container.querySelector('.plan-item:not([hidden])')
   })
 
   container.querySelector('[data-form="new-plan"]').addEventListener('submit', async (e) => {

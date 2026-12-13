@@ -1,9 +1,14 @@
-const CACHE_VERSION = 'coach-log-v3-endurance'
+const CACHE_VERSION = 'coach-log-v4-track'
 const PRECACHE = [
   './',
   './index.html',
   './styles.css',
   './manifest.webmanifest',
+  './icons/lanes.svg',
+  './icons/track.svg',
+  './icons/lanes-180.png',
+  './icons/lanes-512.png',
+  './js/ui/visual.js',
   './icons/icon.svg',
   './icons/apple-touch-icon.png',
   './icons/icon-512.png',
