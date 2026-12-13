@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'coach-log-v2-strength'
+const CACHE_VERSION = 'coach-log-v3-endurance'
 const PRECACHE = [
   './',
   './index.html',
