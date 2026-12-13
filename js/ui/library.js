@@ -39,15 +39,15 @@ export async function render(container, state, params = {}) {
     <button class="btn" aria-pressed="${!params.strength}">${icon('track')}跑步计划</button>
     <button class="btn" aria-pressed="${!!params.strength}">${icon('weight')}力量训练库</button>
   </div>`)
-  tabs.firstElementChild.onclick = () => !student ? showView('settings', { needStudent: true }) : showView('library')
+  tabs.firstElementChild.onclick = () => showView('library')
   tabs.lastElementChild.onclick = () => { if (!params.strength) showView('library', {strength: true}) }
-  if (params.strength || !student) {
+  if (params.strength) {
     container.append(tabs)
     return renderStrength(container, student?.id)
   }
   const templates = (await state.db.getAll('templates')).filter((t) => !t.archived)
   const sessions = (await state.db.getAll('sessions')).filter((s) => s.status === 'done')
-  const mine = sessions.filter((s) => s.studentId === student.id)
+  const mine = student ? sessions.filter((s) => s.studentId === student.id) : []
   const info = (id) => {
     const list = mine.filter((s) => s.templateId === id).map((s) => s.date).sort()
     return { count: list.length, last: list[list.length - 1] || '' }
@@ -69,9 +69,9 @@ export async function render(container, state, params = {}) {
         return `<article class="card plan-item" data-name="${esc(t.name.toLowerCase())}">
           <div class="row"><span class="disc">${icon('track')}</span><h3 class="grow">${esc(t.name)}</h3><b class="set-num">${t.reps.length} 组</b></div>
           <div class="summary">${esc(summarizeReps(t.reps))}</div>
-          <div class="muted small">${esc(student.name)} · ${i.count ? `已练 ${i.count} 次 · 最近 ${i.last.slice(5)}` : '还没练过'}</div>
+          <div class="muted small">${student ? esc(student.name)+' · '+(i.count ? `已练 ${i.count} 次 · 最近 ${i.last.slice(5)}` : '还没练过') : '添加学生后即可记录跑课'}</div>
           <div class="row wrap">
-            <button class="btn primary small" type="button" data-library-start="${esc(t.id)}">调出开课</button>
+            <button class="btn primary small" type="button" data-library-start="${esc(t.id)}">${student?'调出开课':'添加学生'}</button>
             <button class="btn small" type="button" data-library-compare="${esc(t.id)}"${i.count ? '' : ' disabled'}>对比</button>
             <button class="btn small ghost" type="button" data-library-edit="${esc(t.id)}">编辑</button>
             <button class="btn small ghost" type="button" data-library-archive="${esc(t.id)}">归档</button>
@@ -104,6 +104,11 @@ export async function render(container, state, params = {}) {
     const t = templates.find((x) => x.id === (b.dataset.libraryStart || b.dataset.libraryCompare || b.dataset.libraryEdit || b.dataset.libraryArchive))
     if (!t) return
     if (b.dataset.libraryStart) {
+      if (!student) {
+        await showView('settings')
+        document.querySelector('#new-student')?.focus()
+        return
+      }
       if (await state.db.activeSession(student.id)) { toast('请先完成或放弃当前这节课'); return showView('record') }
       return showView('record', { templateId: t.id })
     }

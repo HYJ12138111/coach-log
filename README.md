@@ -52,7 +52,9 @@ npm run e2e          # 浏览器冒烟测试（Playwright Chromium，iPad 横屏
 
 本地预览：在 `coach-log/` 目录里起任意一个静态服务器，例如 `npx serve .`，然后打开 `http://localhost:端口/`。
 
-**发布新版本时，必须修改 `sw.js` 里的 `CACHE_VERSION`**（例如改成 `coach-log-v2`）。否则 iPad 会一直使用旧的缓存。iPad 联网打开一次就会更新；如果没生效，关掉应用再打开一次。
+发布时递增 `sw.js` 的 `RELEASE`，将上一版缓存名加入 `previous`，同步更新 `index.html` 的版本号和资源参数、`start.html` 的目标版本及 `js/ui/settings.js` 中的版本说明。
+
+如果原网址仍打开旧版，请在同一个浏览器联网打开 [更新入口](https://hyj12138111.github.io/coach-log/start.html)，再到「设置」底部核对版本。请保留网站数据。更换浏览器前先在原浏览器备份，之后在新浏览器恢复。
 
 新增或删除文件时，要同步更新 `sw.js` 里的 `PRECACHE` 列表。`npm test` 会检查这个列表是否和实际文件一致。
 

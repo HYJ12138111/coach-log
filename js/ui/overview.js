@@ -15,7 +15,7 @@ function mondayOf(dateStr) {
 
 export async function render(container, state) {
   const student = currentStudent()
-  const all = await state.db.sessionsByStudent(student.id)
+  const all = student ? await state.db.sessionsByStudent(student.id) : []
   const done = all.filter((s) => s.status === 'done').sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1))
   const templates = new Map((await state.db.getAll('templates')).map((t) => [t.id, t]))
 
@@ -42,7 +42,8 @@ export async function render(container, state) {
     { width: 560, height: 210, yLabel: 'RPE', xLabels: rpeSessions.map((s) => s.date.slice(5)) })
 
   container.innerHTML = `
-    ${title('OVERVIEW　 /　'+esc(student.name),'训练总览')}
+    ${title(student?'OVERVIEW　 /　'+esc(student.name):'OVERVIEW','训练总览')}
+    ${student?'':'<section class="banner">此浏览器还没有可用的学生档案。<a href="#settings">添加学生或恢复备份</a></section>'}
     ${stats([['本周训练',perWeek[3],'次'],['近 4 周训练',perWeek.reduce((a,b)=>a+b,0),'次'],['已练计划',plans.length,'份'],['最近一次 RPE',lastRpe??'—']])}
     <div class="history-grid">
     <section class="card">

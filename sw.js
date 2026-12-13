@@ -1,7 +1,8 @@
-const CACHE_VERSION = 'coach-log-v4-track'
+const RELEASE = '5'
+const CACHE_VERSION = 'coach-log-v' + RELEASE + '-navigation'
 const PRECACHE = [
-  './',
   './index.html',
+  './start.html',
   './styles.css',
   './manifest.webmanifest',
   './icons/lanes.svg',
@@ -33,25 +34,53 @@ const PRECACHE = [
   './js/ui/settings.js'
 ]
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_VERSION).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()))
+const base = self.registration.scope
+const assetURL = file => new URL(file, base).href
+const assets = new Set(PRECACHE.map(assetURL))
+
+self.addEventListener('install', event => {
+  // Fill a new release before switching. An incomplete download keeps the prior worker active.
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_VERSION)
+    await cache.addAll([...assets].map(url => new Request(url + '?v=' + RELEASE, {cache:'reload'})))
+    await self.skipWaiting()
+  })())
+})
+
+self.addEventListener('message',event=>{
+  if(event.data==='activate-release') event.waitUntil(self.skipWaiting())
+  if(event.data==='check-release') event.source?.postMessage({release: RELEASE})
 })
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('coach-log-v') && k !== CACHE_VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+    self.clients.claim().then(async () => {
+      const previous = ['coach-log-v1','coach-log-v2-strength','coach-log-v3-endurance','coach-log-v4-track']
+      const keys = await caches.keys()
+      await Promise.all(keys.filter(key=>previous.includes(key)).map(key=>caches.delete(key)))
+    })
   )
 })
 
 self.addEventListener('fetch', (event) => {
   const req = event.request
   if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return
-  event.respondWith(
-    caches.match(req, { cacheName: CACHE_VERSION, ignoreSearch: true }).then((hit) => {
-      if (hit) return hit
-      return fetch(req).catch(() => (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()))
-    })
-  )
+  const url = new URL(req.url)
+  const bare = url.origin + url.pathname
+  const cached = file => caches.match(file + '?v=' + RELEASE, {cacheName:CACHE_VERSION})
+  if (req.mode === 'navigate') {
+    // Always check the live document, including when a link was pasted into an installed app.
+    event.respondWith((async () => {
+      let response
+      try {
+        response = await fetch(req, {cache:'no-store'})
+        if (response.ok) return response
+      } catch {}
+      const offline = await cached(assetURL('./index.html'))
+      return offline || response || Response.error()
+    })())
+    return
+  }
+  if (!assets.has(bare) || (url.search && url.search !== '?v=' + RELEASE)) return
+  event.respondWith(cached(bare).then(hit=>hit || fetch(req)))
 })

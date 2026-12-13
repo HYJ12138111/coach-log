@@ -11,7 +11,7 @@ const signed = (v) => (v > 0 ? '+' : '') + v.toFixed(2) + ' 秒'
 
 export async function render(container, state, params = {}) {
   const student = currentStudent()
-  const all = await state.db.sessionsByStudent(student.id)
+  const all = student ? await state.db.sessionsByStudent(student.id) : []
   const done = all.filter((s) => s.status === 'done' && s.templateId)
   const templates = new Map((await state.db.getAll('templates')).map((t) => [t.id, t]))
   const usedIds = [...new Set(done.sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1)).map((s) => s.templateId))]
@@ -21,9 +21,9 @@ export async function render(container, state, params = {}) {
   const picker = `<select id="compare-plan" aria-label="选择计划">${usedIds.map((id) =>
     `<option value="${esc(id)}"${id === templateId ? ' selected' : ''}>${esc(templates.get(id)?.name || '（已删除的计划）')}</option>`).join('')}</select>`
 
-  const hist = templateId ? sessionsFor(all, student.id, templateId) : []
+  const hist = templateId && student ? sessionsFor(all, student.id, templateId) : []
   if (!hist.length) {
-    container.innerHTML = title('COMPARE　 /　'+esc(student.name),'训练对比',usedIds.length?picker:'')+`<section class="card empty">
+    container.innerHTML = title(student?'COMPARE　 /　'+esc(student.name):'COMPARE','训练对比',usedIds.length?picker:'')+`<section class="card empty">
       ${icon('compare')}<h2>${templateId?'还没练过这个计划':'还没有完成的训练课'}</h2>
       <p>完成跑课后，可以在这里对比每组用时、后程掉速和心率变化。</p><button class="btn primary">去记录 ${icon('arrow')}</button></section>`
     container.querySelector('.empty button').onclick=()=>showView('record')
@@ -36,7 +36,7 @@ export async function render(container, state, params = {}) {
   const xLabels = data.rows.map((r) => `第${r.number}次`)
   const trend = (label, pick) => [{ label, points: data.rows.map((r, i) => ({ x: i + 1, y: pick(r) })) }]
 
-  const recent=data.rows.at(-1).stats
+  const recent=data.rows[data.rows.length-1].stats
   container.innerHTML = `
     ${title('COMPARE　 /　'+esc(student.name),'训练对比',picker)}
     ${stats([['最近均时',dash(recent.avg,formatDuration)],['最近最快组',dash(recent.best,formatDuration)],['后程掉速',dash(recent.fade,signed)],['平均即刻心率',dash(recent.avgHrEnd),recent.avgHrEnd==null?'':'bpm']])}

@@ -39,7 +39,9 @@ function refsFor(origin) {
 // ---------- rest timer ----------
 const timerKey = (id) => 'coach-log:rest:' + id
 function stopTimer(keep = false) {
-  if (!keep && ctx?.session) sessionStorage.removeItem(timerKey(ctx.session.id))
+  if (!keep && ctx?.session) {
+    try { sessionStorage.removeItem(timerKey(ctx.session.id)) } catch {}
+  }
   if (ctx?.timer) clearInterval(ctx.timer.id)
   if (ctx) ctx.timer = null
 }
@@ -50,7 +52,7 @@ function startTimer(index, endAt = null) {
   const next = () => ctx.session.reps.findIndex((r,j) => j > index && !r.done && r.change !== 'removed')
   if (!rep?.done || rep.change === 'removed' || !rep.restSec || next() < 0) return
   endAt = endAt ?? Date.now() + rep.restSec * 1000
-  sessionStorage.setItem(timerKey(ctx.session.id), JSON.stringify({index, endAt}))
+  try { sessionStorage.setItem(timerKey(ctx.session.id), JSON.stringify({index, endAt})) } catch {}
   const tick = () => {
     const box = ctx?.container.querySelector('.timer')
     if (!box || !box.isConnected) return stopTimer(true)

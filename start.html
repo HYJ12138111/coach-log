@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>打开新版 · 场边训练记录</title>
+  <style>
+    body{margin:0;display:grid;place-items:center;min-height:95vh;background:#f3f6f7;color:#102b3b;font:16px/1.65 system-ui,sans-serif}
+    main{max-width:32em;margin:20px;padding:28px;background:white;border-radius:14px}
+    h1{font:700 28px "Songti SC",serif}
+    a{color:#005a8c}button{background:#005a8c;color:white;padding:12px 16px;font:inherit;border:0;border-radius:8px;margin-right:12px}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>场边训练记录</h1>
+    <p id="status" role="status">正在检查更新，训练记录会保留在当前浏览器。</p>
+    <button id="retry" hidden>重试</button><a id="open" href="./?v=5">直接打开</a>
+  </main>
+  <script>
+  // This distinct path bypasses the old workers' ignoreSearch rule for the home page.
+  const link = document.getElementById('open')
+  link.hash = location.hash
+  const retry = document.getElementById('retry')
+  retry.onclick = () => location.reload()
+  const sw = navigator.serviceWorker
+  let opened = false
+  const go = () => {
+    if(opened) return
+    opened = true
+    location.replace(link.href)
+  }
+  const fail = () => {
+    if (opened) return
+    if (!sw || !sw.controller) return go()
+    document.getElementById('status').textContent = '未能确认新版。请联网重试，或直接打开当前版本。无需清除网站数据。'
+    retry.hidden=false
+  }
+  if(!sw) go()
+  else {
+    const check = () => sw.controller?.postMessage('check-release')
+    sw.addEventListener('message',e=>{
+      if (e.source===sw.controller && Number(e.data?.release)>=5) go()
+    })
+    sw.addEventListener('controllerchange',check)
+    setTimeout(fail,15000)
+    sw.register('./sw.js',{updateViaCache:'none'}).then(async reg=>{
+      function activate() {
+        if(reg.waiting) reg.waiting.postMessage('activate-release')
+        if(!reg.installing && !reg.waiting) check()
+      }
+      function watch(){
+        const installing = reg.installing
+        if(installing) installing.addEventListener('statechange',()=>{
+          if(installing.state==='installed') installing.postMessage('activate-release')
+          activate()
+        })
+        activate()
+      }
+      reg.addEventListener('updatefound',watch)
+      watch()
+      if(reg.active && !reg.waiting && !reg.installing) await reg.update().catch(()=>{})
+      activate()
+      sw.ready.then(activate)
+    }).catch(fail)
+  }
+  </script>
+</body>
+</html>

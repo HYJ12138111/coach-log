@@ -44,13 +44,18 @@ button:disabled,select:disabled{opacity:.55;cursor:default}
 .topbar{position:sticky;top:0;z-index:12;display:flex;gap:24px;align-items:center;height:var(--top);padding:0 max(var(--pad),calc((100% - 1376px)/2));background:white;box-shadow:0 1px 0 var(--line)}
 .brand{display:flex;align-items:center;gap:10px;flex:none;color:var(--navy);font:900 24px/1.05 var(--serif);letter-spacing:.07em}
 .brand img{border-radius:10px;width:42px;height:42px}
-.brand span{display:block;font:700 9px/1.1 "Helvetica Neue",sans-serif;letter-spacing:.16em;margin-top:4px}
+.brand{min-height:44px;text-align:left}
+.brand small{display:block;color:inherit;font:700 9px/1.1 "Helvetica Neue",sans-serif;letter-spacing:.16em;margin-top:4px}
 .nav{order:1;display:flex;align-self:stretch;gap:clamp(4px,1vw,18px);margin-inline:clamp(0px,2vw,32px) auto}
 .nav button{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 10px;color:var(--muted);font-size:16px;font-weight:600;border-radius:0;white-space:nowrap}
 .nav .on{color:var(--accent)}
 .nav .on:after{position:absolute;content:"";height:3px;background:var(--accent);inset:auto 6px 0}
 .today{order:2;font-size:14px;color:var(--muted);white-space:nowrap}
 .student-pick{order:3;display:flex;align-items:center;position:relative}
+#add-athlete{order:3;white-space:nowrap;color:var(--accent);background:var(--tint);border:0}
+#update-note{justify-content:center;flex-wrap:wrap}
+.release-note{font-size:14px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;color:var(--muted)}
+.release-note a{padding-block:10px}
 .student-pick select{min-height:42px;max-width:180px;color:var(--navy);font-weight:600;background-color:#f5f8fa;border:1px solid var(--line)}
 .student-pick select:disabled{color:var(--muted);opacity:1}
 main,#banners{margin:auto;max-width:calc(1376px + var(--pad)*2);padding:0 var(--pad)}
@@ -308,7 +313,7 @@ h2>.ico{color:var(--accent);margin-right:5px;transform:translateY(-1px)}
 @media(max-width:700px){
  :root{--pad:14px;--gap:14px;--top:60px;--bottom:calc(65px + env(safe-area-inset-bottom))}
  .topbar{gap:10px}
- .brand{margin-right:auto;gap:8px;font-size:20px}.brand span{font-size:8px}
+ .brand{margin-right:auto;gap:8px;font-size:20px}.brand small{font-size:8px}
  .student-pick select{font-size:15px;max-width:44vw}
  .nav{position:fixed;bottom:0;left:0;right:0;height:var(--bottom);padding-bottom:env(safe-area-inset-bottom);margin:0;z-index:24;background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 14px #092e4305}
  .nav button{flex:1;flex-direction:column;gap:3px;font-size:12px;padding:0}

@@ -119,7 +119,8 @@ export async function render(container, state, params = {}) {
         <label class="btn">${icon('upload')}恢复备份<input type="file" accept=".json,application/json" data-action="restore" hidden></label>
         <button class="btn ghost" type="button" data-action="backup-csv">导出 CSV 表格</button>
       </div>
-    </section></div>`
+    </section></div>
+    <div class="release-note">场边训练记录 · v5 <a href="start.html">检查更新</a></div>`
 
   container.querySelector('[data-form="add-student"]').addEventListener('submit', async (e) => {
     e.preventDefault()
@@ -129,8 +130,8 @@ export async function render(container, state, params = {}) {
     await state.db.put('students', s)
     const first = !state.students.some((x) => !x.archived)
     await refresh()
-    if (first) await setStudent(s.id)
     toast(`已添加 ${s.name}`)
+    if (first) return setStudent(s.id)
     await showView('settings')
   })
 

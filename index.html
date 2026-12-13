@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <meta name="app-version" content="5">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -11,16 +12,17 @@
   <link rel="apple-touch-icon" href="icons/lanes-180.png">
   <link rel="icon" href="icons/lanes.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=5">
   <title>场边训练记录</title>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><img src="icons/lanes.svg" alt="" width="38" height="38"><div>场边<span>TRACK LOG</span></div></div>
+    <button class="brand" type="button" aria-label="场边，返回训练记录"><img src="icons/lanes.svg" alt="" width="38" height="38"><span>场边<small>TRACK LOG</small></span></button>
     <label class="student-pick">
       <span class="sr">当前学生</span>
       <select id="student" aria-label="当前学生"></select>
     </label>
+    <button class="btn small" type="button" id="add-athlete" hidden>＋ 添加学生</button>
     <span id="today" class="today"></span>
     <nav class="nav" aria-label="主导航">
       <button type="button" data-view="record">记录</button>
@@ -31,8 +33,35 @@
     </nav>
   </header>
   <div id="banners"></div>
-  <main id="view"></main>
+  <div id="update-note" hidden class="banner">新版已准备好，请先完成当前操作。<a href="start.html">打开新版</a></div>
+  <main id="view"><section class="card">正在打开训练记录… 若长时间未显示，请<a href="start.html">检查更新</a>。</section></main>
   <div id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="js/ui/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      const sw = navigator.serviceWorker
+      const check = () => sw.controller?.postMessage('check-release')
+      sw.addEventListener('message', e => {
+        if (e.data?.release && e.data.release !== document.querySelector('meta[name="app-version"]').content)
+          document.getElementById('update-note').hidden = false
+      })
+      sw.addEventListener('controllerchange', check)
+      sw.register('./sw.js', {updateViaCache:'none'}).then(reg => {
+        check()
+        if (reg.active && !reg.installing) reg.update().catch(()=>{})
+      }).catch(()=>{})
+    }
+  </script>
+  <script type="importmap">
+    {"imports":{
+      "./js/ui/app.js":"./js/ui/app.js?v=5",
+      "./js/ui/compare.js":"./js/ui/compare.js?v=5",
+      "./js/ui/overview.js":"./js/ui/overview.js?v=5",
+      "./js/ui/record.js":"./js/ui/record.js?v=5",
+      "./js/ui/library.js":"./js/ui/library.js?v=5",
+      "./js/ui/settings.js":"./js/ui/settings.js?v=5",
+      "./js/ui/strength.js":"./js/ui/strength.js?v=5"
+    }}
+  </script>
+  <script type="module">import './js/ui/app.js'</script>
 </body>
 </html>

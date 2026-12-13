@@ -38,6 +38,8 @@ function renderTopbar() {
     ? list.map((s) => `<option value="${esc(s.id)}"${s.id === state.currentStudentId ? ' selected' : ''}>${esc(s.name)}</option>`).join('')
     : '<option value="">未添加学生</option>'
   sel.disabled = !list.length
+  sel.closest('label').hidden = !list.length
+  $('#add-athlete').hidden = !!list.length
   const d = new Date()
   $('#today').textContent = `${localDate(d).slice(5).replace('-', '/')} 周${WEEKDAYS[d.getDay()]}`
   for (const b of document.querySelectorAll('.nav button')) {
@@ -64,7 +66,7 @@ async function renderBanners() {
   }
   box.innerHTML = parts.join('')
   for(const banner of box.children){
-    banner.hidden = sessionStorage.getItem('coach-log:hide:'+banner.dataset.banner)==='1'
+    try { banner.hidden = sessionStorage.getItem('coach-log:hide:'+banner.dataset.banner)==='1' } catch {}
     banner.insertAdjacentHTML('beforeend',`<button aria-label="本次关闭提示" data-action="hide-banner">${icon('close')}</button>`)
   }
 }
@@ -79,12 +81,8 @@ export async function refresh() {
 }
 
 export async function showView(name, params = {}) {
-  if (!activeStudents().length && name !== 'settings' && name !== 'library') {
-    name = 'settings'
-    params = { needStudent: true }
-  }
-  if (name === 'library' && !activeStudents().length) params = { strength: true }
-  const hash = name === 'library' && params.strength ? '#strength' : ''
+  const needsStudent = name === 'record' && !currentStudent()
+  const hash = name === 'library' && params.strength ? '#strength' : name==='record' ? '' : '#'+name
   if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash)
   state.view = name
   state.params = params
@@ -94,9 +92,16 @@ export async function showView(name, params = {}) {
   const container = document.createElement('main')
   container.id = 'view'
   old.replaceWith(container)
-  if (name !== old.dataset.view || name === 'library') window.scrollTo(0,0)
+  if (name !== old.dataset.view || name === 'library' || needsStudent) window.scrollTo(0,0)
   container.dataset.view = name
-  await VIEWS[name].render(container, state, params)
+  if(state.unavailable && !(name==='library' && params.strength)){
+    const label={record:'训练记录',library:'跑步计划',compare:'训练对比',overview:'训练总览',settings:'训练设置'}[name]
+    container.innerHTML=`<section class="card"><h1>${label}</h1><p>当前浏览器无法打开本地训练数据库。请检查网站存储权限后重试。你仍可打开力量训练库。</p><a class="btn primary" href="#strength">力量训练库</a> <button class="btn">重试</button></section>`
+    container.querySelector('button').onclick=()=>location.reload()
+    return
+  }
+  if (needsStudent) await settings.render(container, state, {needStudent:true})
+  else await VIEWS[name].render(container, state, params)
   for(const table of container.querySelectorAll('table.data')){
     const labels=Array.from(table.querySelectorAll('thead th'),th=>th.textContent)
     for(const row of table.tBodies[0].rows){
@@ -107,24 +112,35 @@ export async function showView(name, params = {}) {
 
 export async function setStudent(id) {
   state.currentStudentId = id
-  localStorage.setItem(STUDENT_KEY, id)
+  try { localStorage.setItem(STUDENT_KEY, id) } catch {}
   renderTopbar()
   await showView(state.view === 'settings' ? 'record' : state.view, state.params.strength ? { strength: true } : {})
 }
 
 async function boot() {
   for (const b of document.querySelectorAll('.nav button')) b.insertAdjacentHTML('afterbegin',icon(b.dataset.view))
-  state.db = await openDB()
-  requestPersist()
-  state.currentStudentId = localStorage.getItem(STUDENT_KEY)
-  await refresh()
+  try { state.currentStudentId = localStorage.getItem(STUDENT_KEY) } catch {}
+  try {
+    state.db = await openDB()
+    requestPersist()
+    await refresh()
+  } catch (err) {
+    state.unavailable = true
+    console.error('Cannot open local records',err)
+  }
+  $('.brand').onclick = () => state.view === 'record' ? window.scrollTo(0,0) : showView('record')
+  $('#add-athlete').onclick=async()=>{
+    if(!$('#new-student')) await showView('settings')
+    $('#new-student')?.focus()
+    $('#new-student')?.scrollIntoView({block:'center'})
+  }
   $('#student').addEventListener('change', (e) => setStudent(e.target.value))
   for (const b of document.querySelectorAll('.nav button')) b.addEventListener('click', () => showView(b.dataset.view))
   $('#banners').addEventListener('click', async (e) => {
     if(e.target.closest('[data-action="hide-banner"]')){
       const banner=e.target.closest('[data-banner]')
       banner.hidden=true
-      sessionStorage.setItem('coach-log:hide:'+banner.dataset.banner,'1')
+      try { sessionStorage.setItem('coach-log:hide:'+banner.dataset.banner,'1') } catch {}
     }
     if (e.target.closest('[data-action="backup-now"]')) await settings.backupNow(state, 'json')
   })
@@ -132,17 +148,20 @@ async function boot() {
   const flush = () => { const a = document.activeElement; if (a && a !== document.body && typeof a.blur === 'function') a.blur() }
   window.addEventListener('pagehide', flush)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush() })
-  const route = () => location.hash === '#strength' ? showView('library', { strength: true }) : showView('record')
+  const route = () => {
+    const page=location.hash.slice(1)
+    if(page==='strength')return showView('library',{strength:true})
+    return showView(Object.keys(VIEWS).includes(page)?page:'record')
+  }
   window.addEventListener('hashchange', route)
-  matchMedia('(max-width:700px)').addEventListener('change',()=>{
+  matchMedia('(max-width:700px)').addEventListener?.('change',()=>{
     if(state.view==='overview'||state.view==='compare')showView(state.view,state.params)
   })
   await route()
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {})
 }
 
 if (typeof window !== 'undefined' && !window.__COACH_LOG_NO_BOOT__) {
   boot().catch((err) => {
-    document.querySelector('#view').innerHTML = `<section class="card"><p>启动失败：${esc(err.message)}</p></section>`
+    document.querySelector('#view').innerHTML = `<section class="card"><p>启动失败。${esc(err.message)}</p><a href="start.html">检查更新</a></section>`
   })
 }
