@@ -179,6 +179,18 @@ h2>.ico{color:var(--accent);margin-right:5px;transform:translateY(-1px)}
 #st-audio,#st-browse{font-size:15px;min-height:46px}
 #st-audio[aria-pressed=true]{color:var(--accent)}
 .st-tip{color:var(--muted);margin:10px 0 18px;font-size:15px}
+.st-field{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#e4edf1;border-radius:12px;gap:3px;padding:4px;margin-top:14px}
+.st-field button,#st-kit{min-height:44px;font-size:15px;font-weight:600;color:var(--muted)}
+.st-field [aria-pressed=true]{background:white;color:var(--accent);box-shadow:0 1px 4px #19395120}
+#st-kit{margin:10px 0;padding:0 14px;background:var(--tint);color:var(--accent);align-self:start}
+#st-kit[aria-pressed=true]{background:var(--accent);color:white}
+#st-kit[aria-pressed=true]:before{content:"✓ "}
+.st.is-timing .st-field,.st.is-timing #st-kit{display:none}
+@media(max-width:700px){
+ .st-field{margin:0 0 10px;gap:1px;padding:3px}
+ .st-field button{font-size:clamp(12px,3.55vw,15px)}
+ #st-kit{margin:0 0 8px;font-size:14px}
+}
 #st-filter{display:grid;grid-template-columns:1fr repeat(3,minmax(110px,.78fr)) auto 1.4fr;gap:8px;margin-bottom:16px}
 #st-filter>*{font-size:15px;min-height:46px}
 .st-grid{display:grid;grid-template-columns:clamp(218px,22%,294px) minmax(0,1fr);gap:var(--space);align-items:start}
@@ -420,11 +432,13 @@ h2>.ico{color:var(--accent);margin-right:5px;transform:translateY(-1px)}
  .st-title h2{font-size:21px}
  .st-title small{font-size:13px;margin-top:3px}
  .st-title b{font-size:11px}
- .st-art svg{height:clamp(152px,21vh,230px)}
+ .st-art svg{height:clamp(150px,19vh,226px)}
  .st.is-timing .st-art svg{height:clamp(164px,30vh,250px)}
  #st-phase,#st-time{top:10px;font-size:12px}
  .st-phases{padding-top:6px;gap:4px}
- .st-phases span{font-size:13px;padding:4px 8px}
+ .st-phases span{font-size:13px;padding:4px 5px}
+ .st-phases:has(span:nth-child(6)){display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+ .st-phases:has(span:nth-child(6)) span{white-space:nowrap;padding:2px 0;font-size:12px}
  .st-scrub{padding:0 6px}
  .st-clock{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;justify-items:center;gap:3px 14px;padding:10px 16px}
  .st-dial{grid-area:1/1/3/2;width:80px}

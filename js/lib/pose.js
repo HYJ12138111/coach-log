@@ -206,26 +206,39 @@ function rig(m,t,preview){
        K=along(H,68,251-125*z);A=along(K,65,251+42*z+35*Math.sin(pi*z));heel=59+55*z
      }
    }
+ }else if(id==='walkover'){
+   const lead=i===0?E:1,trail=i===0?0:i===1?E:1
+   const foot=(f,d)=>[166+122*f+d,289-65*Math.sin(pi*f)]
+   A=foot(lead,3);B=foot(trail,-3)
+   const shift=i===0?.5*E**2:i===1?1-.5*(1-E)**2:1
+   const x=166+122*shift
+   const y=Math.max(158,...[A,B].map(([a,b])=>b-Math.sqrt(Math.max(0,132**2-(x-a)**2))))
+   H=[x,y];K=joint(H,A,68,65,-1);L=joint(H,B,68,65,-1);S=along(H,78,4)
+   const swing=24*(Math.sin(pi*lead)-Math.sin(pi*trail))
+   arm=()=>offset(S,10-swing,56);arm2=()=>offset(S,10+swing,56)
+   bg=rect(215,300,24,4,'#576974')+rect(226,270,5,31,'#576974')+circle([228,270],6,'#ba5215')
  }else if(isSquat){
   squat(z)
   arm=()=>along(S,77,132-45*z)
   if(id==='goblet')arm=()=>offset(S,24,9)
   if(id==='back')arm=()=>offset(S,-4,1)
- }else if(['split','lunge','bulgarian'].includes(id)){
+ }else if(['split','lunge','bulgarian','dbsplit'].includes(id)){
   let raised=id==='bulgarian'
   A=[277,289];K=along(A,65,-8+22*z);H=along(K,68,-30-47*z);S=along(H,78,9+8*z)
   B=raised?[124,230]:[153,270];otherHeel=raised?118:66
   if(raised)bench(88,248,70,56)
   L=joint(H,B,68,65,-1)
   if(id==='split'){rail(300);arm2=arm;arm=null}
+  else if(id==='dbsplit')arm=()=>offset(S,1,78)
   else arm=()=>offset(S,36,19)
  }else if(['rdl','barhinge'].includes(id)){
   A=[245,289];K=along(A,65,5+5*z);H=along(K,68,-9-33*z);S=along(H,78,6+62*z)
   arm=()=>along(S,78,167+31*z)
- }else if(['calf','sole','march'].includes(id)){
+ }else if(['calf','sole','march','dbcalf'].includes(id)){
   let h=id==='march'?0:z
   heel=h*39;A=[222+13*h,289-14*h];K=along(A,65,3);H=along(K,68,-4);S=along(H,78,4)
-  rail(291);arm2=arm;arm=null
+  if(id==='dbcalf')arm=()=>offset(S,0,78)
+  else{rail(291);arm2=arm;arm=null}
   if(id==='sole'){L=along(H,68,166);B=along(L,65,238);otherHeel=18}
   if(id==='march'){
    L=K;B=A;K=along(H,68,171-82*z);A=along(K,65,185+6*z)
@@ -244,6 +257,12 @@ function rig(m,t,preview){
   bench(244,264,85,40)
   A=[271,249];B=[190+51*z,289-48*z];H=[210+50*z,162-44*z];K=joint(H,A,68,65,-1);L=joint(H,B,68,65,-1)
   S=along(H,78,23-18*z);arm=()=>offset(S,35,19)
+ }else if(id==='bandhold'){
+  mat=true;bg=rect(50,300,365,5,'#537584')
+  S=[141,283];H=[219,283];arm=()=>offset(S,77,9)
+  K=along(H,68,-3);A=along(K,65,90);heel=-87
+  L=along(H,68,5+63*z);B=along(L,65,90-19*z);otherHeel=-84+8*z
+  front=line(offset(A,10,-17),offset(B,11,-17),'#b95418',6)
  }else if(['bridge','dead'].includes(id)){
   mat=true;mirror=true;bg+=rect(56,300,360,5,'#537584')
   S=[161,283]
@@ -288,7 +307,7 @@ function rig(m,t,preview){
  const weight=(pt,r)=>circle(pt,r,'#283b49')+circle(pt,r*.66,'#435e70')+circle(pt,r*.26,'#d7e0e2')
  if(id==='goblet')prop+=line(W,offset(W,0,22),'#344656',6)+line(offset(W,-6,0),offset(W,6,0),'#2a404f',10)+line(offset(W,-6,22),offset(W,6,22),'#2a404f',10)
  if(id==='back'||id==='barhinge')front+=weight(W,19)
- if(['rdl','kickstand','row'].includes(id))front+=weight(W,12)
+ if(['rdl','kickstand','row','dbsplit','dbcalf'].includes(id))front+=weight(W,12)
  if(id==='loadseat')front+=weight(W,11)
  angle=Math.atan2(S[0]-H[0],H[1]-S[1])/rad
  mark=['calf','seat','loadseat','sole','pogo'].includes(id)?A:['split','bulgarian','lunge','step','march','jump','box'].includes(id)?K:H
@@ -297,6 +316,8 @@ function rig(m,t,preview){
  if(['row','push','incline'].includes(id))mark=R
  if(['seatdrive','bandknee','press','legcurl','bandbridge'].includes(id))mark=K
  if(['onehold','kickback'].includes(id))mark=A
+ if(['walkover','dbsplit','bandhold'].includes(id))mark=K
+ if(id==='dbcalf')mark=A
  if(id==='cablerow')mark=R
  return {A,K,H,S,R,W,B,L,F,G,heel,otherHeel,bg,prop,front,angle,mark,mat,mirror}
 }
@@ -310,7 +331,7 @@ function segment(a,b,w,v,c){
  return group(a,Math.atan2(dy,dx)/rad,path('M0 -'+w+' Q'+l*.35+' '+(-w*1.12)+' '+l+' -'+v+' a'+v+' '+v+' 0 0 1 0 '+2*v+' Q'+l*.4+' '+(w*1.14)+' 0 '+w+' a'+w+' '+w+' 0 0 1 0 -'+2*w,c))
 }
 // Front view for lateral motion. Side planks use the same body proportions, rotated about the shoulder.
-const frontal = new Set(['bandwalk','lateral','abduct','hipdrop','carry','linehop','sideplank','adduct','seatout','sideleg'])
+const frontal = new Set(['bandwalk','lateral','abduct','hipdrop','carry','linehop','sideplank','adduct','seatout','sideleg','bandleg','stickover'])
 export const perspective=m=>frontal.has(m.id)?'正面':'侧面'
 function frontView(m,t,thumb,preview){
  const {i,p}=phase(m,t),id=m.id,e=ease(p),z=i===0?e:i===1?1:1-e
@@ -336,22 +357,31 @@ function frontView(m,t,thumb,preview){
    const lift=Math.sin(pi*p)**2
    const left=(i===0)!==!!m.right
    h=[230+(left?14:-14)*lift,159];r=[248,290-(left?0:57*lift)];l=[212,290-(left?57*lift:0)]
+ }else if(id==='stickover'){
+   const stage=i%3,sign=i<3?1:-1
+   const flight=stage===1?4*p*(1-p):0
+   const dx=sign*(stage===0?-58:stage===1?116*p-58:58)
+   const bend=stage===0?ease(p*1.4)*(1-ease((p-.7)/.3)):stage===2?ease(p*9)*(1-ease((p-.67)/.33)):0
+   h=[230+dx,159+26*bend-43*flight]
+   l=[h[0]-20,290-57*flight];r=[h[0]+20,290-57*flight]
+   bg=rect(218,300,25,4,dark)+rect(228,276,5,25,dark)+circle([230,276],6,'#bd5215')
  }else if(id==='linehop'){
    const flight=i%2===0?4*p*(1-p):0,dx=[-32+64*p,32,32-64*p,-32][i]
    h=[230+dx,168-32*flight];l=[216+dx,290-23*flight];r=[244+dx,290-23*flight]
    bg=rect(228,277,4,31,'#bf5215')
  }
- const side=id==='sideplank'||id==='sideleg'
+ const lying=id==='sideleg'||id==='bandleg',side=id==='sideplank'||lying
  if(side){
    const rise=preview?ease(Math.min(t,m.sec-t)/2):1
    h=[215,279-20*rise];l=[83,288];r=[97,278]
    bg=rect(48,300,361,5,dark)
  }
- if(id==='sideleg'){
+ if(lying){
    h=[215,278];l=[82,286];r=along([215,270],133,-90+28*z);feet=90+28*z
+   if(id==='bandleg')prop=line(mix([215,286],l,.39),mix([215,270],r,.39),'#b95418',9)
  }
  const hip1=offset(h,-14,-tilt/2),hip2=offset(h,14,tilt/2)
- const top=id==='sideleg'?[291,270]:side?[291,256-9*(preview?ease(Math.min(t,m.sec-t)/2):1)]:offset(h,0,-78)
+ const top=lying?[291,270]:side?[291,256-9*(preview?ease(Math.min(t,m.sec-t)/2):1)]:offset(h,0,-78)
  let left=offset(top,-24,0),right=offset(top,24,0)
  if(side){left=offset(top,0,19);right=offset(top,0,-19)}
  function limb(hip,a,sign,angle){
@@ -379,7 +409,7 @@ function frontView(m,t,thumb,preview){
    if(side){
      elbow=j===0?[291,294]:offset(sh,-33,-13)
      wrist=j===0?[330,295]:offset(h,9,-21)
-     if(id==='sideleg'&&j===0){elbow=[327,294];wrist=[322,278]}
+     if(lying&&j===0){elbow=[327,294];wrist=[322,278]}
    }
    arms+=segment(sh,elbow,7,5,skin)+segment(elbow,wrist,6,4,skin)+circle(wrist,5.5,skin)
  }
@@ -390,7 +420,7 @@ function frontView(m,t,thumb,preview){
    path('M-24 -77 L-10 -83 Q0 -68 10 -83 L24 -77 L20 0 H-20Z',blue)+
    path('M-23 -68 L-15 -53 L-15 -6 H-20Z','#81bfd2')+rect(-21,-6,42,15,navy))
  const mark=side?h:['abduct','adduct','linehop'].includes(id)?r:id==='hipdrop'?hip1:id==='seatout'?[258+23*z,224]:hip2
- return bg+limb(hip1,l,-1,id==='sideleg'?90:0)+limb(hip2,r,1,feet)+torso+arms+prop+
+ return bg+limb(hip1,l,-1,lying?90:0)+limb(hip2,r,1,feet)+torso+arms+prop+
   (thumb?'':circle(mark,7,'white')+circle(mark,4.6,'#bd5215'))
 }
 export function draw(m,t,thumb=false,preview=false){

@@ -1,4 +1,4 @@
-import { moves, plans } from '../lib/exercises.js'
+import { moves, plans, fieldPlans } from '../lib/exercises.js'
 import { icon } from './visual.js'
 import { draw, phase, perspective } from '../lib/pose.js'
 
@@ -23,22 +23,24 @@ function newPlan(index) {
 }
 const dose=m=>m.sets+' 组 × '+(m.side?'每侧 ':'')+m.reps+(m.hold?' 秒':' 次')
 const duration=m=>m.hold?m.reps:m.reps*m.sec
-const ground=new Set('bridge dead onebridge longbridge slider thrust sideplank plank push bear climber bird ballbridge sideleg bandbridge cablerow press'.split(' '))
-const box=m=>['jump','box'].includes(m.id)?'22 -72 416 403':ground.has(m.id)?'15 95 430 240':['hingeone','lower','drive','step','snap','hipdrop','hopstick'].includes(m.id)?'10 -28 440 363':'46 9 370 321'
+const ground=new Set('bridge dead onebridge longbridge slider thrust sideplank plank push bear climber bird ballbridge sideleg bandbridge cablerow press bandleg bandhold'.split(' '))
+const box=m=>['jump','box','stickover'].includes(m.id)?'22 -72 416 403':ground.has(m.id)?'15 95 430 240':['hingeone','lower','drive','step','snap','hipdrop','hopstick'].includes(m.id)?'10 -28 440 363':'46 9 370 321'
 const thumbnails=new Map()
 function thumb(m){
   if(!thumbnails.has(m.id)){
-    const sample={pogo:.25,carry:1,hopstick:1.18,linehop:.25,ecc:3,snap:1.5,bandbridge:3,adduct:.8}
+    const sample={pogo:.25,carry:1,hopstick:1.18,linehop:.25,ecc:3,snap:1.5,bandbridge:3,adduct:.8,walkover:.75,stickover:.95}
     thumbnails.set(m.id,draw(m,sample[m.id]??m.phases[0][1],true))
   }
   return thumbnails.get(m.id)
 }
 const facets={group:'部位',equipment:'器械',level:'难度'}
 const catalog=4
+const fieldStart=plans.indexOf(fieldPlans[0])
+const kitCount=Object.values(moves).filter(m=>m.kit).length
 const total=Object.keys(moves).length
 export function renderStrength(root,student) {
   const key=student||'guest'
-  const s=sessions.get(key)||{index:0,lists:plans.map((_,i)=>newPlan(i)),pos:0,swap:15,gap:120,sound:true,mode:'ready',paused:false}
+  const s=sessions.get(key)||{index:fieldStart,lists:plans.map((_,i)=>newPlan(i)),pos:0,swap:15,gap:120,sound:true,mode:'ready',paused:false}
   sessions.set(key,s)
   const $=sel=>root.querySelector(sel)
   const list=()=>s.lists[s.index], current=()=>list()[s.pos]
@@ -66,8 +68,15 @@ export function renderStrength(root,student) {
     <section class="st">
       <div class="st-intro"><div><div class="kicker">STRENGTH　 /　中长跑</div><h1>力量训练库</h1></div>
       <button class="btn small" id="st-browse">全部 ${total} 项</button>
-      <select aria-label="训练阶段和专项组合" id="st-plan">${plans.map(([name,sub],i)=>`${i===0?'<optgroup label="阶段计划">':i===4?'</optgroup><optgroup label="动作目录">':i===5?'</optgroup><optgroup label="专项组合">':''}<option value="${i}">${name}${i===0?' · 各 1 组':i<4?' · '+sub:''}</option>`).join('')}</optgroup></select>
+      <select aria-label="训练阶段和专项组合" id="st-plan">
+        <optgroup label="哑铃、弹力带、瑜伽垫与低栏">${fieldPlans.map(([name],i)=>`<option value="${fieldStart+i}">${name}</option>`).join('')}</optgroup>
+        ${plans.slice(0,fieldStart).map(([name,sub],i)=>`${i===0?'<optgroup label="阶段计划">':i===4?'</optgroup><optgroup label="动作目录">':i===5?'</optgroup><optgroup label="专项组合">':''}<option value="${i}">${name}${i===0?' · 各 1 组':i<4?' · '+sub:''}</option>`).join('')}</optgroup>
+      </select>
       <button class="btn small" id="st-audio"></button></div>
+      <div class="st-field" role="group" aria-label="按训练目标选择组合">
+        ${fieldPlans.map(([,label],i)=>`<button type="button" data-field="${fieldStart+i}">${label}</button>`).join('')}
+      </div>
+      <button id="st-kit" hidden type="button" aria-pressed="false">只看手边器材 · ${kitCount} 项</button>
       <div class="st-tip"></div>
       <div id="st-filter" hidden>
         <input id="st-search" type="search" autocomplete="off" placeholder="搜动作、肌群或视频" aria-label="搜索全部动作">
@@ -80,6 +89,8 @@ export function renderStrength(root,student) {
         <div class="st-pane"></div>
       </div>
       <details class="st-info st-research"><summary>研究依据 · 后程还能不能顶住？</summary>
+      <p><a href="https://acsm.org/resistance-training-guidelines-update-2026/" target="_blank" rel="noopener noreferrer">器材与进阶 · ACSM 2026</a>　成人力量训练可使用自由重量、弹力带和自重。以哑铃深蹲、硬拉和分腿蹲为主要力量练习。重量偏轻时，熟练后可改做单腿组合。组次与休息是练习示例。</p>
+      <p><a href="https://pubmed.ncbi.nlm.nih.gov/42387592/" target="_blank" rel="noopener noreferrer">田径弹跳训练 · 2026</a>　研究支持弹跳训练改善部分跳跃和短跑指标。低栏迈步练协调，越栏定住练落地控制，不能据此推断最后一圈会快多少。</p>
       <p>后程抬腿困难可能有多种原因。先和教练在相似跑课中对照末两组用时、动作稳定性和次日恢复。不要靠缩短间歇或练到力竭来判断效果。</p>
       <p><a href="https://pubmed.ncbi.nlm.nih.gov/30741859/" target="_blank" rel="noopener noreferrer">800 米专项 · 2021</a>　13 名高水平男子跑者训练 25 周，两组 800 米表现均有改善。样本小，未设只跑步的对照组，无法判定单个动作的贡献。</p>
       <p><a href="https://pubmed.ncbi.nlm.nih.gov/38627351/" target="_blank" rel="noopener noreferrer">跑步表现 · 2024</a>　汇总研究支持较大负荷或组合力量训练，证据确定性从很低到中等。<a href="https://pubmed.ncbi.nlm.nih.gov/38165636/" target="_blank" rel="noopener noreferrer">跑步经济性综述</a>也提示效果受跑速影响。初学先练技术，负荷由教练把关。</p>
@@ -103,13 +114,17 @@ export function renderStrength(root,student) {
   const filters=Object.keys(facets)
   function matches(m){
     const query=$('#st-search').value.trim().toLowerCase()
-    return filters.every(k=>!$('#st-'+k).value||$('#st-'+k).value===m[k])&&
-      [m.name,m.group,m.gear,m.target,m.equipment,m.level,m.video?'真人视频示范':''].join('').toLowerCase().includes(query)
+    return (!s.kitOnly||m.kit)&&filters.every(k=>!$('#st-'+k).value||$('#st-'+k).value===m[k]||(k==='equipment'&&$('#st-equipment').value==='瑜伽垫'&&m.gear.includes('瑜伽垫')))&&
+      [m.name,m.group,m.gear,m.target,m.equipment,m.level,m.demo?'真人视频示范':''].join('').toLowerCase().includes(query)
   }
   function menu(){
     $('#st-plan').value=s.index
     const all=s.index===catalog
-    $('.st-tip').textContent=all?'搜「视频」查看带真人示范的动作。单项按需跟练，新动作先减到 1 组。':plans[s.index][2]
+    $('.st-field').hidden=all
+    for(const b of root.querySelectorAll('[data-field]'))b.setAttribute('aria-pressed',String(s.index===+b.dataset.field))
+    $('#st-kit').hidden=!all
+    $('#st-kit').setAttribute('aria-pressed',String(!!s.kitOnly))
+    $('.st-tip').textContent=all?'手边器材包括瑜伽垫、哑铃、弹力带、低栏架和徒手动作。搜「视频」查看外部示范。':plans[s.index][2]
     $('#st-filter').hidden=!all
     $('#st-browse').innerHTML=icon(all?'arrow':'library')+(all?'返回组合':'全部 '+total+' 项')
     const found=list().map((m,j)=>j).filter(j=>!all||matches(list()[j]))
@@ -138,6 +153,7 @@ export function renderStrength(root,student) {
     preview=0;render()
   }
   function clearFilters(){
+    s.kitOnly=false
     for(const k of [...filters,'search'])$('#st-'+k).value=''
   }
   function filter(){
@@ -145,6 +161,10 @@ export function renderStrength(root,student) {
     if(first>=0&&!matches(current())){s.pos=first;preview=0}
     render()
   }
+  for(const b of root.querySelectorAll('[data-field]'))b.onclick=()=>{
+    if(+b.dataset.field!==s.index)choose(+b.dataset.field,0)
+  }
+  $('#st-kit').onclick=()=>{s.kitOnly=!s.kitOnly;filter()}
   $('#st-plan').onchange=e=>choose(+e.target.value,0)
   $('#st-browse').onclick=()=>s.index===catalog?choose(...(s.previous||[0,0])):choose(catalog,0)
   $('#st-pick').onchange=e=>choose(catalog,+e.target.value)
@@ -193,7 +213,7 @@ export function renderStrength(root,student) {
         </div></details>
       </div>
       <section class="st-cues"><div class="st-cue-head"><h3>动作要领</h3>
-        ${m.video?`<a class="btn soft small" href="https://us.physitrack.com/home-exercise-video/${m.video}" target="_blank" rel="noopener noreferrer" aria-label="查看${m.name}真人视频，在新窗口打开">真人视频 · Physitrack ↗</a>`:''}</div>
+        ${m.demo?`<a class="btn soft small" href="${m.demo[1]}" target="_blank" rel="noopener noreferrer" aria-label="查看${m.name}真人视频，在新窗口打开">视频 · ${m.demo[0]} ↗</a>`:''}</div>
         <ol>${m.notes.map(n=>`<li>${n}</li>`).join('')}</ol><p>${m.avoid}</p></section>`
     $('#st-play').onclick=()=>{demo=!demo;controls()}
     $('#st-speed').onclick=()=>{speed=speed===1?.5:1;$('#st-speed').textContent=speed+'×'}
@@ -229,6 +249,7 @@ export function renderStrength(root,student) {
     lastDraw='';controls()
   }
   function controls(){
+    $('#st-kit').disabled=timing()
     for(const el of root.querySelectorAll('#st-filter > *'))el.disabled=timing()||$('.st-pane').hidden&&el.id==='st-pick'
     const m=current(), finished=m.done===m.sets
     $('#st-main').textContent=timing()?(s.paused?'继续':'暂停'):finished?(next()>=0?'下一动作':'再练一次'):m.right?'开始右侧':m.done?'开始下一组':'开始跟练'

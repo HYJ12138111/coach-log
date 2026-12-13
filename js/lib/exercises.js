@@ -72,6 +72,18 @@ add('onehold','单腿提踵等长保持','足踝','平整墙面','腓肠肌 · �
 add('cablerow','坐姿低位绳索划船','上肢','器械 · 低位拉力器','背阔肌 · 肩胛控制','',2,8,90,'拉近/1 停稳/1 还原/2','坐稳，双脚抵住脚踏，膝微屈，手握低位拉柄。|肘贴近身体向后，拉柄靠近腹部。|躯干保持稳定，手臂慢慢向前伸。','不要仰身甩动或耸肩。回程无法控制时减重。')
 add('bandbridge','高位臀桥抗阻提膝','屈髋','环带 · 低台阶 · 地垫','摆腿与支撑 · 骨盆稳定','B',2,4,120,'抬髋/1 提膝/2 落脚/2 落髋/1','先掌握单腿臀桥。仰卧，脚跟放在防滑低台，轻环带套牢双前脚掌。|抬髋后，一侧脚跟压台，另一侧屈髋提膝，按提膝侧计数。|先将脚跟放回台面，再落髋。同侧做完再换边。','视频交替示范。若骨盆下沉、扭转或脚带滑动，退回普通臀桥。')
 add('seatout','坐姿环带外展','侧向稳定','环带 · 稳固椅子','髋外展 · 骨盆控制','',2,8,75,'分膝/2 停稳/1 收拢/2','坐在稳固椅上，环带套在膝上方，两脚踩实。|膝盖向两侧小幅打开，脚掌贴地，坐骨均匀受力。|缓慢收回膝盖，保持环带轻微张力。','不要借躯干前后摆动。能控制回程再换更强的带子。')
+add('dbsplit','哑铃原地分腿蹲','单腿','一对哑铃','单腿蹬伸 · 股四头肌与臀肌','B',3,5,150,'下沉/2 停稳/1 蹬起/1','先徒手站稳，再双手持铃自然下垂。两脚前后分开，横向留出髋宽。|以前腿计侧，前脚全掌踩实，后膝向下，骨盆朝前。|前腿发力站起，避免后脚猛推。两侧用同样的重量和次数。','徒手分腿蹲稳定后再加哑铃。没有一对同重哑铃时，双手抱一只轻铃于胸前。')
+add('dbcalf','哑铃双腿提踵','足踝','一对哑铃','踝跖屈力量 · 小腿支撑','',3,8,120,'提踵/1 停稳/1 缓落/2','在防滑硬地上站稳，两臂垂于体侧，膝自然伸直。|保持大脚趾根部接触地面，双脚一起抬高脚跟。|顶端停稳，控制脚跟回到地面，保持每次高度一致。','先练徒手。脚踝向外翻、身体晃动或抬不高时减重，不站在软垫上。')
+add('bandhold','仰卧环带抗阻抬膝','屈髋','小环带 · 瑜伽垫','髋屈肌等长发力 · 躯干控制','B',2,6,90,'对腿伸出/2 保持/1 收回/2','仰卧，轻环带套牢双脚前掌，双膝抬至髋上方，屈膝约直角。|按固定腿计侧。练左侧时左膝留在髋上方，右脚向前下方蹬出。|腰背保持稳定，对侧腿慢慢收回，同侧完成再换。','先徒手练。腰拱起就缩短伸腿幅度，环带松动或破损时停止。不要将带子仅挂在趾尖。')
+add('bandleg','侧卧环带直腿外展','侧向稳定','小环带 · 瑜伽垫','臀中肌 · 骨盆控制','B',2,8,75,'上抬/2 停稳/1 下放/2','轻环带套在双膝上方，侧卧托头，肩和髋上下叠放。|上方腿为练习侧，脚尖朝前，沿身体侧面抬腿。|下方腿不动，缓慢放回。视频参考第 2 个动作。','若髋向后翻或用腰带动，先去掉环带，练侧卧直腿外展。')
+add('walkover','低栏提膝迈步','单腿','软低栏架或地面标线','髋部活动 · 跨步协调','B',2,4,75,'先迈/1.5 跟进/1.5 站稳/1 绕回/4','只用能轻松跨过的低栏，留足落脚空间。栏太高时改用地面标线。|先迈的腿为练习侧。抬膝跨过，站稳后另一条腿跟过，躯干朝前。|两脚都过栏算一次。同侧先迈，沿一排低栏前进或绕回起点。','用于热身和协调。不要向后倒跨或把栏架当扶手。复位时间不够就暂停计时。')
+add('stickover','双脚侧向越低栏定住','弹跳','软低栏架或地面标线','侧向弹跳 · 落地制动','',2,3,120,'预蹲/0.7 向右跳/0.5 缓冲定住/2.8 预蹲/0.7 向左跳/0.5 缓冲定住/2.8','只用极低、可碰倒的软栏。硬栏或高度不合适时直接用地面标线。充分热身，在防滑硬地上练。|站在栏的一侧，双脚同时起跳，向侧方越过，双脚落地屈髋屈膝，稳住再起身。|返回一次才算 1 次，共 2 次落地。视频是连续侧跳示范，这里每次落地都停稳。','先掌握地面越线定住，请教练确认后再加栏。碰栏、落地变重或膝内扣就停。不要踩瑜伽垫起跳。')
+moves.dbsplit.demo=['Muscle & Strength','https://www.muscleandstrength.com/exercises/dumbbell-split-squat']
+moves.dbcalf.demo=['MuscleWiki','https://musclewiki.com/exercise/dumbbell-calf-raise']
+moves.bandhold.demo=['[P]rehab','https://theprehabguys.com/vimeo-video/psoas-march-band/']
+moves.bandleg.video='hip--bridge'
+moves.walkover.video='stepping-over-hurdles'
+moves.stickover.video='lateral-jumps-over-hurdles'
 moves.seatdrive.video='resisted-hip-flexion-in-sitting'
 moves.press.video='leg-press---version-2'
 moves.legcurl.video='seated-leg-curl'
@@ -88,14 +100,25 @@ for(const id of ['rdl','barhinge','bridge'])moves[id].group='后侧链'
 for(const id of ['march','wallmarch'])moves[id].group='屈髋'
 const advanced=new Set('back barhinge box bulgarian hopstick linehop slider ecc jump pogo'.split(' '))
 const beginner=new Set('squat split calf seat bridge dead chair tib benttwo calfhold abduct bird wallmarch incline wall snap'.split(' '))
-advanced.add('bandbridge')
+for(const id of ['bandbridge','stickover'])advanced.add(id)
 for(const id of ['seatdrive','sideleg','seatout'])beginner.add(id)
 for(const m of Object.values(moves)){
  m.level=advanced.has(m.id)?'进阶':beginner.has(m.id)?'入门':'基础'
  m.equipment=/杠铃/.test(m.gear)?'杠铃':/哑铃/.test(m.gear)?'哑铃':/环带|弹力带/.test(m.gear)?'弹力带':/椅|台|凳|箱/.test(m.gear)?'凳或台阶':/滑垫/.test(m.gear)?'滑垫':'徒手'
+ if(m.video)m.demo=['Physitrack','https://us.physitrack.com/home-exercise-video/'+m.video]
+ if(m.gear.includes('栏架'))m.equipment='栏架'
+ if(m.gear==='地垫')m.equipment='瑜伽垫'
+ // Include floor drills. Exclude extra supports even if a primary implement matches.
+ m.kit=/^(徒手|地垫|平整防滑地面|一对哑铃|单只哑铃|环形弹力带|小环带 · 瑜伽垫|软低栏架或地面标线)$/.test(m.gear)
  if(m.gear.includes('器械'))m.equipment='固定器械'
  if(m.gear.includes('软球'))m.equipment='小软球'
 }
+export const fieldPlans=[
+ ['哑铃基础力量','基础力量','主练髋、膝、踝的蹬伸。先用轻重量学动作，每组留 2–3 次余力。全部组动作稳定后再小幅加重。','goblet:3:6 rdl:3:6 dbcalf:3:8 dead:2:5'],
+ ['单腿蹬伸','单腿力量','先徒手试做，再加哑铃。前两项按前腿计侧，两边都以较弱侧能稳定完成的次数为准。','dbsplit:3:5 kickstand:2:6 onebridge:2:6 carry:2:5'],
+ ['抬膝与骨盆控制','提膝控制','用瑜伽垫和小环带，控制抬膝时的骨盆和腰背。没有合适的环带可去带练，动作走样就结束该组。','bandhold:2:6 bandleg:2:8 longbridge:2:6 sideplank:2:15'],
+ ['低栏协调与弹跳','低栏弹跳','充分热身后按顺序练。只用能碰倒的软低栏，栏高不合适就用地面标线。先练前两项，落地稳定且教练认可再做侧跳。','walkover:1:3 snap:2:3 stickover:2:3']
+]
 export const plans=[
  ['首次体验','第一次 · 每项 1 组','先试一次，留出至少 3–4 次余力。看接下来 24–48 小时的恢复，再和教练决定是否加量。','squat:1:6 bridge:1:8 seat:1:8 dead:1:4'],
  ['适应期','第 1–2 周','适应后每周 1–2 次，两次至少隔 48 小时。初期可只选 3–4 项，优先保证跑课质量。','squat split bridge calf seat dead'],
@@ -112,5 +135,6 @@ export const plans=[
  ['落地与弹性','进阶选练','仅在教练确认、充分热身且腿部新鲜时练。先练下沉定住，落地控制良好再选一种跳跃。','snap:1:3 pogo:1:6'],
  ['提膝与支撑','入门协调','首次可不加阻力。抬腿时观察骨盆有无侧倾，先做一组，次日跑课正常再考虑进阶。','seatdrive:1:5 split:1:4 benttwo:1:6'],
  ['器械基础','健身房','先由教练调好器械，选择轻负荷。每项留出至少 3 次余力，可替换当天同类练习。','press:1:6 legcurl:1:6 cablerow:1:8'],
- ['髋部控制','内外侧协调','轻环带和稳固扶手即可。先练小幅度，每个方向保持骨盆稳定。','seatout:1:6 adduct:1:5 kickback:1:5']
+ ['髋部控制','内外侧协调','轻环带和稳固扶手即可。先练小幅度，每个方向保持骨盆稳定。','seatout:1:6 adduct:1:5 kickback:1:5'],
+ ...fieldPlans
 ]
