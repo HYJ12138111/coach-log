@@ -182,14 +182,25 @@ h2>.ico{color:var(--accent);margin-right:5px;transform:translateY(-1px)}
 .st-field{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#e4edf1;border-radius:12px;gap:3px;padding:4px;margin-top:14px}
 .st-field button,#st-kit{min-height:44px;font-size:15px;font-weight:600;color:var(--muted)}
 .st-field [aria-pressed=true]{background:white;color:var(--accent);box-shadow:0 1px 4px #19395120}
-#st-kit{margin:10px 0;padding:0 14px;background:var(--tint);color:var(--accent);align-self:start}
-#st-kit[aria-pressed=true]{background:var(--accent);color:white}
-#st-kit[aria-pressed=true]:before{content:"✓ "}
-.st.is-timing .st-field,.st.is-timing #st-kit{display:none}
+.st-scopes,.st-methods,.st-tags{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.st-scopes{margin:12px 0}
+#st-categories button{padding:0 13px;min-height:44px;color:var(--accent);background:white;border:1px solid var(--line);font-size:14px;font-weight:600}
+#st-categories [aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+.st-methods span{margin-left:6px;font-size:12px;font-variant-numeric:tabular-nums;opacity:.8}
+.st-result{font-size:14px;color:var(--muted);margin:10px 0}
+.st-tags{margin:10px 0}
+.st-tags span{border-radius:5px;font-size:13px;background:var(--tint);color:var(--accent);padding:3px 8px}
+.st.is-timing .st-field,.st.is-timing #st-categories{display:none}
 @media(max-width:700px){
  .st-field{margin:0 0 10px;gap:1px;padding:3px}
  .st-field button{font-size:clamp(12px,3.55vw,15px)}
- #st-kit{margin:0 0 8px;font-size:14px}
+ .st-scopes{margin:0 0 8px}
+ .st-scopes button{flex:1}
+ #st-categories button{padding:0 6px;font-size:13px}
+ .st-methods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .st-methods span{margin-left:3px;font-size:11px}
+ .st-result{font-size:13px}
+ @media(max-width:355px){.st-methods span{display:none}}
 }
 #st-filter{display:grid;grid-template-columns:1fr repeat(3,minmax(110px,.78fr)) auto 1.4fr;gap:8px;margin-bottom:16px}
 #st-filter>*{font-size:15px;min-height:46px}

@@ -15,7 +15,7 @@
   <main>
     <h1>场边训练记录</h1>
     <p id="status" role="status">正在检查更新，训练记录会保留在当前浏览器。</p>
-    <button id="retry" hidden>重试</button><a id="open" href="./?v=8">直接打开</a>
+    <button id="retry" hidden>重试</button><a id="open" href="./?v=9">直接打开</a>
   </main>
   <script>
   // This distinct path bypasses the old workers' ignoreSearch rule for the home page.
@@ -45,17 +45,25 @@
         worker.addEventListener('statechange',check,{once:true})
       } else if(worker.state==='activated') worker.postMessage('check-release')
     }
+    let currentVersion=0
     sw.addEventListener('message',e=>{
-      if (e.source===sw.controller && Number(e.data?.release)>=8) go()
+      if(e.source!==sw.controller) return
+      currentVersion=Number(e.data?.release)
+      if(currentVersion>=9) go()
     })
     sw.addEventListener('controllerchange',check)
     check()
+    // v5 and later fetch navigations from the network. A prior tab can
+    // delay activation even after the new worker has cached the full app.
+    setTimeout(() => {
+      if(currentVersion>=5) go()
+    },3500)
     setTimeout(fail,15000)
     async function update() {
       const existing = await sw.getRegistration()
       if (opened) return
       if (!existing) return go()
-      const reg=await sw.register('./sw.js?v=8',{updateViaCache:'none'})
+      const reg=await sw.register('./sw.js?v=9',{updateViaCache:'none'})
       function activate() {
         if(reg.waiting) reg.waiting.postMessage('activate-release')
         if(!reg.installing && !reg.waiting) check()

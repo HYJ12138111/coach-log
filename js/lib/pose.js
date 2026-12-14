@@ -1,3 +1,4 @@
+import { motion } from './motion.js'
 // Side-view joint rig. Feet and hands can be pinned independently.
 const pi=Math.PI,rad=pi/180,clamp=n=>Math.max(0,Math.min(1,n)),ease=t=>(1-Math.cos(pi*clamp(t)))/2
 const offset=([x,y],a,b)=>[x+a,y+b],along=([x,y],l,d)=>offset([x,y],l*Math.sin(d*rad),-l*Math.cos(d*rad))
@@ -355,7 +356,8 @@ function segment(a,b,w,v,c){
 }
 // Front view for lateral motion. Side planks use the same body proportions, rotated about the shoulder.
 const frontal = new Set(['bandwalk','lateral','abduct','hipdrop','carry','linehop','sideplank','adduct','seatout','sideleg','bandleg','stickover','starplank','yreach','bandtravel','skater'])
-export const perspective=m=>frontal.has(m.id)?'正面':'侧面'
+const frontKeys=new Set(['ref_bandwalk','ref_pallof','ref_suitcase'])
+export const perspective=m=>frontal.has(m.id)||frontKeys.has(m.id)?'正面':'侧面'
 function frontView(m,t,thumb,preview){
  const {i,p}=phase(m,t),id=m.id,e=ease(p),z=i===0?e:i===1?1:1-e
  const navy='#213340',skin='#d68c5a',blue='#1977a4',dark='#345364'
@@ -466,7 +468,74 @@ function frontView(m,t,thumb,preview){
  return bg+limb(hip1,l,-1,lying?90:0)+limb(hip2,r,1,feet)+torso+arms+prop+
   (thumb?'':circle(mark,7,'white')+circle(mark,4.6,'#bd5215'))
 }
+const bounds=new Map()
+function renderMotion(m,t,thumb,preview){
+ const id=m.id.slice(4),[tools,frames]=motion[id],n=frames.length
+ const {i,p}=phase(m,t)
+ let f=i+ease(p)
+ if(m.hold)f=preview?ease(Math.min(t,m.sec-t)/2):1
+ if(id==='suitcase')f=t%2*2
+ if(id==='isocalf')f=i===0?0:1
+ if(id==='stepup')f=i===0?ease(p):i===1?1:1-ease(p)
+ if(id==='seatcalf'||id==='smithcalf')f=i===0?ease(p):i===1?1:2-ease(p)
+ if(id==='dj'||id==='djbroad')f=Math.min(f,n-1)
+ if(id==='slhop')f=i===0?0:i===1?p*2:2
+ if(id==='bound')f=t/m.sec*4
+ if(id==='bandwalk')f=t/m.sec*2
+ if(id==='hpc'&&i===4)f=4+ease((p-.6)/.4)
+ if(id==='jshrug'&&i===2)f=2+ease((p-.6)/.4)
+ const j=Math.floor(f)%n,a=mix(frames[j],frames[(j+1)%n],f%1)
+ const keys='H S HD H1 K1 A1 T1 HE1 H2 K2 A2 T2 HE2 S1 E1 W1 S2 E2 W2'.split(' ')
+ if(!bounds.has(id)){
+   const xs=[],ys=[]
+   for(const k of frames)for(let n=0;n<k.length;n+=2){xs.push(k[n]);ys.push(k[n+1])}
+   for(const obj of tools){
+     for(const key of ['x','x0','x1'])if(obj[key]!=null)xs.push(obj[key])
+     ys.push(obj.h||obj.y||0)
+   }
+   const lo=Math.min(...xs),hi=Math.max(...xs)
+   bounds.set(id,[(lo+hi)/2,Math.min(2.1,385/(hi-lo+30),276/(Math.max(...ys)+13))])
+ }
+ const [cx,scale]=bounds.get(id)
+ const P=Object.fromEntries(keys.map((s,k)=>[s,[a[2*k],a[2*k+1]]]))
+ const ink='#213340',blue='#1977a4',skin='#d58a56',edge='#476377',tint='#c5d4dc'
+ const bar=(p,q,w=3)=>line(p,q,edge,w)
+ let bg='',fg=''
+ for(const tool of tools){
+   const {k,x,y,h,x0,x1}=tool
+   const at=tool.at&&offset(P[tool.at],tool.dx||0,tool.dy||0)
+   if(k==='box')bg+=rect(x0,0,x1-x0,h,tint)+rect(x0,h-3,x1-x0,3,edge)
+   if(k==='bar')bg+=bar([x0,y],[x1,y],4)
+   if(k==='post'||k==='pin')bg+=bar([x,0],[x,y+(k==='pin'?13:0)],4)+circle([x,y],4,ink)
+   if(k==='plate'||k==='trap'){
+     const r=tool.r||11
+     if(k==='trap')fg+=bar(offset(at,-20,0),offset(at,20,0),5)
+     fg+=circle(at,r,ink)+circle(at,r*.72,edge)+circle(at,r*.23,tint)
+   }
+   if(k==='db')fg+=circle(at,6,ink)+circle(at,2,tint)
+   if(k==='kb')fg+=bar(at,offset(at,0,-6))+circle(offset(at,0,-11),7,ink)
+   if(k==='band')fg+=line(P[tool.a],P[tool.b]||tool.b,'#b95418',3)
+   if(k==='wheel')fg+=circle(at,8,ink)+circle(at,4,tint)
+   if(k==='pad')bg+=rect(at[0]-10,0,20,4,edge)
+   if(k==='strap')fg+=bar(offset(at,0,-6),offset(at,0,5),6)
+ }
+ if(id==='imtp')fg+=bar(offset(P.W1,-9,0),offset(P.W1,9,0),5)
+ const leg=(k,c)=>{
+   const h=P['H'+k],b=P['K'+k],a=P['A'+k]
+   return segment(h,b,8,5,c)+segment(h,mix(h,b,.54),9,7,ink)+segment(b,a,5,3,c)+
+     line(P['HE'+k],P['T'+k],'#a6c8da',5)+bar(offset(P['HE'+k],0,-2),offset(P['T'+k],0,-2),1.6)
+ }
+ const arm=(k,c)=>segment(P['S'+k],P['E'+k],4.5,3.3,c)+segment(P['E'+k],P['W'+k],3.5,2.6,c)
+ const front=frontKeys.has(m.id)
+ const mark=({isocalf:P.A1,ecccalf:P.A1,seatcalf:P.A1,smithcalf:P.A1,hipflexiso:P.K2,nordic:P.K1,rollout:P.W1,imtp:P.W1})[id]||P.H
+ const torso=line(P.S,P.HD,skin,8)+segment(P.S,P.H,front?14:10,front?10:7,blue)+
+   circle(P.HD,9,skin)+line(offset(P.HD,-5,6),offset(P.HD,4,7),ink,6)+circle(offset(P.HD,front?3:6,0),.95,ink)
+ const body=bg+arm(2,'#af6947')+leg(2,'#b16c48')+leg(1,skin)+torso+arm(1,skin)+fg
+ return '<g transform="translate(230 303) scale('+scale+' '+(-scale)+') translate('+(-cx)+' 0)">'+body+
+   (thumb?'':circle(mark,4,'#fff')+circle(mark,2.8,'#bd5215'))+'</g>'
+}
 export function draw(m,t,thumb=false,preview=false){
+ if(m.id.startsWith('ref_'))return renderMotion(m,t,thumb,preview)
  if(frontal.has(m.id))return frontView(m,t,thumb,preview)
  const {A,K,H,S,R,W,B,L,F,G,heel,otherHeel,bg,prop,front,angle,mark,mat}=rig(m,t,preview)
  const ink='#213340',skin='#ce875a',light='#e4a779',cloth='#1977a4',pale='#6eb6ce'

@@ -1,4 +1,4 @@
-const RELEASE = '8'
+const RELEASE = '9'
 const CACHE_VERSION = 'coach-log-v' + RELEASE + '-navigation'
 const PRECACHE = [
   './index.html',
@@ -28,6 +28,8 @@ const PRECACHE = [
   './js/ui/library.js',
   './js/ui/strength.js',
   './js/lib/exercises.js',
+  './js/lib/catalog.js',
+  './js/lib/motion.js',
   './js/lib/pose.js',
   './js/ui/overview.js',
   './js/ui/record.js',
@@ -55,7 +57,7 @@ self.addEventListener('message',event=>{
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     self.clients.claim().then(async () => {
-      const previous = ['coach-log-v1','coach-log-v2-strength','coach-log-v3-endurance','coach-log-v4-track','coach-log-v5-navigation','coach-log-v6-navigation','coach-log-v7-navigation']
+      const previous = ['coach-log-v1','coach-log-v2-strength','coach-log-v3-endurance','coach-log-v4-track','coach-log-v5-navigation','coach-log-v6-navigation','coach-log-v7-navigation','coach-log-v8-navigation']
       const keys = await caches.keys()
       await Promise.all(keys.filter(key=>previous.includes(key)).map(key=>caches.delete(key)))
     })

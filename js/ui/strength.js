@@ -1,4 +1,5 @@
 import { moves, plans, fieldPlans } from '../lib/exercises.js'
+import { trainingMethods } from '../lib/catalog.js'
 import { icon } from './visual.js'
 import { draw, phase, perspective } from '../lib/pose.js'
 
@@ -39,6 +40,8 @@ const catalog=4
 const fieldStart=plans.indexOf(fieldPlans[0])
 const advancedStart=plans.findIndex(([name])=>name==='单腿平衡与伸髋')
 const kitCount=Object.values(moves).filter(m=>m.kit).length
+const refCount=Object.values(moves).filter(m=>m.reference).length
+const valuesFor=(m,k)=>k==='group'?m.groups:k==='equipment'?m.tools:[m[k]]
 const total=Object.keys(moves).length
 export function renderStrength(root,student) {
   const key=student||'guest'
@@ -78,11 +81,20 @@ export function renderStrength(root,student) {
       <div class="st-field" role="group" aria-label="按训练目标选择组合">
         ${fieldPlans.map(([,label],i)=>`<button type="button" data-field="${fieldStart+i}">${label}</button>`).join('')}
       </div>
-      <button id="st-kit" hidden type="button" aria-pressed="false">只看手边器材 · ${kitCount} 项</button>
+      <div id="st-categories" hidden>
+        <div class="st-scopes">
+          <button id="st-kit" type="button" aria-pressed="false">只看手边器材 · ${kitCount}</button>
+          <button id="st-ref" type="button" aria-pressed="false">进阶动作库 · ${refCount}</button>
+        </div>
+        <div class="st-methods" role="group" aria-label="训练方法，多选取交集">
+          ${trainingMethods.map(tag=>`<button type="button" aria-pressed="false" data-method="${tag}">${tag}<span></span></button>`).join('')}
+        </div>
+        <div class="st-result" role="status"></div>
+      </div>
       <div class="st-tip"></div>
       <div id="st-filter" hidden>
-        <input id="st-search" type="search" autocomplete="off" placeholder="搜动作、肌群或视频" aria-label="搜索全部动作">
-        ${Object.entries(facets).map(([k,v])=>`<select aria-label="${v}" id="st-${k}"><option value="">全部${v}</option>${[...new Set(Object.values(moves).map(m=>m[k]))].map(value=>`<option>${value}</option>`).join('')}</select>`).join('')}
+        <input id="st-search" type="search" autocomplete="off" placeholder="搜中英文名、肌群或视频" aria-label="搜索全部动作">
+        ${Object.entries(facets).map(([k,v])=>`<select aria-label="${v}" id="st-${k}"><option value="">全部${v}</option>${[...new Set(Object.values(moves).flatMap(m=>valuesFor(m,k)))].map(value=>`<option>${value}</option>`).join('')}</select>`).join('')}
         <button class="btn small" id="st-clear">清空筛选</button>
         <select id="st-pick" aria-label="按名称跳到动作"></select>
       </div>
@@ -114,23 +126,39 @@ export function renderStrength(root,student) {
   sound()
   $('#st-audio').onclick=()=>{s.sound=!s.sound;sound();if(s.sound){unlock();beep()}}
   const filters=Object.keys(facets)
+  s.methods??=new Set()
   function matches(m){
-    const query=$('#st-search').value.trim().toLowerCase()
-    return (!s.kitOnly||m.kit)&&filters.every(k=>!$('#st-'+k).value||$('#st-'+k).value===m[k]||(k==='equipment'&&$('#st-equipment').value==='瑜伽垫'&&m.gear.includes('瑜伽垫')))&&
-      [m.name,m.group,m.gear,m.target,m.equipment,m.level,m.demo?'真人视频示范':''].join('').toLowerCase().includes(query)
+    if(s.kitOnly&&!m.kit||s.refOnly&&!m.reference)return false
+    for(const method of s.methods)if(!m.methods.includes(method))return false
+    for(const k of filters){
+      const value=$('#st-'+k).value
+      if(value&&!valuesFor(m,k).includes(value))return false
+    }
+    const terms=$('#st-search').value.trim().toLowerCase().split(/\s+/)
+    const title=[m.name,m.reference,m.en,m.gear,m.target,m.level,...m.tools,...m.groups,...m.methods,m.demo?'真人视频示范':''].join(' ').toLowerCase()
+    return terms.every(term=>title.includes(term))
   }
   function menu(){
     $('#st-plan').value=s.index
     const all=s.index===catalog
     $('.st-field').hidden=all
     for(const b of root.querySelectorAll('[data-field]'))b.setAttribute('aria-pressed',String(s.index===+b.dataset.field))
-    $('#st-kit').hidden=!all
+    $('#st-categories').hidden=!all
     $('#st-kit').setAttribute('aria-pressed',String(!!s.kitOnly))
-    $('.st-tip').textContent=all?'手边器材包括瑜伽垫、哑铃、弹力带、低栏架和徒手动作。搜「视频」查看外部示范。':plans[s.index][2]
+    $('#st-ref').setAttribute('aria-pressed',String(!!s.refOnly))
+    $('.st-tip').textContent=all?'手边器材包括瑜伽垫、哑铃、弹力带、软低栏和徒手练习。器材筛选表示这个动作会用到它，完整要求见动作标题。进阶负重和跳跃须由教练确认。':plans[s.index][2]
     $('#st-filter').hidden=!all
     $('#st-browse').innerHTML=icon(all?'arrow':'library')+(all?'返回组合':'全部 '+total+' 项')
     const found=list().map((m,j)=>j).filter(j=>!all||matches(list()[j]))
     if(all){
+      for(const b of root.querySelectorAll('[data-method]')){
+        const tag=b.dataset.method, on=s.methods.has(tag)
+        const count=found.filter(j=>list()[j].methods.includes(tag)).length
+        b.setAttribute('aria-pressed',String(on))
+        b.querySelector('span').textContent=count
+        b.disabled=timing()||(!on&&!count)
+      }
+      $('.st-result').textContent=found.length+' 项 · '+(s.methods.size?'同时符合 '+[...s.methods].join(' ＋ ')+'，再点取消':'训练方法可多选，显示同时符合的动作')
       $('#st-pick').innerHTML=found.map(j=>`<option value="${j}">${found.length} 项 · ${list()[j].name}</option>`).join('')||'<option>无匹配动作</option>'
       $('#st-pick').disabled=!found.length
       if(found.length)$('#st-pick').value=s.pos
@@ -156,6 +184,8 @@ export function renderStrength(root,student) {
   }
   function clearFilters(){
     s.kitOnly=false
+    s.refOnly=false
+    s.methods.clear()
     for(const k of [...filters,'search'])$('#st-'+k).value=''
   }
   function filter(){
@@ -167,6 +197,13 @@ export function renderStrength(root,student) {
     if(+b.dataset.field!==s.index)choose(+b.dataset.field,0)
   }
   $('#st-kit').onclick=()=>{s.kitOnly=!s.kitOnly;filter()}
+  $('#st-ref').onclick=()=>{s.refOnly=!s.refOnly;filter()}
+  for(const b of root.querySelectorAll('[data-method]'))b.onclick=()=>{
+    const tag=b.dataset.method
+    if(s.methods.has(tag))s.methods.delete(tag)
+    else s.methods.add(tag)
+    filter()
+  }
   $('#st-plan').onchange=e=>choose(+e.target.value,0)
   $('#st-browse').onclick=()=>s.index===catalog?choose(...(s.previous||[0,0])):choose(catalog,0)
   $('#st-pick').onchange=e=>choose(catalog,+e.target.value)
@@ -254,6 +291,8 @@ export function renderStrength(root,student) {
       </div>
       <section class="st-cues"><div class="st-cue-head"><h3>动作要领</h3>
         ${m.demo?`<a class="btn soft small" href="${m.demo[1]}" target="_blank" rel="noopener noreferrer" aria-label="查看${m.name}真人视频，在新窗口打开">视频 · ${m.demo[0]} ↗</a>`:''}</div>
+        ${s.index===catalog?`<div class="st-tags">${[...new Set([...m.methods,...m.groups,...m.tools])].map(tag=>`<span>${tag}</span>`).join('')}</div>
+          ${m.reference?`<small>进阶动作库 · ${m.reference} / ${m.en}</small>`:''}`:''}
         <ol>${m.notes.map(n=>`<li>${n}</li>`).join('')}</ol><p>${m.avoid}</p>${guidance(m)}</section>`
     for(const b of root.querySelectorAll('[data-variant]'))b.onclick=()=>changeVariant(b.dataset.variant)
     $('#st-play').onclick=()=>{demo=!demo;controls()}
@@ -290,7 +329,8 @@ export function renderStrength(root,student) {
     lastDraw='';controls()
   }
   function controls(){
-    $('#st-kit').disabled=timing()
+    $('#st-kit').disabled=$('#st-ref').disabled=timing()
+    for(const b of root.querySelectorAll('[data-method]'))b.disabled=timing()||(!s.methods.has(b.dataset.method)&&b.querySelector('span').textContent==='0')
     for(const el of root.querySelectorAll('#st-filter > *'))el.disabled=timing()||$('.st-pane').hidden&&el.id==='st-pick'
     const m=current(), finished=m.done===m.sets
     for(const b of root.querySelectorAll('[data-variant]')){
@@ -346,7 +386,7 @@ export function renderStrength(root,student) {
       $('.st-phases').querySelectorAll('span').forEach((n,i)=>n.classList.toggle('now',i===frame.i&&!r))
       $('#st-status').textContent=(s.paused?'已暂停 · ':'')+(timing()?s.mode:done?'动作完成':'准备跟练')+(m.side&&!done&&!r?(m.right?' · 右侧':' · 左侧'):'')
     }
-    const drawKey=m.id+'-'+(m.hold&&cue==='保持'?'hold':Math.round(t*30))+(m.right?'r':'l')
+    const drawKey=m.id+'-'+(m.hold&&cue==='保持'&&m.id!=='ref_suitcase'?'hold':Math.round(t*30))+(m.right?'r':'l')
     if(drawKey!==lastDraw){
       lastDraw=drawKey
       $('.st-art svg').innerHTML='<path d="M20 305 H450" stroke="#acc1c5" stroke-width="1"/><g'+(m.right?' transform="translate(460 0) scale(-1 1)"':'')+'>'+draw(m,t,false,wall)+'</g>'
