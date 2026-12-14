@@ -82,7 +82,8 @@ export async function refresh() {
 
 export async function showView(name, params = {}) {
   const needsStudent = name === 'record' && !currentStudent()
-  const hash = name === 'library' && params.strength ? '#strength' : name==='record' ? '' : '#'+name
+  const libraryPage = params.strength ? 'strength' : params.guide || 'library'
+  const hash = name === 'record' ? '' : '#' + (name === 'library' ? libraryPage : name)
   if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash)
   state.view = name
   state.params = params
@@ -94,9 +95,9 @@ export async function showView(name, params = {}) {
   old.replaceWith(container)
   if (name !== old.dataset.view || name === 'library' || needsStudent) window.scrollTo(0,0)
   container.dataset.view = name
-  if(state.unavailable && !(name==='library' && params.strength)){
+  if(state.unavailable && !(name==='library' && (params.strength || params.guide))){
     const label={record:'训练记录',library:'跑步计划',compare:'训练对比',overview:'训练总览',settings:'训练设置'}[name]
-    container.innerHTML=`<section class="card"><h1>${label}</h1><p>当前浏览器无法打开本地训练数据库。请检查网站存储权限后重试。你仍可打开力量训练库。</p><a class="btn primary" href="#strength">力量训练库</a> <button class="btn">重试</button></section>`
+    container.innerHTML=`<section class="card"><h1>${label}</h1><p>当前浏览器无法打开本地训练数据库。请检查网站存储权限后重试。仍可浏览以下训练内容。</p><div class="row wrap"><a class="btn" href="#courses">中长跑课程</a><a class="btn" href="#strength">力量训练库</a><a class="btn" href="#technique">技术纠正</a></div> <button class="btn">重试</button></section>`
     container.querySelector('button').onclick=()=>location.reload()
     return
   }
@@ -114,7 +115,7 @@ export async function setStudent(id) {
   state.currentStudentId = id
   try { localStorage.setItem(STUDENT_KEY, id) } catch {}
   renderTopbar()
-  await showView(state.view === 'settings' ? 'record' : state.view, state.params.strength ? { strength: true } : {})
+  await showView(state.view === 'settings' ? 'record' : state.view, state.view === 'library' ? state.params : {})
 }
 
 async function boot() {
@@ -150,6 +151,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush() })
   const route = () => {
     const page=location.hash.slice(1)
+    if(page==='courses' || page==='technique')return showView('library',{guide:page})
     if(page==='strength')return showView('library',{strength:true})
     return showView(Object.keys(VIEWS).includes(page)?page:'record')
   }

@@ -1,20 +1,20 @@
-// Shared controls for the two standalone training guides.
-function setupGuide(unit, reset) {
-  const byId = id => document.getElementById(id)
+// Events live on the current library panel, which is replaced on navigation.
+export function setupGuide(root, unit, reset) {
+  const byId = id => root.querySelector('#' + id)
   const dialog = byId('mask')
   byId('close').onclick = () => dialog.close()
   dialog.onclick = e => { if (e.target === dialog) dialog.close() }
-  document.addEventListener('keydown', e => {
+  root.addEventListener('keydown', e => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.card,.ex')) {
       e.preventDefault()
       e.target.click()
     }
   })
-  for (const link of document.querySelectorAll('.ex')) {
+  for (const link of root.querySelectorAll('.ex')) {
     link.tabIndex = 0
     link.setAttribute('role', 'button')
   }
-  const tabs = document.querySelectorAll('nav button')
+  const tabs = root.querySelectorAll('nav button')
   for (const tab of tabs) {
     tab.setAttribute('aria-pressed', tab.classList.contains('on'))
     tab.onclick = () => {
@@ -40,7 +40,7 @@ function setupGuide(unit, reset) {
     byId('matches').textContent = (query || filters ? '找到 ' : '全部 ') + length + ' ' + unit
     byId('count').textContent = filters || ''
     byId('reset').hidden = !filters && !query
-    for (const chip of document.querySelectorAll('.chip')) {
+    for (const chip of root.querySelectorAll('.chip')) {
       chip.setAttribute('aria-pressed', chip.classList.contains('on'))
     }
   }

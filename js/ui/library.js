@@ -33,20 +33,51 @@ function editDialog(state, template, used) {
   document.body.appendChild(d)
 }
 
+function planHeading(label, courses) {
+  return title(label, '跑步计划', `<div class="plan-switch" role="group" aria-label="跑步计划内容">
+    <button data-plan="mine" aria-pressed="${!courses}">我的计划</button>
+    <button data-plan="courses" aria-pressed="${courses}">中长跑课程</button>
+  </div>`)
+}
+
 export async function render(container, state, params = {}) {
   const student = currentStudent()
-  const tabs = el(`<div class="libtabs">
-    <button class="btn" aria-pressed="${!params.strength}">${icon('track')}跑步计划</button>
+  const technique = params.guide === 'technique'
+  const courses = params.guide === 'courses'
+  const tabs = el(`<div class="libtabs" role="group" aria-label="计划库">
+    <button class="btn" aria-pressed="${!params.strength && !technique}">${icon('track')}跑步计划</button>
     <button class="btn" aria-pressed="${!!params.strength}">${icon('weight')}力量训练库</button>
-    <a class="btn" href="run-library.html">${icon('timer')}中长跑课程</a>
-    <a class="btn" href="run-technique.html">${icon('person')}技术纠正</a>
+    <button class="btn" aria-pressed="${technique}">${icon('person')}技术纠正</button>
   </div>`)
-  const [runTab, strengthTab] = tabs.querySelectorAll('button')
+  const [runTab, strengthTab, techniqueTab] = tabs.querySelectorAll('button')
   runTab.onclick = () => showView('library')
-  strengthTab.onclick = () => { if (!params.strength) showView('library', {strength: true}) }
-  if (params.strength) {
-    container.append(tabs)
-    return renderStrength(container, student?.id)
+  strengthTab.onclick = () => { if (!params.strength) showView('library', {strength:true}) }
+  techniqueTab.onclick = () => { if (!technique) showView('library', {guide:'technique'}) }
+  container.append(tabs)
+  if (params.strength) return renderStrength(container, student?.id)
+
+  container.addEventListener('click', e => {
+    const choice = e.target.closest('[data-plan]')
+    if (choice && choice.getAttribute('aria-pressed') !== 'true') {
+      showView('library', choice.dataset.plan === 'courses' ? {guide:'courses'} : {})
+    }
+  })
+
+  if (courses || technique) {
+    const guide = el(`<section class="run-guide ${params.guide}"><p class="muted">正在加载…</p></section>`)
+    container.append(guide)
+    try {
+      const page = await (courses ? import('./courses.js') : import('./technique.js'))
+      if (!container.isConnected) return
+      const heading = courses ? planHeading('RUNNING　 /　'+page.count+' 节课', true)
+        : title('TECHNIQUE　 /　'+page.count+' 个练习', '技术纠正')
+      guide.before(el(heading))
+      page.mount(guide, state.unavailable ? null : (course) => showView('library', {course}))
+    } catch (error) {
+      console.error(error)
+      guide.innerHTML = '<p class="card">训练内容暂时无法加载。<a href="start.html#'+ params.guide +'">检查更新</a></p>'
+    }
+    return
   }
   const templates = (await state.db.getAll('templates')).filter((t) => !t.archived)
   const sessions = (await state.db.getAll('sessions')).filter((s) => s.status === 'done')
@@ -57,21 +88,29 @@ export async function render(container, state, params = {}) {
   }
   templates.sort((a, b) => (info(b.id).last || b.createdAt).localeCompare(info(a.id).last || a.createdAt))
 
-  container.innerHTML = `
-    ${title('RUNNING　 /　'+templates.length+' 份计划','跑步计划','<input id="plan-search" placeholder="搜索计划名称" aria-label="搜索计划名称" autocomplete="off" type="search">')}
+  const course = params.course
+  container.insertAdjacentHTML('beforeend', `
+    ${planHeading('RUNNING　 /　'+templates.length+' 份计划', false)}
     <section class="card new-plan">
+      ${course ? `<div class="plan-draft"><strong>${esc(course.n)}</strong>
+        <p>${esc(course.set)}</p>
+        <small>填写本次实际组数和间歇，或将整节课记为一次完成。</small>
+        <div class="row wrap"><button type="button" class="btn small" id="whole-course" aria-pressed="false">整课打卡</button>
+        <button type="button" class="btn small ghost" data-plan="courses">返回课程</button></div></div>` : ''}
       <form class="row wrap" data-form="new-plan">
         <input id="new-plan-name" placeholder="新计划名称" maxlength="30">
         <input id="new-plan-reps" class="grow" placeholder="内容，如 400m×8 休90s">
         <button class="btn primary" type="submit">${icon('plus')} 新建计划</button>
       </form>
     </section>
+    <div class="plan-search"><input id="plan-search" placeholder="搜索我的计划" aria-label="搜索我的计划" autocomplete="off" type="search"></div>
     <div class="plans">
       ${templates.map((t) => {
         const i = info(t.id)
         return `<article class="card plan-item" data-name="${esc(t.name.toLowerCase())}">
           <div class="row"><span class="disc">${icon('track')}</span><h3 class="grow">${esc(t.name)}</h3><b class="set-num">${t.reps.length} 组</b></div>
           <div class="summary">${esc(summarizeReps(t.reps))}</div>
+          ${t.courseSet ? `<div class="muted small">原课 · ${esc(t.courseSet)}</div>` : ''}
           <div class="muted small">${student ? esc(student.name)+' · '+(i.count ? `已练 ${i.count} 次 · 最近 ${i.last.slice(5)}` : '还没练过') : '添加学生后即可记录跑课'}</div>
           <div class="row wrap">
             <button class="btn primary small" type="button" data-library-start="${esc(t.id)}">${student?'调出开课':'添加学生'}</button>
@@ -80,10 +119,22 @@ export async function render(container, state, params = {}) {
             <button class="btn small ghost" type="button" data-library-archive="${esc(t.id)}">归档</button>
           </div>
         </article>`
-      }).join('') || '<p class="muted card">计划库还是空的。在「记录」里快捷新建或空白开始，练完会自动存进来。</p>'}
-    </div><p class="empty" id="no-match" hidden>没有匹配的计划，请换个名称搜索。</p>`
+      }).join('') || '<div class="card plan-empty"><h3>还没有跑步计划</h3><p class="muted">可以在上方新建，也可以从中长跑课程里选一节来编排。</p><button class="btn small soft" data-plan="courses">浏览中长跑课程 '+icon('arrow')+'</button></div>'}
+    </div><p class="empty" id="no-match" hidden>没有匹配的计划，请换个名称搜索。</p>`)
 
-  container.prepend(tabs)
+  const content = container.querySelector('#new-plan-reps')
+  if (course) {
+    container.querySelector('#new-plan-name').value = course.n
+    const whole = container.querySelector('#whole-course')
+    let draft = ''
+    whole.onclick = () => {
+      if (!content.readOnly) draft = content.value
+      content.readOnly = !content.readOnly
+      content.value = content.readOnly ? '整课打卡' : draft
+      whole.setAttribute('aria-pressed', content.readOnly)
+      whole.textContent = content.readOnly ? '改为分组记录' : '整课打卡'
+    }
+  }
   container.querySelector('#plan-search').addEventListener('input', (e) => {
     const q = e.target.value.trim().toLowerCase()
     for (const item of container.querySelectorAll('.plan-item')) item.hidden = q !== '' && !item.dataset.name.includes(q)
@@ -93,8 +144,9 @@ export async function render(container, state, params = {}) {
   container.querySelector('[data-form="new-plan"]').addEventListener('submit', async (e) => {
     e.preventDefault()
     try {
-      const reps = parseQuickPlan(container.querySelector('#new-plan-reps').value)
+      const reps = parseQuickPlan(content.value)
       const t = createTemplate(container.querySelector('#new-plan-name').value || summarizeReps(reps), reps, new Date())
+      if (course) t.courseSet = course.set
       await state.db.put('templates', t)
       toast(`已新建 ${t.name}`)
       await showView('library')
