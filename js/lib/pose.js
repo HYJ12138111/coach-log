@@ -1,8 +1,11 @@
 import { motion } from './motion.js'
+import { athlete, paints, shadow } from './athlete.js'
 // Side-view joint rig. Feet and hands can be pinned independently.
 const pi=Math.PI,rad=pi/180,clamp=n=>Math.max(0,Math.min(1,n)),ease=t=>(1-Math.cos(pi*clamp(t)))/2
 const offset=([x,y],a,b)=>[x+a,y+b],along=([x,y],l,d)=>offset([x,y],l*Math.sin(d*rad),-l*Math.cos(d*rad))
 const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t)
+// Rotate about the forefoot while the heel rises. Keep the sole on the floor.
+const onToes=(x,d)=>offset([x,304],-27*Math.cos(d*rad)+13*Math.sin(d*rad),-27*Math.sin(d*rad)-13*Math.cos(d*rad)-2*Math.cos(d*rad)**8)
 function joint(a,b,u,v,s=1){
  let dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||.001
  let c=(d*d+u*u-v*v)/(2*d),h=Math.sqrt(Math.max(0,u*u-c*c))*s
@@ -153,7 +156,7 @@ function rig(m,t,preview){
    if(id==='ecc')h=[E,1,1-E,0][i]
    if(['tib','curl','wallmarch'].includes(id))h=0
    const bent=['bentone','benttwo'].includes(id)
-   A=[219+12*h,289-14*h];heel=37*h
+   heel=37*h;A=onToes(246,heel)
    K=along(A,65,bent?22:3);H=along(K,68,bent?-34:-4);S=along(H,78,bent?14:4)
    if(id==='tib'){
      bg+=rect(148,30,10,274,'#a4b6ba')
@@ -194,7 +197,7 @@ function rig(m,t,preview){
      B=[124,291];L=[189,291-lift];K=L;A=B;heel=90;otherHeel=90
      if(id==='bird'){
        K=along(H,68,180+88*z);A=along(K,65,270);heel=165-78*z;otherHeel=165
-       arm2=()=>along(S,78,180-94*z)
+       arm2=()=>along(offset(S,6,0),79,180-94*z)
      }else{
        A=B=[126,275];K=L=[189,291-lift]
        heel=otherHeel=56
@@ -242,7 +245,7 @@ function rig(m,t,preview){
   arm=()=>along(S,78,167+31*z)
  }else if(['calf','sole','march','dbcalf','hipiso'].includes(id)){
   let h=['march','hipiso'].includes(id)?0:z
-  heel=h*39;A=[222+13*h,289-14*h];K=along(A,65,3);H=along(K,68,-4);S=along(H,78,4)
+  heel=h*39;A=onToes(249,heel);K=along(A,65,3);H=along(K,68,-4);S=along(H,78,4)
   if(id==='hipiso'){arm=()=>offset(S,31,33);arm2=()=>offset(S,-18,66)}
   else if(id==='dbcalf')arm=()=>offset(S,0,78)
   else{rail(291);arm2=arm;arm=null}
@@ -253,7 +256,8 @@ function rig(m,t,preview){
    front+=line(offset(A,9,4),offset(A,15,13),'#ce661b',5)
   }
  }else if(['seat','loadseat'].includes(id)){
-  H=[184,222];S=along(H,78,10);K=along(H,68,92-13*z);A=[254+10*z,289-14*z];heel=38*z
+  H=[184,222];S=along(H,78,10);K=along(H,68,92-13*z);heel=38*z
+  A=onToes(281,heel)
   bench(140,238,78,66)
   arm=()=>offset(K,-15,id==='loadseat'?-20:-10)
  }else if(id==='wall'){
@@ -295,7 +299,9 @@ function rig(m,t,preview){
   arm=()=>along(S,76,180+34*(1-step)-93*air+34*step)
  }else if(id==='pogo'||id==='singlepogo'){
   let f=i===1?4*p*(1-p):0,q=i===0?1-p:i===1?0:p
-  heel=27*(1-q);squat(.12*q,223,289-10*(1-q)-19*f);arm=()=>offset(H,5,-10)
+  heel=27*(1-q)
+  const [x,y]=onToes(250,heel)
+  squat(.12*q,x-9*f,y-19*f);arm=()=>offset(H,5,-10)
   if(id==='singlepogo'){L=along(H,68,152);B=along(L,65,210);otherHeel=26}
  }else if(['box','jump'].includes(id)){
   let box=id==='box',x=box?172:225
@@ -348,19 +354,14 @@ function rig(m,t,preview){
 const line=(a,b,c,w)=>'<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/>'
 const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>'
 const circle=(a,r,c)=>'<circle cx="'+a[0]+'" cy="'+a[1]+'" r="'+r+'" fill="'+c+'"/>'
-const path=(d,c)=>'<path d="'+d+'" fill="'+c+'"/>'
-const group=(a,d,inner)=>'<g transform="translate('+a.join(' ')+') rotate('+d+')">'+inner+'</g>'
-function segment(a,b,w,v,c){
- let dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)
- return group(a,Math.atan2(dy,dx)/rad,path('M0 -'+w+' Q'+l*.35+' '+(-w*1.12)+' '+l+' -'+v+' a'+v+' '+v+' 0 0 1 0 '+2*v+' Q'+l*.4+' '+(w*1.14)+' 0 '+w+' a'+w+' '+w+' 0 0 1 0 -'+2*w,c))
-}
+
 // Front view for lateral motion. Side planks use the same body proportions, rotated about the shoulder.
 const frontal = new Set(['bandwalk','lateral','abduct','hipdrop','carry','linehop','sideplank','adduct','seatout','sideleg','bandleg','stickover','starplank','yreach','bandtravel','skater'])
 const frontKeys=new Set(['ref_bandwalk','ref_pallof','ref_suitcase'])
 export const perspective=m=>frontal.has(m.id)||frontKeys.has(m.id)?'正面':'侧面'
 function frontView(m,t,thumb,preview){
  const {i,p}=phase(m,t),id=m.id,e=ease(p),z=i===0?e:i===1?1:1-e
- const navy='#213340',skin='#d68c5a',blue='#1977a4',dark='#345364'
+ const navy='#213340',dark='#345364',model=athlete(thumb)
  let h=[230,159],r=[254,290],l=[206,290],tilt=0,feet=0,hand,prop='',bg='',knee=0
  if(id==='adduct'){
    h=[216,159];l=[202,290];r=along([230,159],130,153+43*z);feet=-27+43*z
@@ -436,8 +437,8 @@ function frontView(m,t,thumb,preview){
    k[0]+=sign*knee*(sign>0?13:0)
    if(id==='carry')k[1]-=Math.max(0,(290-a[1])*.52)
    if(id==='lateral'&&sign<0)k[1]-=6
-   const foot=group(a,angle,rect(-6,-4,12,10,'#d0e4ec')+rect(-9,5,18,9,'#e6f1f5')+line([-9,13],[9,13],navy,3))
-   return segment(k,a,8,5,skin)+segment(origin,k,12,8,skin)+segment(origin,mix(origin,k,.56),14,11,navy)+foot
+   const foot=model.shoe(a,angle,false,true)
+   return model.leg(origin,k,a,false,foot)
  }
  let arms=''
  for(const [j,sh] of [left,right].entries()){
@@ -456,16 +457,19 @@ function frontView(m,t,thumb,preview){
      wrist=j===0?[330,295]:offset(h,9,-21)
      if(lying&&j===0){elbow=[327,294];wrist=[322,278]}
    }
-   arms+=segment(sh,elbow,7,5,skin)+segment(elbow,wrist,6,4,skin)+circle(wrist,5.5,skin)
+   if(['skater','linehop','stickover'].includes(id)){
+     const reach=id==='skater'?(h[0]-230)/59:0
+     const swing=clamp((290-Math.max(l[1],r[1]))/45)
+     elbow=offset(sh,sign*(17+16*swing)-reach*14,33-12*swing)
+     wrist=offset(elbow,-sign*14-reach*24,-14-22*swing)
+   }
+   arms+=model.arm(sh,elbow,wrist)
  }
  if(id==='bandwalk'||id==='bandtravel')prop+=line(mix(hip1,l,.34),mix(hip2,r,.34),'#a4511e',10)
- const torso=group(h,Math.atan2(top[0]-h[0],h[1]-top[1])/rad,
-   rect(-6,-97,12,19,skin)+circle([0,-107],15,skin)+path('M-15 -104 Q-22 -128 1 -124 Q21 -126 15 -103 L9 -113 L-10 -112Z',navy)+
-   circle([-6,-107],1.4,navy)+circle([6,-107],1.4,navy)+
-   path('M-24 -77 L-10 -83 Q0 -68 10 -83 L24 -77 L20 0 H-20Z',blue)+
-   path('M-23 -68 L-15 -53 L-15 -6 H-20Z','#81bfd2')+rect(-21,-6,42,15,navy))
+ const angle=Math.atan2(top[0]-h[0],h[1]-top[1])/rad
+ const torso=model.head(top,along(top,30,angle),angle,true)+model.torso(h,top,true)
  const mark=side?h:id==='yreach'?r:id==='skater'?(i<2?r:l):['abduct','adduct','linehop'].includes(id)?r:id==='hipdrop'?hip1:id==='seatout'?[258+23*z,224]:hip2
- return bg+limb(hip1,l,-1,lying?90:0)+limb(hip2,r,1,feet)+torso+arms+prop+
+ return bg+shadow(h[0],304,side?148:72,290-Math.max(r[1],l[1]))+limb(hip1,l,-1,side?90:0)+limb(hip2,r,1,side&&!lying?90:feet)+torso+arms+prop+
   (thumb?'':circle(mark,7,'white')+circle(mark,4.6,'#bd5215'))
 }
 const bounds=new Map()
@@ -475,16 +479,25 @@ function renderMotion(m,t,thumb,preview){
  let f=i+ease(p)
  if(m.hold)f=preview?ease(Math.min(t,m.sec-t)/2):1
  if(id==='suitcase')f=t%2*2
- if(id==='isocalf')f=i===0?0:1
+ if(id==='isocalf')f=i===0?1-ease(p*5):ease(p*5)
  if(id==='stepup')f=i===0?ease(p):i===1?1:1-ease(p)
- if(id==='seatcalf'||id==='smithcalf')f=i===0?ease(p):i===1?1:2-ease(p)
+ if(['seatcalf','smithcalf','hipthrust'].includes(id))f=i===0?ease(p):i===1?1:2-ease(p)
  if(id==='dj'||id==='djbroad')f=Math.min(f,n-1)
- if(id==='slhop')f=i===0?0:i===1?p*2:2
+ if(id==='slhop')f=i===0?.08*ease(p):i===1?.08+1.84*p:1.92+.08*ease(p)
  if(id==='bound')f=t/m.sec*4
- if(id==='bandwalk')f=t/m.sec*2
  if(id==='hpc'&&i===4)f=4+ease((p-.6)/.4)
  if(id==='jshrug'&&i===2)f=2+ease((p-.6)/.4)
- const j=Math.floor(f)%n,a=mix(frames[j],frames[(j+1)%n],f%1)
+ const j=Math.floor(f)%n,u=f%1,first=frames[j],last=frames[(j+1)%n]
+ const a=mix(first,last,u)
+ // Ballistic flight has continuous horizontal velocity and a rounded apex.
+ if(['slhop','bound','splitjump','sujump','dj','djbroad','tbjump'].includes(id)){
+   const jump=id==='dj'||id==='djbroad'?i===2||i===3:id==='tbjump'?i===1||i===2:true
+   if(jump){
+     const x=['bound','slhop'].includes(id)?u:p
+     const q=first[1]<last[1]?x*(2-x):x*x
+     for(let k=0;k<a.length;k++)a[k]=first[k]+(last[k]-first[k])*(k%2?q:x)
+   }
+ }
  const keys='H S HD H1 K1 A1 T1 HE1 H2 K2 A2 T2 HE2 S1 E1 W1 S2 E2 W2'.split(' ')
  if(!bounds.has(id)){
    const xs=[],ys=[]
@@ -498,9 +511,22 @@ function renderMotion(m,t,thumb,preview){
  }
  const [cx,scale]=bounds.get(id)
  const P=Object.fromEntries(keys.map((s,k)=>[s,[a[2*k],a[2*k+1]]]))
- const ink='#213340',blue='#1977a4',skin='#d58a56',edge='#476377',tint='#c5d4dc'
+ // Track the athlete during travelling repetitions so the last stride joins the next.
+ if(['slhop','bound','bandwalk'].includes(id)){
+   const dx=P.H[0]-cx
+   for(const pt of Object.values(P))pt[0]-=dx
+ }
+ const ink='#213340',edge='#476377',tint='#c5d4dc'
  const bar=(p,q,w=3)=>line(p,q,edge,w)
  let bg='',fg=''
+ if(['slhop','bound','bandwalk'].includes(id)){
+   const spacing=id==='bandwalk'?16:id==='slhop'?52:54
+   const shift=a[0]-frames[0][0]
+   for(let k=-5;k<=5;k++){
+     const x=cx+spacing*k-shift
+     if(Math.abs(x-cx)<145/scale)bg+=rect(x,-2,6,1.7,edge)
+   }
+ }
  for(const tool of tools){
    const {k,x,y,h,x0,x1}=tool
    const at=tool.at&&offset(P[tool.at],tool.dx||0,tool.dy||0)
@@ -515,43 +541,46 @@ function renderMotion(m,t,thumb,preview){
    if(k==='db')fg+=circle(at,6,ink)+circle(at,2,tint)
    if(k==='kb')fg+=bar(at,offset(at,0,-6))+circle(offset(at,0,-11),7,ink)
    if(k==='band')fg+=line(P[tool.a],P[tool.b]||tool.b,'#b95418',3)
-   if(k==='wheel')fg+=circle(at,8,ink)+circle(at,4,tint)
+   if(k==='wheel'){
+     const angle=at[0]/8,dx=5*Math.cos(angle),dy=5*Math.sin(angle)
+     fg+=circle(at,8,ink)+circle(at,6,edge)+line(offset(at,dx,-dy),offset(at,-dx,dy),tint,1.5)+circle(at,2,ink)
+   }
    if(k==='pad')bg+=rect(at[0]-10,0,20,4,edge)
    if(k==='strap')fg+=bar(offset(at,0,-6),offset(at,0,5),6)
  }
  if(id==='imtp')fg+=bar(offset(P.W1,-9,0),offset(P.W1,9,0),5)
- const leg=(k,c)=>{
-   const h=P['H'+k],b=P['K'+k],a=P['A'+k]
-   return segment(h,b,8,5,c)+segment(h,mix(h,b,.54),9,7,ink)+segment(b,a,5,3,c)+
-     line(P['HE'+k],P['T'+k],'#a6c8da',5)+bar(offset(P['HE'+k],0,-2),offset(P['T'+k],0,-2),1.6)
- }
- const arm=(k,c)=>segment(P['S'+k],P['E'+k],4.5,3.3,c)+segment(P['E'+k],P['W'+k],3.5,2.6,c)
  const front=frontKeys.has(m.id)
  const mark=({isocalf:P.A1,ecccalf:P.A1,seatcalf:P.A1,smithcalf:P.A1,hipflexiso:P.K2,nordic:P.K1,rollout:P.W1,imtp:P.W1})[id]||P.H
- const torso=line(P.S,P.HD,skin,8)+segment(P.S,P.H,front?14:10,front?10:7,blue)+
-   circle(P.HD,9,skin)+line(offset(P.HD,-5,6),offset(P.HD,4,7),ink,6)+circle(offset(P.HD,front?3:6,0),.95,ink)
- const body=bg+arm(2,'#af6947')+leg(2,'#b16c48')+leg(1,skin)+torso+arm(1,skin)+fg
+ // Convert the y-up keyframes to screen axes before dressing the same joint rig.
+ const model=athlete(thumb,.59),point=k=>[P[k][0],-P[k][1]]
+ const leg=k=>{
+   const a=point('A'+k),toe=point('T'+k),heel=point('HE'+k),far=k===2&&!front
+   const angle=Math.atan2(toe[1]-heel[1],toe[0]-heel[0])/rad
+   const shoe=front?model.shoe(offset(a,0,-6),0,false,true):
+    '<g transform="translate('+heel.join(' ')+') rotate('+angle+') scale('+(Math.hypot(toe[0]-heel[0])/21)+' 1)">'+model.shoe([4.72,-6.85],0,far)+'</g>'
+   return line(a,mix(heel,toe,.21),far?'#8c5740':'#ce8050',5)+model.leg(point('H'+k),point('K'+k),a,far,shoe)
+ }
+ const arm=k=>model.arm(point('S'+k),point('E'+k),point('W'+k),k===2&&!front)
+ const h=point('H'),s=point('S'),angle=Math.atan2(s[0]-h[0],h[1]-s[1])/rad
+ const torso=model.head(s,along(s,17,angle),angle,front||id==='copen')+model.torso(h,s,front)
+ const body=bg+'<g transform="scale(1 -1)">'+shadow(h[0],0,40,Math.min(P.T1[1],P.T2[1]))+
+   (front?'':arm(2))+leg(2)+leg(1)+torso+(front?arm(2):'')+arm(1)+'</g>'+fg
  return '<g transform="translate(230 303) scale('+scale+' '+(-scale)+') translate('+(-cx)+' 0)">'+body+
-   (thumb?'':circle(mark,4,'#fff')+circle(mark,2.8,'#bd5215'))+'</g>'
+   (thumb?'':circle(mark,3.4,'#fff')+circle(mark,2.3,'#bd5215'))+'</g>'
 }
 export function draw(m,t,thumb=false,preview=false){
- if(m.id.startsWith('ref_'))return renderMotion(m,t,thumb,preview)
- if(frontal.has(m.id))return frontView(m,t,thumb,preview)
+ const defs=thumb?'':paints
+ if(m.id.startsWith('ref_'))return defs+renderMotion(m,t,thumb,preview)
+ if(frontal.has(m.id))return defs+frontView(m,t,thumb,preview)
  const {A,K,H,S,R,W,B,L,F,G,heel,otherHeel,bg,prop,front,angle,mark,mat}=rig(m,t,preview)
- const ink='#213340',skin='#ce875a',light='#e4a779',cloth='#1977a4',pale='#6eb6ce'
- function leg(k,a,d,far){
-  let c=far?'#a76040':skin,sh=far?'#142938':ink
-  return segment(H,k,14,8,c)+segment(k,mix(k,a,.34),7,8,c)+segment(mix(k,a,.34),a,8,4,c)+
-  segment(H,mix(H,k,.54),16,13,sh)+line(mix(H,k,.35),mix(H,k,.55),'#60798b',3)+
-  group(a,d,rect(-5,-5,10,10,far?'#bccbd0':'#fff')+path('M-7 2 L4 3 Q11 8 21 8 Q28 9 27 14 L-9 14Z',far?'#718b9b':'#fefefe')+line([-8,14],[26,14],ink,2.6)+line([3,7],[12,10],cloth,2.6))
- }
- function arm(a,b,c,col){return segment(a,b,7.4,5.3,col)+segment(b,c,5.5,3.8,col)+circle(c,5.3,col)}
- let hd=mat?-88:Math.max(-12,angle*.7-1)
- let neck=mat?offset(S,-15,4):along(S,16,angle*.8),head=along(neck,14,hd)
- let body=group(H,angle,path('M-15 0 Q-11 -27 -17 -59 Q-21 -82 -4 -85 L10 -82 Q21 -74 18 -54 L13 -4 L17 2Z',cloth)+path('M-15 0 Q-11 -25 -17 -56 L-7 -51 L-6 0Z',pale)+path('M-15 -6 L14 -7 L15 3 L-15 4Z',ink)+path('M-13 -77 Q-8 -91 8 -83 L6 -77Z','#bce3ed'))
- return bg+'<ellipse cx="235" cy="305" rx="99" ry="3" fill="#2f4858" opacity=".09"/>'+
- arm(offset(S,6,0),F,G,'#af6947')+leg(L,B,otherHeel,true)+leg(K,A,heel,false)+line(S,neck,skin,16)+body+
- group(head,hd,path('M-12 -9 Q-7 -20 9 -12 L13 -5 L13 -1 L16 4 L12 5 L10 14 L2 14 L-9 8Z',light)+path('M-12 6 Q-21 -13 -6 -17 Q2 -21 14 -14 L15 -8 L6 -6 L0 -1 L-2 5 L-7 3 L-8 8Z',ink)+circle([-3,3],3,skin)+circle([10,-1],1.3,ink))+
- prop+arm(S,R,W,light)+line(mix(R,W,.72),mix(R,W,.79),ink,10)+front+
- (thumb?'':circle(mark,7,'#fff')+circle(mark,4.6,'#bd5215'))
+ const model=athlete(thumb)
+ const hd=mat?-86:angle*.78
+ const head=mat?offset(S,-30,3):along(S,30,hd)
+ const lie=mat||['push','bird','bear','plank','climber','incline'].includes(m.id)
+ const floor=lie?shadow(220,304,142):shadow((A[0]+B[0])/2,304,52+Math.abs(A[0]-B[0])*.45,Math.max(0,289-Math.max(A[1],B[1])))
+ return bg+defs+floor+model.arm(offset(S,6,0),F,G,true)+
+  model.leg(H,L,B,true,model.shoe(B,otherHeel,true))+
+  model.leg(H,K,A,false,model.shoe(A,heel,false))+
+  model.head(S,head,hd)+model.torso(H,S)+prop+model.arm(S,R,W)+front+
+  (thumb?'':circle(mark,6,'#fff')+circle(mark,4,'#bd5215'))
 }

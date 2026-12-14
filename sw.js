@@ -1,4 +1,4 @@
-const RELEASE = '10'
+const RELEASE = '11'
 const CACHE_VERSION = 'coach-log-v' + RELEASE + '-navigation'
 const NAV_TIMEOUT_MS = 4000
 const PRECACHE = [
@@ -31,6 +31,9 @@ const PRECACHE = [
   './js/lib/exercises.js',
   './js/lib/catalog.js',
   './js/lib/motion.js',
+  './js/lib/coaching.js',
+  './js/lib/athlete.js',
+  './js/ui/muscles.js',
   './js/lib/pose.js',
   './js/ui/overview.js',
   './js/ui/record.js',

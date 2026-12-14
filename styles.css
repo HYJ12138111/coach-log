@@ -231,7 +231,24 @@ h2>.ico{color:var(--accent);margin-right:5px;transform:translateY(-1px)}
 #st-time{right:16px;color:var(--muted)}
 .st-phases,.st-scrub{display:flex;justify-content:center;align-items:center;gap:6px}
 .st-phases{padding:10px 10px 0;flex-wrap:wrap}
-.st-phases span{font-size:14px;color:var(--muted);padding:4px 9px;border-radius:5px}
+.st-phases button{font-size:14px;color:var(--muted);padding:4px 9px;border-radius:6px;min-height:36px;border:0;background:#f2f6f8}
+.st-phases button:disabled{opacity:1}
+.st-force{display:flex;gap:9px;align-items:center;background:#e7f5f4;color:#123f49;padding:10px 16px;font-size:15px;line-height:1.55}
+.st-force b{flex:none;color:#136e73;font-size:13px}
+.st-muscles{display:grid;grid-template-columns:clamp(100px,25%,148px) 1fr;align-items:center;gap:clamp(10px,3vw,28px);margin:14px 0;padding:14px;border-radius:10px;background:#f5f9fa;line-height:1.6;font-size:15px}
+.st-muscles svg{width:100%;display:block}
+.st-muscles strong{display:flex;gap:7px;align-items:center;font-size:13px;color:#91421c}
+.st-muscles strong:before{content:"";width:10px;height:10px;border-radius:3px;background:#cf5423}
+.st-muscles strong+div+strong{margin-top:8px;color:#066c74}
+.st-muscles strong+div+strong:before{background:#087e8a}
+.st-muscles small{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
+.st-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px 18px;font-size:15px;line-height:1.6;margin:14px 0}
+.st-steps b{color:var(--accent);margin-right:8px}
+@media(max-width:500px){
+ .st-muscles{padding:10px;grid-template-columns:92px 1fr;font-size:14px}
+ .st-force{font-size:14px;padding:8px 10px;min-height:56px}
+ .st-steps{grid-template-columns:1fr}
+}
 .st-phases .now{color:var(--accent);background:var(--tint)}
 .st-scrub{padding:2px 12px 6px}
 .st-scrub input{flex:1;accent-color:var(--accent);padding:0}
@@ -451,9 +468,9 @@ h2>.ico{color:var(--accent);margin-right:5px;transform:translateY(-1px)}
  .st.is-timing .st-art svg{height:clamp(164px,30vh,250px)}
  #st-phase,#st-time{top:10px;font-size:12px}
  .st-phases{padding-top:6px;gap:4px}
- .st-phases span{font-size:13px;padding:4px 5px}
- .st-phases:has(span:nth-child(6)){display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
- .st-phases:has(span:nth-child(6)) span{white-space:nowrap;padding:2px 0;font-size:12px}
+ .st-phases button{font-size:13px;padding:4px 5px}
+ .st-phases:has(button:nth-child(6)){display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+ .st-phases:has(button:nth-child(6)) button{white-space:nowrap;padding:2px 0;font-size:12px}
  .st-scrub{padding:0 6px}
  .st-clock{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;justify-items:center;gap:3px 14px;padding:10px 16px}
  .st-dial{grid-area:1/1/3/2;width:80px}

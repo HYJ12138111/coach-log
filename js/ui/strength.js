@@ -1,6 +1,7 @@
 import { moves, plans, fieldPlans } from '../lib/exercises.js'
 import { trainingMethods } from '../lib/catalog.js'
 import { icon } from './visual.js'
+import { muscleGuide } from './muscles.js'
 import { draw, phase, perspective } from '../lib/pose.js'
 
 const mmss = s => [Math.floor(s/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')
@@ -25,7 +26,13 @@ function newPlan(index) {
 const dose=m=>m.sets+' 组 × '+(m.side?'每侧 ':'')+m.reps+(m.hold?' 秒':' 次')
 const duration=m=>m.hold?m.reps:m.reps*m.sec
 const ground=new Set('bridge dead onebridge longbridge slider thrust sideplank plank push bear climber bird ballbridge sideleg bandbridge cablerow press bandleg bandhold heelhold starplank dbdead'.split(' '))
-const box=m=>['jump','box','stickover','minihops'].includes(m.id)?'22 -72 416 403':ground.has(m.id)?'15 95 430 240':['hingeone','lower','drive','step','snap','hipdrop','hopstick','crossrdl','singlepogo','yreach','skater'].includes(m.id)?'10 -28 440 363':'46 9 370 321'
+function box(m){
+  if(['jump','box','stickover','minihops'].includes(m.id))return '22 -72 416 403'
+  if(['press','ref_spanish','ref_copen','ref_hambridge','ref_nordic'].includes(m.id))return '14 10 432 324'
+  if(ground.has(m.id))return '15 95 430 240'
+  if(['hingeone','lower','drive','step','snap','hipdrop','hopstick','crossrdl','pogo','singlepogo','yreach','skater'].includes(m.id))return '10 -28 440 363'
+  return '46 9 370 321'
+}
 const thumbnails=new Map()
 function thumb(m){
   if(!thumbnails.has(m.id)){
@@ -115,6 +122,8 @@ export function renderStrength(root,student) {
       <p><a href="https://pubmed.ncbi.nlm.nih.gov/41662339/" target="_blank" rel="noopener noreferrer">慢速与等长练习 · 2026</a>　部分力量与跳跃指标改善，跑步表现及经济性未显著改善。组次、节奏与间歇是可调示例，单项练习没有直接验证“耐酸”效果。</p>
       <p><a href="https://pubmed.ncbi.nlm.nih.gov/33499791/" target="_blank" rel="noopener noreferrer">小腿肌腱训练 · 2021</a>　专项干预提示踝跖屈力量与跑步能耗值得关注。这里的徒手提踵只用于练习支撑，不能等同于研究负荷。</p></details>
       <details class="st-info"><summary>使用提示与训练安排</summary>
+      <p>预览时点「下蹲」等阶段即可定格，再拖动进度条细看。点倍速可切换半速和四分之一速。肌群图用于定位，稳定肌也会出力。主练与辅助的分工会随姿势和负荷改变。</p>
+      <p>动作参考　<a href="https://orthoinfo.aaos.org/en/recovery/hip-conditioning-program/" target="_blank" rel="noopener">髋部肌群 · AAOS</a>　<a href="https://www.acefitness.org/resources/everyone/exercise-library/14/bird-dog/" target="_blank" rel="noopener">鸟狗式 · ACE</a>　<a href="https://pubmed.ncbi.nlm.nih.gov/38156065/" target="_blank" rel="noopener">直膝和屈膝提踵</a>　<a href="https://www.nsca.com/education/articles/kinetic-select/power-clean/" target="_blank" rel="noopener">高翻 · NSCA</a></p>
       <p>阶段按恢复情况选择，无需按周自动升级。先热身，跑量大时从首次体验开始，和教练确认安排。若影响跑课，先减组或暂停。疼痛或异常无力时停止。</p>
       <p>橙点标示观察位置。动画用于学习节奏，负重与跳跃请教练现场指导。单侧动作先左后右，换边间歇结束后点开始。全部动作页仅单项跟练。</p>
       <p>专项组合是可选的短练习，和阶段计划择一安排。先选能控制的动作，组次与间歇均可调整。静态动作的演示含入位过程，正式计时全程保持。</p>
@@ -138,7 +147,7 @@ export function renderStrength(root,student) {
       if(value&&!valuesFor(m,k).includes(value))return false
     }
     const terms=$('#st-search').value.trim().toLowerCase().split(/\s+/)
-    const title=[m.name,m.reference,m.en,m.gear,m.target,m.level,...m.tools,...m.groups,...m.methods,m.demo?'真人视频示范':''].join(' ').toLowerCase()
+    const title=[m.name,m.reference,m.en,m.gear,m.target,m.coach.primary,m.coach.secondary,m.level,...m.tools,...m.groups,...m.methods,m.demo?'真人视频示范':''].join(' ').toLowerCase()
     return terms.every(term=>title.includes(term))
   }
   function menu(){
@@ -267,7 +276,8 @@ export function renderStrength(root,student) {
           <svg role="img" aria-label="${m.name}${perspective(m)}演示" viewBox="${box(m)}"></svg>
           <b id="st-phase"></b><span id="st-time"></span>
         </div>
-        <div class="st-phases"></div>
+        <div class="st-force"><b>发力</b><span></span></div>
+        <div class="st-phases" role="group" aria-label="点选动作阶段，暂停查看发力细节"></div>
         <div class="st-scrub"><button id="st-play"></button><input aria-label="演示进度" type="range" min="0" max="1000" value="0"><button id="st-speed">${speed}×</button></div>
       </div>
       <div class="st-desk">
@@ -294,12 +304,22 @@ export function renderStrength(root,student) {
       </div>
       <section class="st-cues"><div class="st-cue-head"><h3>动作要领</h3>
         ${m.demo?`<a class="btn soft small" href="${m.demo[1]}" target="_blank" rel="noopener noreferrer" aria-label="查看${m.name}真人视频，在新窗口打开">视频 · ${m.demo[0]} ↗</a>`:''}</div>
+        ${muscleGuide(m.coach)}
+        <div class="st-steps">${m.phases.map(([label],i)=>`<div><b>${label}</b>${m.coach.cues[i]}</div>`).join('')}</div>
         ${s.index===catalog?`<div class="st-tags">${[...new Set([...m.methods,...m.groups,...m.tools])].map(tag=>`<span>${tag}</span>`).join('')}</div>
           ${m.reference?`<small>进阶动作库 · ${m.reference} / ${m.en}</small>`:''}`:''}
         <ol>${m.notes.map(n=>`<li>${n}</li>`).join('')}</ol><p>${m.avoid}</p>${guidance(m)}</section>`
     for(const b of root.querySelectorAll('[data-variant]'))b.onclick=()=>changeVariant(b.dataset.variant)
     $('#st-play').onclick=()=>{demo=!demo;controls()}
-    $('#st-speed').onclick=()=>{speed=speed===1?.5:1;$('#st-speed').textContent=speed+'×'}
+    $('#st-speed').onclick=()=>{speed=speed===1?.5:speed===.5?.25:1;$('#st-speed').textContent=speed+'×'}
+    $('.st-phases').onclick=e=>{
+      const b=e.target.closest('[data-phase]')
+      if(!b||timing())return
+      const i=+b.dataset.phase
+      preview=m.phases.slice(0,i).reduce((n,[,dur])=>n+dur,0)+m.phases[i][1]*.5
+      demo=false;controls()
+      $('.st-phases button[data-phase="'+i+'"]').focus({preventScroll:true})
+    }
     $('.st-scrub input').oninput=e=>{preview=m.sec*e.target.value/1000;demo=false;controls()}
     $('#st-edit').onchange=e=>{
       const k=e.target.dataset.val
@@ -350,7 +370,7 @@ export function renderStrength(root,student) {
     $('#st-edit').hidden=timing()
     $('.st-clock').classList.toggle('is-rest',resting())
     $('.st-desc').textContent=dose(m)+' · '+(m.sets>1?'组间 '+m.rest+' 秒':'单组')+(m.side?' · 换边 '+s.swap+' 秒':'')+(next()>=0?' · 动作间 '+s.gap+' 秒':'')
-    $('.st-phases').innerHTML=m.phases.map(([n,d])=>`<span>${n} <b>${m.hold?m.reps:d}s</b></span>`).join('')
+    $('.st-phases').innerHTML=m.phases.map(([n,d],i)=>`<button type="button" data-phase="${i}" ${timing()?'disabled':''}>${n} <b>${m.hold?m.reps:d}s</b></button>`).join('')
     lastLabel=''
     paint()
   }
@@ -386,7 +406,12 @@ export function renderStrength(root,student) {
     if(tag!==lastLabel){
       lastLabel=tag
       $('#st-phase').textContent=r?'休息':s.mode==='准备'?'准备':cue
-      $('.st-phases').querySelectorAll('span').forEach((n,i)=>n.classList.toggle('now',i===frame.i&&!r))
+      $('.st-phases').querySelectorAll('button').forEach((n,i)=>{
+        n.classList.toggle('now',i===frame.i&&!r)
+        n.setAttribute('aria-pressed',String(i===frame.i&&!r))
+      })
+      $('.st-force b').textContent=r?'间歇':'发力'
+      $('.st-force span').textContent=r?'放松呼吸，准备下一个动作阶段':m.coach.cues[frame.i]
       $('#st-status').textContent=(s.paused?'已暂停 · ':'')+(timing()?s.mode:done?'动作完成':'准备跟练')+(m.side&&!done&&!r?(m.right?' · 右侧':' · 左侧'):'')
     }
     const drawKey=m.id+'-'+(m.hold&&cue==='保持'&&m.id!=='ref_suitcase'?'hold':Math.round(t*30))+(m.right?'r':'l')

@@ -1,4 +1,5 @@
 import { addReferenceExercises, classify } from './catalog.js'
+import { attachCoaching } from './coaching.js'
 // 每个动作有独立的演示时间轴。左右侧按完整一组保存。
 export const moves={}
 function add(id,name,group,gear,target,mode,sets,reps,rest,tempo,notes,avoid){
@@ -174,6 +175,7 @@ pathway('push','上肢发力时维持躯干整体稳定。','胸口和髋部能�
 pathway('linehop','训练小范围左右换向的触地与落点控制。','两侧都能轻落，脚踝和膝盖方向稳定，再试越线后停住。','pogo','stickover')
 addReferenceExercises(add,moves)
 classify(moves)
+attachCoaching(moves)
 export const fieldPlans=[
  ['哑铃基础力量','基础力量','主练髋、膝、踝的蹬伸。先用轻重量学动作，每组留 2–3 次余力。全部组动作稳定后再小幅加重。','goblet:3:6 rdl:3:6 dbcalf:3:8 dead:2:5'],
  ['单腿蹬伸','单腿力量','先徒手试做，再加哑铃。前两项按前腿计侧，两边都以较弱侧能稳定完成的次数为准。','dbsplit:3:5 kickstand:2:6 onebridge:2:6 carry:2:5'],
