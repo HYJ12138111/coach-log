@@ -53,14 +53,17 @@ export function renderStrength(root,student) {
   const resting=()=>restTypes.includes(s.mode)
   const timing=()=>s.mode!=='ready'
   let demo=!matchMedia('(prefers-reduced-motion: reduce)').matches, preview=0, speed=1, last=0, lastLabel='',lastDraw=''
-  let wake
-  async function stayAwake(){
-    if(!navigator.wakeLock||wake||!root.isConnected||document.hidden)return
+  let wake, asking=false, lastAsk=0
+  async function stayAwake(retry=false){
+    if(!navigator.wakeLock||wake||asking||!root.isConnected||document.hidden)return
+    if(retry&&Date.now()-lastAsk<3000)return
+    asking=true;lastAsk=Date.now()
     try {
-      wake=await navigator.wakeLock.request('screen')
-      if(!root.isConnected||!timing()||s.paused) wake.release()
-      wake.addEventListener('release',()=>{wake=null})
-    } catch {}
+      const lock=await navigator.wakeLock.request('screen')
+      wake=lock
+      lock.addEventListener('release',()=>{if(wake===lock)wake=null})
+      if(!root.isConnected||!timing()||s.paused) lock.release()
+    } catch {} finally { asking=false }
   }
   function unlock(){
     try{
@@ -405,6 +408,8 @@ export function renderStrength(root,student) {
       return
     }
     if(ts-last>=32){
+      // iOS drops the wake lock when the app leaves the foreground; take it back while a timer runs.
+      if(timing()&&!s.paused&&!wake)stayAwake(true)
       if(timing()&&!s.paused&&remaining()<=0)advance()
       if(!timing()&&demo)preview=(preview+Math.min(.1,(ts-last)/1000)*speed)%current().sec
       if((timing()&&!s.paused)||(!timing()&&demo))paint()

@@ -341,7 +341,15 @@ function editDialog(index) {
   d.addEventListener('click', async (e) => {
     const a = e.target.closest('[data-action]')?.dataset.action
     if (a === 'cancel' || e.target === d) close()
-    if (a === 'remove-rep') { await save(removeRep(ctx.session, index, now())); close(); renderSession() }
+    if (a === 'remove-rep') {
+      const cur = ctx.session.reps[index]
+      const hasResult = cur.timeSec != null || cur.hrEnd != null || cur.hrRecover != null || cur.done || cur.note
+      const lost = cur.origin === null ? '这一组是本课新加的，成绩会一起删除。' : '已填的成绩会保留，但不计入本课。'
+      if (hasResult && !confirm(`第${index + 1}组已经有记录。${lost}确定本课不跑这一组？`)) return
+      await save(removeRep(ctx.session, index, now()))
+      close()
+      renderSession()
+    }
     if (a === 'restore-rep') { await save(restoreRep(ctx.session, index, now())); close(); renderSession() }
   })
   document.body.appendChild(d)

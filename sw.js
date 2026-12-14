@@ -1,5 +1,6 @@
-const RELEASE = '9'
+const RELEASE = '10'
 const CACHE_VERSION = 'coach-log-v' + RELEASE + '-navigation'
+const NAV_TIMEOUT_MS = 4000
 const PRECACHE = [
   './index.html',
   './start.html',
@@ -57,9 +58,9 @@ self.addEventListener('message',event=>{
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     self.clients.claim().then(async () => {
-      const previous = ['coach-log-v1','coach-log-v2-strength','coach-log-v3-endurance','coach-log-v4-track','coach-log-v5-navigation','coach-log-v6-navigation','coach-log-v7-navigation','coach-log-v8-navigation']
+      // Any coach-log cache but this release's is stale; no list to keep up to date.
       const keys = await caches.keys()
-      await Promise.all(keys.filter(key=>previous.includes(key)).map(key=>caches.delete(key)))
+      await Promise.all(keys.filter(key=>key.startsWith('coach-log-') && key!==CACHE_VERSION).map(key=>caches.delete(key)))
     })
   )
 })
@@ -73,12 +74,15 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     // Always check the live document, including when a link was pasted into an installed app.
     event.respondWith((async () => {
+      // Weak signal at the track: give the network a few seconds, then open the offline copy.
       let response
+      const abort = new AbortController()
+      const timer = setTimeout(() => abort.abort(), NAV_TIMEOUT_MS)
       try {
-        response = await fetch(req, {cache:'no-store'})
+        response = await fetch(req, {cache:'no-store', signal:abort.signal})
         if (response.ok) return response
-      } catch {}
-      const offline = await cached(assetURL('./index.html'))
+      } catch {} finally { clearTimeout(timer) }
+      const offline = await cached(assets.has(bare) ? bare : assetURL('./index.html'))
       return offline || response || Response.error()
     })())
     return
