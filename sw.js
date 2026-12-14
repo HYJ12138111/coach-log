@@ -1,10 +1,15 @@
-const RELEASE = '12'
+const RELEASE = '14'
 const CACHE_VERSION = 'coach-log-v' + RELEASE + '-navigation'
 const NAV_TIMEOUT_MS = 4000
 const PRECACHE = [
   './index.html',
   './start.html',
+  './run-library.html',
+  './run-technique.html',
   './styles.css',
+  './guides.css',
+  './js/ui/guides.js',
+  './icons/bend.svg',
   './manifest.webmanifest',
   './icons/lanes.svg',
   './icons/track.svg',

@@ -150,11 +150,11 @@ function repRow(r, i, currentIndex) {
     : r.kind === 'check'
       ? `<td colspan="3"><label class="row"><input type="checkbox" class="done" ${r.done ? 'checked' : ''} style="min-height:auto;width:28px;height:28px"> 完成</label></td>`
       : `<td><input class="time num" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${esc(formatDuration(r.timeSec))}" aria-label="第${i + 1}组用时" placeholder="用时"></td>
-         <td><input class="hr hr-end num" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${r.hrEnd ?? ''}" aria-label="第${i + 1}组即刻心率" placeholder="即刻"></td>
-         <td><input class="hr hr-rec num" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${r.hrRecover ?? ''}" aria-label="第${i + 1}组休息末心率" placeholder="休息末"></td>`
+         <td><input class="hr hr-end num" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${esc(r.hrEnd)}" aria-label="第${i + 1}组即刻心率" placeholder="即刻"></td>
+         <td><input class="hr hr-rec num" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${esc(r.hrRecover)}" aria-label="第${i + 1}组休息末心率" placeholder="休息末"></td>`
   return `<tr class="${cls}" data-index="${i}">
     <td class="idx">${i + 1}</td>
-    <td><button type="button" class="rep-label">${esc(r.label)}</button> <span class="muted small">休${r.restSec}s</span> ${changed}</td>
+    <td><button type="button" class="rep-label">${esc(r.label)}</button> <span class="muted small">休${esc(r.restSec)}s</span> ${changed}</td>
     ${result}
     <td class="ref">${esc(refsFor(r.origin))}</td>
     <td>${r.change === 'removed' ? '' : `<input class="note" value="${esc(r.note)}" placeholder="备注" aria-label="第${i + 1}组备注" maxlength="60">`}</td>
@@ -307,10 +307,10 @@ function editDialog(index) {
   const r = ctx.session.reps[index]
   const d = el(`<div class="dialog"><form class="card">
     <h2>第${index + 1}组</h2>
-    ${r.original && r.change === 'modified' ? `<p class="muted">计划原为：${esc(r.original.label)} 休${r.original.restSec}s</p>` : ''}
+    ${r.original && r.change === 'modified' ? `<p class="muted">计划原为：${esc(r.original.label)} 休${esc(r.original.restSec)}s</p>` : ''}
     <label class="row">内容 <input id="edit-label" class="grow" value="${esc(r.label)}" maxlength="20"></label>
-    <label class="row">距离(米) <input id="edit-dist" class="grow" inputmode="numeric" value="${r.distanceM ?? ''}" placeholder="可不填"></label>
-    <label class="row">组后休息(秒) <input id="edit-rest" class="grow" inputmode="numeric" value="${r.restSec}"></label>
+    <label class="row">距离(米) <input id="edit-dist" class="grow" inputmode="numeric" value="${esc(r.distanceM)}" placeholder="可不填"></label>
+    <label class="row">组后休息(秒) <input id="edit-rest" class="grow" inputmode="numeric" value="${esc(r.restSec)}"></label>
     <label class="row">记录方式 <select id="edit-kind" class="grow"><option value="timed"${r.kind === 'timed' ? ' selected' : ''}>计时</option><option value="check"${r.kind === 'check' ? ' selected' : ''}>只记完成</option></select></label>
     <div class="row">
       <button class="btn primary" type="submit" data-action="save-edit">保存</button>

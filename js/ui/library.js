@@ -38,9 +38,12 @@ export async function render(container, state, params = {}) {
   const tabs = el(`<div class="libtabs">
     <button class="btn" aria-pressed="${!params.strength}">${icon('track')}跑步计划</button>
     <button class="btn" aria-pressed="${!!params.strength}">${icon('weight')}力量训练库</button>
+    <a class="btn" href="run-library.html">${icon('timer')}中长跑课程</a>
+    <a class="btn" href="run-technique.html">${icon('person')}技术纠正</a>
   </div>`)
-  tabs.firstElementChild.onclick = () => showView('library')
-  tabs.lastElementChild.onclick = () => { if (!params.strength) showView('library', {strength: true}) }
+  const [runTab, strengthTab] = tabs.querySelectorAll('button')
+  runTab.onclick = () => showView('library')
+  strengthTab.onclick = () => { if (!params.strength) showView('library', {strength: true}) }
   if (params.strength) {
     container.append(tabs)
     return renderStrength(container, student?.id)

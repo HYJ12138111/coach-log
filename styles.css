@@ -225,7 +225,7 @@ h2>.ico{color:var(--accent);margin-right:5px;transform:translateY(-1px)}
 .st-art{position:relative;display:grid;place-items:center;flex:1;isolation:isolate;overflow:hidden;background:#f2f8fa}
 .st-art:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#d9e6ea 1px,transparent 1px) center/30px 30px,linear-gradient(#d9e6ea 1px,transparent 1px) center/30px 30px;mask-image:radial-gradient(ellipse at center,black,transparent 85%)}
 .st-art svg{display:block;width:100%;height:clamp(240px,32vh,366px)}
-.st-art canvas{width:100%;height:clamp(240px,33vh,385px);display:block;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.st-art canvas{width:100%;height:clamp(240px,33vh,385px);display:block;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .st-art canvas:active{cursor:grabbing}
 .st-art.st-large :is(canvas,svg){height:clamp(340px,58vh,660px)}
 .st-art canvas:focus-visible{outline-offset:-3px}
@@ -437,8 +437,9 @@ h2>.ico{color:var(--accent);margin-right:5px;transform:translateY(-1px)}
  .rate:has([data-stars]){display:flex}
  .rate [data-stars]{font-size:13px;min-width:35px;flex:auto;padding:0 2px}
  .dialog .row .grow{flex-basis:53%}
- .libtabs{width:100%}
- .libtabs .btn{flex:1;min-height:42px}
+ .libtabs{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+ .libtabs .btn{min-height:54px;flex-direction:column;font-size:clamp(12px,3.4vw,14px);padding:4px 0;gap:4px;white-space:nowrap}
+ .libtabs .ico{width:20px;height:20px}
  .new-plan input,.page-title #plan-search,.page-title #compare-plan{flex:1 0 100%;width:100%}
  .new-plan button{width:100%}
  .plan-item .row:last-child .btn{font-size:14px;padding:0 9px}
@@ -526,7 +527,7 @@ h2>.ico{color:var(--accent);margin-right:5px;transform:translateY(-1px)}
  .st-clock{padding:10px;gap:3px}
  .hero{padding:17px 14px 117px}
  .hero h1{font-size:27px}
- .libtabs .btn{padding:0 4px}
+ .libtabs .btn{padding-inline:0}
  .card{padding:14px}
  .live{padding:0 10px 14px}
  .tile .v{font-size:19px}

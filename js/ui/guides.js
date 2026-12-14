@@ -1,0 +1,47 @@
+// Shared controls for the two standalone training guides.
+function setupGuide(unit, reset) {
+  const byId = id => document.getElementById(id)
+  const dialog = byId('mask')
+  byId('close').onclick = () => dialog.close()
+  dialog.onclick = e => { if (e.target === dialog) dialog.close() }
+  document.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.card,.ex')) {
+      e.preventDefault()
+      e.target.click()
+    }
+  })
+  for (const link of document.querySelectorAll('.ex')) {
+    link.tabIndex = 0
+    link.setAttribute('role', 'button')
+  }
+  const tabs = document.querySelectorAll('nav button')
+  for (const tab of tabs) {
+    tab.setAttribute('aria-pressed', tab.classList.contains('on'))
+    tab.onclick = () => {
+      for (const button of tabs) {
+        const active = button === tab
+        button.classList.toggle('on', active)
+        button.setAttribute('aria-pressed', active)
+        byId(button.dataset.t).hidden = !active
+      }
+      scrollTo(0, 0)
+    }
+  }
+  for (const id of ['filter', 'guide']) {
+    const button = byId(id)
+    const panel = byId(button.getAttribute('aria-controls'))
+    button.onclick = () => {
+      panel.hidden = !panel.hidden
+      button.setAttribute('aria-expanded', !panel.hidden)
+    }
+  }
+  byId('reset').onclick = reset
+  return (length, filters, query) => {
+    byId('matches').textContent = (query || filters ? '找到 ' : '全部 ') + length + ' ' + unit
+    byId('count').textContent = filters || ''
+    byId('reset').hidden = !filters && !query
+    for (const chip of document.querySelectorAll('.chip')) {
+      chip.setAttribute('aria-pressed', chip.classList.contains('on'))
+    }
+  }
+}

@@ -14,13 +14,36 @@ export function validateBackup(obj) {
   if (Number(obj.version) > BACKUP_VERSION) throw new Error('备份版本过新，请先更新本应用')
 }
 
+// A backup file can be edited by hand: numeric fields must stay numbers before they reach the page.
+const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))
+const cleanPlanRep = (r) => ({ ...r, distanceM: num(r.distanceM), restSec: num(r.restSec) ?? 0 })
+const reps = (list, fn) => (Array.isArray(list) ? list.filter((r) => r && typeof r === 'object').map(fn) : [])
+const CLEAN = {
+  students: (x) => x,
+  templates: (t) => ({ ...t, reps: reps(t.reps, cleanPlanRep) }),
+  sessions: (s) => ({
+    ...s,
+    rpe: num(s.rpe),
+    stars: num(s.stars),
+    reps: reps(s.reps, (r) => ({
+      ...cleanPlanRep(r),
+      origin: num(r.origin),
+      timeSec: num(r.timeSec),
+      hrEnd: num(r.hrEnd),
+      hrRecover: num(r.hrRecover),
+      original: r.original && typeof r.original === 'object' ? cleanPlanRep(r.original) : null
+    }))
+  })
+}
+
 export function mergeBackup(local, incoming) {
   let added = 0, updated = 0, skipped = 0
   const merged = {}
   for (const key of COLLECTIONS) {
     const map = new Map((local[key] || []).map((x) => [x.id, x]))
-    for (const item of incoming[key] || []) {
-      if (!item || !item.id) continue
+    for (const raw of incoming[key] || []) {
+      if (!raw || typeof raw !== 'object' || !raw.id) continue
+      const item = CLEAN[key](raw)
       const mine = map.get(item.id)
       if (!mine) { map.set(item.id, item); added++ }
       else if ((item.updatedAt || '') > (mine.updatedAt || '')) { map.set(item.id, item); updated++ }
