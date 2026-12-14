@@ -3,6 +3,7 @@ import { trainingMethods } from '../lib/catalog.js'
 import { icon } from './visual.js'
 import { muscleGuide } from './muscles.js'
 import { draw, phase, perspective } from '../lib/pose.js'
+import { viewer, viewTools } from './view3d.js'
 
 const mmss = s => [Math.floor(s/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')
 const restTypes = ['换边','组间间歇','动作间歇']
@@ -59,6 +60,8 @@ export function renderStrength(root,student) {
   const next=()=>s.index===catalog?-1:list().findIndex((m,j)=>j>s.pos&&m.done<m.sets)
   const resting=()=>restTypes.includes(s.mode)
   const timing=()=>s.mode!=='ready'
+  const cameraState={angle:'auto',large:false}
+  let display
   let demo=!matchMedia('(prefers-reduced-motion: reduce)').matches, preview=0, speed=1, last=0, lastLabel='',lastDraw=''
   let wake, asking=false, lastAsk=0
   async function stayAwake(retry=false){
@@ -125,7 +128,8 @@ export function renderStrength(root,student) {
       <p>预览时点「下蹲」等阶段即可定格，再拖动进度条细看。点倍速可切换半速和四分之一速。肌群图用于定位，稳定肌也会出力。主练与辅助的分工会随姿势和负荷改变。</p>
       <p>动作参考　<a href="https://orthoinfo.aaos.org/en/recovery/hip-conditioning-program/" target="_blank" rel="noopener">髋部肌群 · AAOS</a>　<a href="https://www.acefitness.org/resources/everyone/exercise-library/14/bird-dog/" target="_blank" rel="noopener">鸟狗式 · ACE</a>　<a href="https://pubmed.ncbi.nlm.nih.gov/38156065/" target="_blank" rel="noopener">直膝和屈膝提踵</a>　<a href="https://www.nsca.com/education/articles/kinetic-select/power-clean/" target="_blank" rel="noopener">高翻 · NSCA</a></p>
       <p>阶段按恢复情况选择，无需按周自动升级。先热身，跑量大时从首次体验开始，和教练确认安排。若影响跑课，先减组或暂停。疼痛或异常无力时停止。</p>
-      <p>橙点标示观察位置。动画用于学习节奏，负重与跳跃请教练现场指导。单侧动作先左后右，换边间歇结束后点开始。全部动作页仅单项跟练。</p>
+      <p>在 3D 画面上左右拖动旋转，上下拖动调整俯视角度。点「3D 斜侧」恢复默认视角。点「2D」查看带橙色观察点的平面演示。</p>
+      <p>三维动画按动作要点和关键姿势建模，关节位置、器械和节奏为示意，未使用真人动作捕捉。负重与跳跃请教练现场指导。单侧动作先左后右，换边间歇结束后点开始。全部动作页仅单项跟练。</p>
       <p>专项组合是可选的短练习，和阶段计划择一安排。先选能控制的动作，组次与间歇均可调整。静态动作的演示含入位过程，正式计时全程保持。</p>
       <p>编排参考 <a href="https://pubmed.ncbi.nlm.nih.gov/38165636/" target="_blank" rel="noopener">中长跑力量训练综述</a> · <a href="https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/core-strength/art-20546851" target="_blank" rel="noopener">躯干练习示范</a>。具体组合和剂量是练习示例。</p>
       <p>组数和进度仅在当前打开的页面内按学生分开保留，刷新会重置，不写入跑课统计。请保持页面在前台，系统静音或锁屏可能使提示音失效。</p></details>
@@ -266,6 +270,7 @@ export function renderStrength(root,student) {
   }
   function render(){
     const m=current()
+    display?.dispose()
     lastDraw=lastLabel=''
     menu()
     const num=(k,n,v,max,min=0)=>`<label>${n}<input type="number" inputmode="numeric" min="${min}" max="${max}" data-val="${k}" value="${v}"></label>`
@@ -274,8 +279,11 @@ export function renderStrength(root,student) {
         <div class="st-title"><h2>${m.name}</h2><small><b>${m.level}</b> ${m.target}　/　${m.gear}</small></div>
         <div class="st-art">
           <svg role="img" aria-label="${m.name}${perspective(m)}演示" viewBox="${box(m)}"></svg>
+          <canvas tabindex="0" role="img" aria-label="${m.name}三维演示，拖动或用方向键调整视角"></canvas>
+          <span class="st-drag">拖动旋转</span>
           <b id="st-phase"></b><span id="st-time"></span>
         </div>
+        ${viewTools}
         <div class="st-force"><b>发力</b><span></span></div>
         <div class="st-phases" role="group" aria-label="点选动作阶段，暂停查看发力细节"></div>
         <div class="st-scrub"><button id="st-play"></button><input aria-label="演示进度" type="range" min="0" max="1000" value="0"><button id="st-speed">${speed}×</button></div>
@@ -309,6 +317,7 @@ export function renderStrength(root,student) {
         ${s.index===catalog?`<div class="st-tags">${[...new Set([...m.methods,...m.groups,...m.tools])].map(tag=>`<span>${tag}</span>`).join('')}</div>
           ${m.reference?`<small>进阶动作库 · ${m.reference} / ${m.en}</small>`:''}`:''}
         <ol>${m.notes.map(n=>`<li>${n}</li>`).join('')}</ol><p>${m.avoid}</p>${guidance(m)}</section>`
+    display=viewer($('.st-stage'),cameraState,()=>{lastDraw='';paint()})
     for(const b of root.querySelectorAll('[data-variant]'))b.onclick=()=>changeVariant(b.dataset.variant)
     $('#st-play').onclick=()=>{demo=!demo;controls()}
     $('#st-speed').onclick=()=>{speed=speed===1?.5:speed===.5?.25:1;$('#st-speed').textContent=speed+'×'}
@@ -417,7 +426,7 @@ export function renderStrength(root,student) {
     const drawKey=m.id+'-'+(m.hold&&cue==='保持'&&m.id!=='ref_suitcase'?'hold':Math.round(t*30))+(m.right?'r':'l')
     if(drawKey!==lastDraw){
       lastDraw=drawKey
-      $('.st-art svg').innerHTML='<path d="M20 305 H450" stroke="#acc1c5" stroke-width="1"/><g'+(m.right?' transform="translate(460 0) scale(-1 1)"':'')+'>'+draw(m,t,false,wall)+'</g>'
+      if(!display.paint(m,t,wall))$('.st-art svg').innerHTML='<path d="M20 305 H450" stroke="#acc1c5" stroke-width="1"/><g'+(m.right?' transform="translate(460 0) scale(-1 1)"':'')+'>'+draw(m,t,false,wall)+'</g>'
     }
     $('#st-time').textContent=wall?'入位示意':m.hold?m.reps+'s 保持':m.sec+'s / 次'
     $('.st-scrub input').value=Math.round(t/m.sec*1000)
@@ -428,6 +437,7 @@ export function renderStrength(root,student) {
   }
   function loop(ts){
     if(!root.isConnected){
+      display?.dispose()
       if(timing()&&!resting()&&!s.paused){s.left=remaining();s.paused=true}
       wake?.release()
       return

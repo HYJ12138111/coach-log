@@ -225,6 +225,22 @@ h2>.ico{color:var(--accent);margin-right:5px;transform:translateY(-1px)}
 .st-art{position:relative;display:grid;place-items:center;flex:1;isolation:isolate;overflow:hidden;background:#f2f8fa}
 .st-art:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#d9e6ea 1px,transparent 1px) center/30px 30px,linear-gradient(#d9e6ea 1px,transparent 1px) center/30px 30px;mask-image:radial-gradient(ellipse at center,black,transparent 85%)}
 .st-art svg{display:block;width:100%;height:clamp(240px,32vh,366px)}
+.st-art canvas{width:100%;height:clamp(240px,33vh,385px);display:block;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.st-art canvas:active{cursor:grabbing}
+.st-art.st-large :is(canvas,svg){height:clamp(340px,58vh,660px)}
+.st-art canvas:focus-visible{outline-offset:-3px}
+.st-drag{position:absolute;right:13px;bottom:10px;color:#476577;font-size:12px}
+.st-drag,#st-phase,#st-time{pointer-events:none}
+.st-orbit{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;background:#f2f8fa;padding:6px 5px 9px}
+.st-orbit button{min-height:36px;min-width:40px;background:white;border:1px solid #d5e2e8;border-radius:7px;padding:5px 10px;font-size:14px;font-weight:600;color:#26526a}
+.st-orbit button[aria-pressed=true]{background:#005e8a;color:white;border-color:#005e8a}
+@media(max-width:520px){
+ .st-art canvas{height:clamp(192px,27vh,275px)}
+ .st-orbit{gap:3px}
+ .st-orbit button{font-size:13px;min-width:36px;padding:4px 7px}
+ .st-drag{font-size:11px;right:10px}
+ .st.is-timing .st-orbit{display:none}
+}
 #st-phase,#st-time{position:absolute;top:16px;font-size:14px}
 #st-phase{left:16px;color:var(--accent);display:flex;align-items:center;gap:7px}
 #st-phase:before{content:"";width:7px;height:7px;border-radius:50%;background:#d75a28}

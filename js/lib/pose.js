@@ -359,7 +359,7 @@ const circle=(a,r,c)=>'<circle cx="'+a[0]+'" cy="'+a[1]+'" r="'+r+'" fill="'+c+'
 const frontal = new Set(['bandwalk','lateral','abduct','hipdrop','carry','linehop','sideplank','adduct','seatout','sideleg','bandleg','stickover','starplank','yreach','bandtravel','skater'])
 const frontKeys=new Set(['ref_bandwalk','ref_pallof','ref_suitcase'])
 export const perspective=m=>frontal.has(m.id)||frontKeys.has(m.id)?'正面':'侧面'
-function frontView(m,t,thumb,preview){
+function frontView(m,t,thumb,preview,joints=false){
  const {i,p}=phase(m,t),id=m.id,e=ease(p),z=i===0?e:i===1?1:1-e
  const navy='#213340',dark='#345364',model=athlete(thumb)
  let h=[230,159],r=[254,290],l=[206,290],tilt=0,feet=0,hand,prop='',bg='',knee=0
@@ -441,6 +441,7 @@ function frontView(m,t,thumb,preview){
    return model.leg(origin,k,a,false,foot)
  }
  let arms=''
+ const reach=[]
  for(const [j,sh] of [left,right].entries()){
    const sign=j===0?-1:1
    let elbow=offset(sh,sign*18,36),wrist=offset(h,sign*22,-10)
@@ -463,8 +464,10 @@ function frontView(m,t,thumb,preview){
      elbow=offset(sh,sign*(17+16*swing)-reach*14,33-12*swing)
      wrist=offset(elbow,-sign*14-reach*24,-14-22*swing)
    }
-   arms+=model.arm(sh,elbow,wrist)
+   if(joints)reach.push([sh,elbow,wrist])
+   else arms+=model.arm(sh,elbow,wrist)
  }
+ if(joints)return {h,top,hip1,hip2,l,r,reach,side,lying,knee,z}
  if(id==='bandwalk'||id==='bandtravel')prop+=line(mix(hip1,l,.34),mix(hip2,r,.34),'#a4511e',10)
  const angle=Math.atan2(top[0]-h[0],h[1]-top[1])/rad
  const torso=model.head(top,along(top,30,angle),angle,true)+model.torso(h,top,true)
@@ -473,7 +476,7 @@ function frontView(m,t,thumb,preview){
   (thumb?'':circle(mark,7,'white')+circle(mark,4.6,'#bd5215'))
 }
 const bounds=new Map()
-function renderMotion(m,t,thumb,preview){
+function renderMotion(m,t,thumb,preview,joints=false){
  const id=m.id.slice(4),[tools,frames]=motion[id],n=frames.length
  const {i,p}=phase(m,t)
  let f=i+ease(p)
@@ -516,6 +519,7 @@ function renderMotion(m,t,thumb,preview){
    const dx=P.H[0]-cx
    for(const pt of Object.values(P))pt[0]-=dx
  }
+ if(joints)return {P,tools,cx}
  const ink='#213340',edge='#476377',tint='#c5d4dc'
  const bar=(p,q,w=3)=>line(p,q,edge,w)
  let bg='',fg=''
@@ -567,6 +571,11 @@ function renderMotion(m,t,thumb,preview){
    (front?'':arm(2))+leg(2)+leg(1)+torso+(front?arm(2):'')+arm(1)+'</g>'+fg
  return '<g transform="translate(230 303) scale('+scale+' '+(-scale)+') translate('+(-cx)+' 0)">'+body+
    (thumb?'':circle(mark,3.4,'#fff')+circle(mark,2.3,'#bd5215'))+'</g>'
+}
+export function jointsAt(m,t,preview){
+ if(m.id.startsWith('ref_'))return {kind:'key',...renderMotion(m,t,false,preview,true)}
+ if(frontal.has(m.id))return {kind:'front',...frontView(m,t,false,preview,true)}
+ return {kind:'side',...rig(m,t,preview)}
 }
 export function draw(m,t,thumb=false,preview=false){
  const defs=thumb?'':paints

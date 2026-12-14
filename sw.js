@@ -1,4 +1,4 @@
-const RELEASE = '11'
+const RELEASE = '12'
 const CACHE_VERSION = 'coach-log-v' + RELEASE + '-navigation'
 const NAV_TIMEOUT_MS = 4000
 const PRECACHE = [
@@ -35,6 +35,10 @@ const PRECACHE = [
   './js/lib/athlete.js',
   './js/ui/muscles.js',
   './js/lib/pose.js',
+  './js/lib/mesh.js',
+  './js/lib/rig3d.js',
+  './js/lib/model3d.js',
+  './js/ui/view3d.js',
   './js/ui/overview.js',
   './js/ui/record.js',
   './js/ui/settings.js'
@@ -49,7 +53,9 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_VERSION)
     await cache.addAll([...assets].map(url => new Request(url + '?v=' + RELEASE, {cache:'reload'})))
-    await self.skipWaiting()
+    // Activation waits for the install event. Do not hold that event open
+    // waiting for a previous worker's in-flight navigation to finish.
+    self.skipWaiting()
   })())
 })
 

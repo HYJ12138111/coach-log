@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="app-version" content="11">
+  <meta name="app-version" content="12">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="icons/lanes-180.png">
   <link rel="icon" href="icons/lanes.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
   <title>场边训练记录</title>
 </head>
 <body>
@@ -47,40 +47,47 @@
       sw.addEventListener('controllerchange', check)
       // Prioritize loading the interactive page over the full offline download.
       window.addEventListener('load', () => {
-        sw.register('./sw.js?v=11', {updateViaCache:'none'}).then(reg => {
-          check()
-          if (reg.active && !reg.installing) reg.update().catch(()=>{})
-        }).catch(()=>{})
+        const register=()=>sw.register('./sw.js?v=12', {updateViaCache:'none'}).then(check).catch(()=>{})
+        if(sw.controller && !sw.controller.scriptURL.endsWith('sw.js?v=12')){
+          // A quick transition to start.html lets that page own the upgrade.
+          // Do not race its navigation with a second install from this tab.
+          const timer=setTimeout(register,650)
+          window.addEventListener('pagehide',()=>clearTimeout(timer),{once:true})
+        }else register()
       }, {once:true})
     }
   </script>
   <script type="importmap">
     {"imports":{
-      "./js/ui/dom.js":"./js/ui/dom.js?v=11",
-      "./js/ui/visual.js":"./js/ui/visual.js?v=11",
-      "./js/lib/backup.js":"./js/lib/backup.js?v=11",
-      "./js/lib/chart.js":"./js/lib/chart.js?v=11",
-      "./js/lib/ids.js":"./js/lib/ids.js?v=11",
-      "./js/lib/model.js":"./js/lib/model.js?v=11",
-      "./js/lib/quickgen.js":"./js/lib/quickgen.js?v=11",
-      "./js/lib/share.js":"./js/lib/share.js?v=11",
-      "./js/lib/stats.js":"./js/lib/stats.js?v=11",
-      "./js/lib/time.js":"./js/lib/time.js?v=11",
-      "./js/store/db.js":"./js/store/db.js?v=11",
-      "./js/ui/app.js":"./js/ui/app.js?v=11",
-      "./js/ui/compare.js":"./js/ui/compare.js?v=11",
-      "./js/ui/overview.js":"./js/ui/overview.js?v=11",
-      "./js/ui/record.js":"./js/ui/record.js?v=11",
-      "./js/ui/library.js":"./js/ui/library.js?v=11",
-      "./js/ui/settings.js":"./js/ui/settings.js?v=11",
-      "./js/lib/exercises.js":"./js/lib/exercises.js?v=11",
-      "./js/lib/catalog.js":"./js/lib/catalog.js?v=11",
-      "./js/lib/motion.js":"./js/lib/motion.js?v=11",
-      "./js/ui/muscles.js":"./js/ui/muscles.js?v=11",
-      "./js/lib/athlete.js":"./js/lib/athlete.js?v=11",
-      "./js/lib/coaching.js":"./js/lib/coaching.js?v=11",
-      "./js/lib/pose.js":"./js/lib/pose.js?v=11",
-      "./js/ui/strength.js":"./js/ui/strength.js?v=11"
+      "./js/ui/dom.js":"./js/ui/dom.js?v=12",
+      "./js/ui/visual.js":"./js/ui/visual.js?v=12",
+      "./js/lib/backup.js":"./js/lib/backup.js?v=12",
+      "./js/lib/chart.js":"./js/lib/chart.js?v=12",
+      "./js/lib/ids.js":"./js/lib/ids.js?v=12",
+      "./js/lib/model.js":"./js/lib/model.js?v=12",
+      "./js/lib/quickgen.js":"./js/lib/quickgen.js?v=12",
+      "./js/lib/share.js":"./js/lib/share.js?v=12",
+      "./js/lib/stats.js":"./js/lib/stats.js?v=12",
+      "./js/lib/time.js":"./js/lib/time.js?v=12",
+      "./js/store/db.js":"./js/store/db.js?v=12",
+      "./js/ui/app.js":"./js/ui/app.js?v=12",
+      "./js/ui/compare.js":"./js/ui/compare.js?v=12",
+      "./js/ui/overview.js":"./js/ui/overview.js?v=12",
+      "./js/ui/record.js":"./js/ui/record.js?v=12",
+      "./js/ui/library.js":"./js/ui/library.js?v=12",
+      "./js/ui/settings.js":"./js/ui/settings.js?v=12",
+      "./js/lib/exercises.js":"./js/lib/exercises.js?v=12",
+      "./js/lib/catalog.js":"./js/lib/catalog.js?v=12",
+      "./js/lib/motion.js":"./js/lib/motion.js?v=12",
+      "./js/ui/muscles.js":"./js/ui/muscles.js?v=12",
+      "./js/lib/athlete.js":"./js/lib/athlete.js?v=12",
+      "./js/lib/coaching.js":"./js/lib/coaching.js?v=12",
+      "./js/lib/mesh.js":"./js/lib/mesh.js?v=12",
+      "./js/lib/rig3d.js":"./js/lib/rig3d.js?v=12",
+      "./js/lib/model3d.js":"./js/lib/model3d.js?v=12",
+      "./js/ui/view3d.js":"./js/ui/view3d.js?v=12",
+      "./js/lib/pose.js":"./js/lib/pose.js?v=12",
+      "./js/ui/strength.js":"./js/ui/strength.js?v=12"
     }}
   </script>
   <script type="module">import './js/ui/app.js'</script>
