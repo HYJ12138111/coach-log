@@ -7,13 +7,14 @@ const envelopes=new Map()
 // Fit the whole repetition in camera space, keeping a stationary camera
 // during take-off and landing. Sample both slow holds and brief flight phases.
 export function envelope(m){
- const key=m.id+(m.right?'-r':'-l')
+ const key=[m.id,m.sec,m.travel].join(':')+(m.right?'-r':'-l')
  if(envelopes.has(key))return envelopes.get(key)
  const pts=[]
  let start=0
  for(const [,duration] of m.phases){
-   for(let j=0;j<=6;j++){
-     const {shapes}=model(m,start+duration*j/6,true)
+   const samples=m.pose?18:6
+   for(let j=0;j<=samples;j++){
+     const {shapes}=model(m,start+duration*j/samples,true)
      for(const {a,b,box,r,d,profile} of shapes){
        if(box){
          for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1])pts.push([a[0]+x*box[0],a[1]+y*box[1],a[2]+z*box[2],0])
@@ -38,14 +39,15 @@ export function bounds(points,view){
  }
  return [l,b,r,t]
 }
-export const viewTools=`<div class="st-orbit" role="group" aria-label="演示视角">
+export const orbitControls=(flat=true)=>`<div class="st-orbit" role="group" aria-label="演示视角">
   <button type="button" data-angle="auto">3D 斜侧</button>
   <button type="button" data-angle="90">正面</button>
   <button type="button" data-angle="0">侧面</button>
   <button type="button" data-angle="-90">背面</button>
-  <button type="button" data-angle="flat">2D</button>
+  ${flat?'<button type="button" data-angle="flat">2D</button>':''}
   <button type="button" data-enlarge aria-pressed="false">放大</button>
 </div>`
+export const viewTools=orbitControls()
 export function viewer(root,state,invalidate){
  const canvas=root.querySelector('canvas'),art=canvas.parentElement,svg=art.querySelector('svg')
  const buttons=root.querySelectorAll('[data-angle]'),large=root.querySelector('[data-enlarge]')
@@ -61,7 +63,7 @@ export function viewer(root,state,invalidate){
      b.disabled=!draw&&b.dataset.angle!=='flat'
    }
    canvas.hidden=state.angle==='flat'
-   svg.toggleAttribute('hidden',!canvas.hidden)
+   svg?.toggleAttribute('hidden',!canvas.hidden)
    art.classList.toggle('st-large',state.large)
    large.setAttribute('aria-pressed',String(state.large))
    large.textContent=state.large?'缩小':'放大'
@@ -107,7 +109,7 @@ export function viewer(root,state,invalidate){
      try{
        const next=m.id+'-'+m.right
        if(!fit||next!==key){
-         key=next;facing=perspective(m)
+         key=next;facing=m.front?'正面':perspective(m)
          const [yaw,pitch]=angles()
          view=camera(yaw*rad,pitch*rad)
          fit=bounds(envelope(m),view)

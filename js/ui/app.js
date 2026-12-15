@@ -92,6 +92,7 @@ export async function showView(name, params = {}) {
   const old = $('#view')
   const container = document.createElement('main')
   container.id = 'view'
+  old.querySelector('dialog[open]')?.close()
   old.replaceWith(container)
   if (name !== old.dataset.view || name === 'library' || needsStudent) window.scrollTo(0,0)
   container.dataset.view = name

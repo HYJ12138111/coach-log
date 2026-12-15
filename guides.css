@@ -166,3 +166,28 @@ body:has(.run-guide dialog[open]){overflow:hidden}
   .run-guide .q{padding-left:34px;padding-right:5px}
   .run-guide .search label .ico{left:9px}
 }
+
+/* Technique dialog shares the strength viewer and keeps its own timeline. */
+.run-guide .drill-label{margin-left:auto;font-weight:600;color:var(--accent);font-size:13px}
+.run-guide .drill-stage{margin-top:14px}
+.drill-heading{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:14px;background:#f2f8fa}
+.drill-heading div{display:flex;gap:3px}
+.drill-heading button{padding:5px 9px;min-height:36px;font-size:14px;background:white;color:var(--accent);font-weight:600}
+.drill-heading button[aria-pressed=true]{background:var(--accent);color:white}
+.drill-time{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
+.drill-stage .st-art{flex:none}
+.drill-stage .st-art canvas{height:clamp(215px,31vh,365px)}
+.drill-stage .st-art.st-large canvas{height:clamp(320px,55vh,600px)}
+.drill-stage .st-scrub input{min-height:40px}
+.drill-stage .drill-context{font-size:13px;color:var(--muted);padding:0 12px 10px}
+.drill-stage .st-force{min-height:0}
+@media(max-width:500px){
+  .drill-heading{padding:6px 9px;flex-wrap:wrap;gap:4px}
+  .drill-heading div{order:2;width:100%}
+  .drill-heading div button{flex:1}
+  .drill-stage .st-art canvas{height:clamp(180px,26vh,268px)}
+  .drill-stage .st-orbit button{font-size:13px;padding:4px 6px;min-width:36px}
+  .drill-stage .st-phases{padding:6px 4px 0;gap:3px}
+  .drill-stage .st-phases button{font-size:13px;padding:3px 6px}
+  .drill-stage .st-force{font-size:14px;padding:8px 10px}
+}

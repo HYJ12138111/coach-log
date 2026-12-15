@@ -1,3 +1,4 @@
+import { attachPlayer } from './drill-player.js'
 import { setupGuide } from './guides.js'
 import { esc } from './dom.js'
 
@@ -287,14 +288,20 @@ export function mount(root) {
   function renderGrid(){
     const L=list();
     reportResults(L.length, [cur,gr,ph].filter(k=>k!=='all').length, q);
-    $('#grid').innerHTML=L.length?L.map(d=>`<div class="card" role="button" aria-haspopup="dialog" data-id="${d.id}" tabindex="0">${wk(d)}<h3>${esc(d.n)}</h3><div class="set">${esc(d.d)}</div><div class="pc">针对：${d.p.map(p=>PR[p][0]).join('、')}</div><div class="tags">${tagsH(d)}</div></div>`).join(''):'<p class="note">没有符合条件的练习。</p>';
+    $('#grid').innerHTML=L.length?L.map(d=>`<div class="card" role="button" aria-haspopup="dialog" data-id="${d.id}" tabindex="0">${wk(d)}<h3>${esc(d.n)}</h3><div class="set">${esc(d.d)}</div><div class="pc">针对：${d.p.map(p=>PR[p][0]).join('、')}</div><div class="tags">${tagsH(d)}<span class="drill-label">▷ 3D 演示</span></div></div>`).join(''):'<p class="note">没有符合条件的练习。</p>';
   }
   $('#zl').innerHTML=Object.values(GR).map(v=>`<span><i style="background:${v[1]}"></i>${v[0]}</span>`).join('');
 
   // ---- modal ----
+  let disposePlayer
+  $('#mask').addEventListener('close',()=>{
+    if(!$('#mask').open){disposePlayer?.();disposePlayer=null}
+  })
   function openS(id){
     const d=D.find(x=>x.id===id);if(!d)return;
+    disposePlayer?.()
     $('#mtxt').innerHTML=`<h2 id="detailTitle">${esc(d.n)}</h2><div class="tags">${tagsH(d)}${d.ph.map(p=>`<span class="tag">第 ${PHN[p]}</span>`).join('')}</div>
+     <div class="st-stage drill-stage"></div>
      <h4>剂量</h4><p class="box">${esc(d.d)}</p>
      <h4>针对的问题</h4><p>${d.p.map(p=>PR[p][0]).join('、')}</p>
      <h4>为什么练</h4><p>${esc(d.g)}</p>
@@ -305,6 +312,7 @@ export function mount(root) {
      <h4>出处 / 依据</h4><p class="note">${esc(d.s)}</p>`;
     $('#mask').showModal();
     $('#mask').scrollTop=0;
+    disposePlayer=attachPlayer($('.drill-stage'),d);
   }
 
   // ---- diagnosis ----

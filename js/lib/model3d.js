@@ -43,6 +43,11 @@ function athlete(g,p){
    ball(e,5.5,skin)
    ball(w,5.1,skin,unit(sub(w,e)),8,Z,5.5)
    rod(mix(e,w,.74),mix(e,w,.85),5.3,i===1?shorts:0xeeeeed)
+   if(p.bare){
+     const foot=unit(p['D'+i]),base=shift(a,0,-6)
+     surface(base,add(base,mul(foot,22)),shoe,skin,across)
+     continue
+   }
    rod(mix(a,k,.24),a,6.3,white,5.4)
    rod(mix(a,k,.19),mix(a,k,.22),6.35,blue)
    const foot=unit(p['D'+i]),width=across
@@ -192,9 +197,15 @@ function accessories(g,m,p,q,t){
  }
 }
 export function model(m,t,preview){
- const {p,q}=skeleton(m,t,preview),g=scene()
+ const {p,q}=m.pose?{p:m.pose(t)}:skeleton(m,t,preview),g=scene()
+ if(m.travel){
+   const {i,p:f}=phase(m,t)
+   const dx=m.travel*((i<2?0:i===2?f:1)-.5)
+   for(const k of Object.keys(p))if(/^(?:H|S|head|[HSKAWE][12])$/.test(k))p[k]=shift(p[k],dx)
+ }
  athlete(g,p)
- accessories(g,m,p,q,t)
+ if(m.pose)p.props?.(g)
+ else accessories(g,m,p,q,t)
  if(m.id==='ref_copen'){
    const rotate=([x,y,z])=>[z,y,m.right?x:-x]
    for(const item of g.shapes){
