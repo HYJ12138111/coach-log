@@ -28,13 +28,13 @@ const SES=[
  set:'40–70 min 连续跑（800 选手 30–50 min）',
  goal:'提高毛细血管密度、线粒体与脂肪氧化能力；承载跑量但不累积疲劳。世界级长跑者 80% 以上的跑量都在低强度完成。',
  how:['能完整说话的强度，鼻吸为主，心率约 65–80% 最大心率','宁可慢，不要“中等偏快”——很多人的轻松跑太快，挤占了关键课的恢复','最后 10 min 可略加速，但仍在 Z2','结束后接 4–6 × 100 m 加速跑（见速度类）'],
- prog:'先加频率再加时长：每周总跑量增幅 ≤10%',err:'和队友“比着跑”变成节奏跑；为了配速数字而忽视心率。',
+ prog:'先加频率再加时长：每周总跑量增幅 ≤15%，连续加 3 周后降量 1 周',err:'和队友“比着跑”变成节奏跑；为了配速数字而忽视心率。',
  src:'Haugen 等 2022 综述；基普耶贡每天围绕关键课做约 10 km 轻松跑。',pf:[[50,2]]},
 {id:'long',c:'aer',n:'长距离慢跑',ev:'both',ph:[0,1,2,3],z:2,pace:['lr'],
  set:'1500：75–100 min；800：50–70 min；起伏路面更佳',
  goal:'有氧耐力、糖原储备、心理耐受；对 1500 m 选手后程能力影响大。',
  how:['前 2/3 轻松，最后 1/3 自然渐快到 Z2 上沿','补水：>75 min 带水或运动饮料','选择土路/草地降低冲击','第二天安排轻松或休息'],
- prog:'每 2–3 周加 10 min；赛期保持但缩短 20–30%',err:'每周都跑成“比赛”；长跑后第二天紧接大强度。',
+ prog:'每 1–2 周加 10 min；赛期保持但缩短 10–20%',err:'每周都跑成“比赛”；长跑后第二天紧接大强度。',
  src:'基普耶贡的长跑有时与马拉松队员同跑，单次 30 km 以上（世界田联报道）。',pf:[[25,1],[45,2],[15,2]]},
 {id:'prog',c:'aer',n:'渐进跑',ev:'both',ph:[0,1,2],z:3,pace:['e','sub','lt'],
  set:'45–60 min：每 15 min 提速一档，最后 10–15 min 接近阈值',
@@ -50,8 +50,8 @@ const SES=[
 {id:'double',c:'aer',n:'两练（早晚双跑）',ev:'1500',ph:[0,1,2],z:2,pace:['e'],
  set:'早 30–45 min 轻松 + 下午主课；或早晚各一次轻松跑',
  goal:'在不延长单次时长的前提下增加周跑量；世界级选手每周 11–14 次训练。',
- how:['早训只做轻松跑或激活，不要和下午主课“抢”强度','两练之间至少间隔 5–6 h，进食与补水','先从每周 2–3 次早训开始'],
- prog:'早训加入挪威式次阈值（高水平阶段）',err:'早训跑太快导致下午主课质量下降。',
+ how:['早训只做轻松跑或激活，不要和下午主课“抢”强度','两练之间至少间隔 5–6 h，进食与补水','从每周 3 次早训开始，适应后加到 4 次'],
+ prog:'适应 3–4 周后，每周 1–2 次早训改为挪威式次阈值',err:'早训跑太快导致下午主课质量下降。',
  src:'世界级长跑运动员每周 11–14 次训练（Haugen 等 2022）。',pf:[[35,2],[20,1],[45,2]]},
 // ---------------- 阈值 ----------------
 {id:'n1000',c:'thr',n:'挪威式 10 × 1000 m',ev:'1500',ph:[0,1,2],z:3,pace:['lt'],
@@ -76,7 +76,7 @@ const SES=[
  set:'早：5 × 6 min（间歇 1 min）@2–2.5 mmol；晚：10 × 1000 或 25 × 400 @3–3.5 mmol',
  goal:'在一天内完成两倍的阈值量，但每节课都“不深”，恢复快。挪威法的标志性结构。',
  how:['前提：周跑量已稳定、阈值配速经过测试','两节课间隔 ≥6 h','每周 1–2 个双阈值日 + 1 节高强度（坡或比赛配速）','学生/业余水平可用“挪威单课”替代：每周 2–3 节次阈值课'],
- prog:'先做单阈值 4–6 周，再引入 1 个双阈值日',err:'把两节课都跑成“节奏跑”；第二天还安排强度课。',
+ prog:'单阈值 2–3 周后引入 1 个双阈值日，状态稳定时加到 2 个',err:'把两节课都跑成“节奏跑”；第二天还安排强度课。',
  src:'Casado、Foster、Bakken、Tjelta 2023（Sports）；Bakken 的挪威法。',pf:[...R(5,6,3,1),[25,0],...R(10,3.2,3,1)]},
 {id:'tempo',c:'thr',n:'节奏跑（连续阈值）',ev:'both',ph:[0,1,2],z:3,pace:['lt'],
  set:'20–30 min 连续（800 选手 15–20 min）',
@@ -242,7 +242,7 @@ const SES=[
 {id:'tt3k',c:'test',n:'3000 m 计时',ev:'1500',ph:[0,1],z:5,pace:['3k'],set:'全力 3000 m',goal:'评估有氧动力（接近 vVO2max）。',how:['均匀配速'],prog:'—',err:'—',src:'—',pf:[[9,5]]},
 {id:'lacstep',c:'test',n:'乳酸阶梯测试',ev:'both',ph:[0,1,2],z:3,pace:['e','sub','lt','10k'],
  set:'5–6 × 1000 m（或 4–5 min），每级提速，间歇 30–60 s 测血乳酸与心率',goal:'找出 2 mmol 与 4 mmol 对应的速度与心率，定阈值配速。',
- how:['第一级轻松，每级快约 10–15 s/km','测指尖或耳垂血乳酸','没有乳酸仪：记录每级心率与主观感觉'],prog:'每 6–8 周复测',err:'—',
+ how:['第一级轻松，每级快约 10–15 s/km','测指尖或耳垂血乳酸','没有乳酸仪：记录每级心率与主观感觉'],prog:'每 4–6 周复测',err:'—',
  src:'挪威法的强度控制工具（Casado 等 2023）。',pf:[[4,2],[0.7,1],[3.8,2],[0.7,1],[3.6,3],[0.7,1],[3.4,3],[0.7,1],[3.2,4],[0.7,1],[3,5]]},
 {id:'asr',c:'test',n:'速度储备测试（ASR）',ev:'800',ph:[0,1,2],z:9,pace:['sp'],
  set:'飞行 50 m（或 30 m）最快速度 + 1500 m 计时（估 vVO2max）',goal:'计算速度储备比 SRR = 最大速度 / vVO2max，判断你是哪类 800 选手。',
@@ -334,13 +334,13 @@ export function mount(root, onPlan) {
   <h2>年度分期（以一个夏季主赛季为例）</h2>
   <div class="scroll"><table>
    <tr><th>阶段</th><th>时长</th><th>目标</th><th>每周强度课</th><th>代表课</th></tr>
-   <tr><td><b>基础期</b></td><td>8–12 周</td><td>跑量、阈值、跑姿、力量</td><td>2 节（阈值为主）+ 坡道冲刺/加速跑</td><td><span class="ex" data-id="n1000">挪威 10×1000</span>、<span class="ex" data-id="f11">1′/1′ 法特莱克</span>、<span class="ex" data-id="hs">短坡冲刺</span>、<span class="ex" data-id="long">长距离慢跑</span></td></tr>
-   <tr><td><b>准备期</b></td><td>8–10 周</td><td>阈值 + VO2max，800 选手加入 Z6</td><td>2–3 节（1500：2 阈值 + 1 VO2；800：Z3–Z6 分散）</td><td><span class="ex" data-id="dt">双阈值日</span>、<span class="ex" data-id="k1000">5–6×1000</span>、<span class="ex" data-id="rodal200">2×(10×200)</span>、<span class="ex" data-id="pyr">草地金字塔</span></td></tr>
+   <tr><td><b>基础期</b></td><td>8–12 周</td><td>跑量、阈值、跑姿、力量</td><td>2–3 节（阈值为主，第 3 节用法特莱克或 VO2）+ 坡道冲刺/加速跑</td><td><span class="ex" data-id="n1000">挪威 10×1000</span>、<span class="ex" data-id="f11">1′/1′ 法特莱克</span>、<span class="ex" data-id="hs">短坡冲刺</span>、<span class="ex" data-id="long">长距离慢跑</span></td></tr>
+   <tr><td><b>准备期</b></td><td>8–10 周</td><td>阈值 + VO2max，800 选手加入 Z6</td><td>3 节（1500：2 阈值 + 1 VO2；800：Z3–Z6 分散），状态好时周二加 1 节次阈值</td><td><span class="ex" data-id="dt">双阈值日</span>、<span class="ex" data-id="k1000">5–6×1000</span>、<span class="ex" data-id="rodal200">2×(10×200)</span>、<span class="ex" data-id="pyr">草地金字塔</span></td></tr>
    <tr><td><b>赛前期</b></td><td>4–6 周</td><td>比赛配速、乳酸、速度</td><td>1500：1–2 阈值 + 1–2 Z6；800：3–4 节 Z3–Z7，从 Z6 过渡到 Z7</td><td><span class="ex" data-id="kerr4">4×(200-600-200)</span>、<span class="ex" data-id="c400">10×400@1500</span>、<span class="ex" data-id="l300">300 m 长恢复</span>、<span class="ex" data-id="float">浮动间歇</span></td></tr>
    <tr><td><b>比赛期</b></td><td>8–12 周</td><td>维持 + 状态</td><td>每周 1 节 Z6 + 1 节阈值（短）+ 比赛</td><td><span class="ex" data-id="b1500">拆分 1500</span>、<span class="ex" data-id="b800">拆分 800</span>、<span class="ex" data-id="strides">加速跑</span></td></tr>
    <tr><td><b>过渡期</b></td><td>2–4 周</td><td>身心恢复</td><td>无</td><td>轻松跑、<span class="ex" data-id="xt">交叉训练</span></td></tr>
   </table></div>
-  <p class="note">跑量参考：精英在准备期中后段，800 m 约 50–120 km/周，1500 m 约 120–170 km/周；进入比赛期跑量下降 30–40%，主要减的是低强度跑和力量/增强式。学生运动员一般取其 40–70%，按每周 ≤10% 增长。</p>
+  <p class="note">跑量参考：精英在准备期中后段，800 m 约 50–120 km/周，1500 m 约 120–170 km/周；进入比赛期跑量下降 30–40%，主要减的是低强度跑和力量/增强式。学生运动员一般取其 40–70%；训练 1 年以上、近 4 周无伤病的可取 60–85%，每周增幅 ≤15%，连续加量 3 周后降量 1 周。</p>
  </div>
 
  <div class="sec">
@@ -353,9 +353,9 @@ export function mount(root, onPlan) {
    <tr><td>周三 400 短间歇</td><td><span class="ex" data-id="n400">挪威式 25×400</span>（阈值配速）</td><td><span class="ex" data-id="s400">2×(6×400)@3k</span></td><td><span class="ex" data-id="c400">10×400@1500</span> / 800 选手 <span class="ex" data-id="rodal200">200 组</span></td></tr>
    <tr><td>周四 恢复</td><td><span class="ex" data-id="recov">恢复跑</span> + 技术练习</td><td>恢复跑 + <span class="ex" data-id="hs">短坡冲刺 6 次</span></td><td>恢复跑 + <span class="ex" data-id="fly">飞行 30 m</span></td></tr>
    <tr><td>周五 长间歇</td><td><span class="ex" data-id="n1000">10×1000 阈值</span> / <span class="ex" data-id="n2000">5×2000</span></td><td><span class="ex" data-id="k1000">5–6×1000@3–5k</span></td><td>比赛 或 <span class="ex" data-id="b1500">拆分 1500</span></td></tr>
-   <tr><td>周六 长距离</td><td><span class="ex" data-id="long">长距离慢跑</span></td><td>长跑（最后 15 min 渐快）</td><td>缩短 20–30% 的长跑</td></tr>
+   <tr><td>周六 长距离</td><td><span class="ex" data-id="long">长距离慢跑</span></td><td>长跑（最后 15 min 渐快）</td><td>缩短 10–20% 的长跑</td></tr>
    <tr><td>周日</td><td colspan="3">休息</td></tr>
-   <tr><td>早训</td><td>2–3 次轻松跑 20–40 min + 技术练习</td><td>2–3 次：轻松跑；1 次可做 <span class="ex" data-id="n2000">次阈值</span>（周五为长间歇时取消）</td><td>1–2 次轻松跑 + 激活</td></tr>
+   <tr><td>早训</td><td>3–4 次轻松跑 30–45 min + 技术练习</td><td>3–4 次：轻松跑；1–2 次做 <span class="ex" data-id="n2000">次阈值</span>（周五为长间歇时只保留 1 次）</td><td>2 次轻松跑 + 激活</td></tr>
   </table></div>
   <p class="note">力量课的放法（动作可在本应用的<a href="#strength" style="color:var(--acc2)">力量训练库</a>跟练）：力量 A 放周一主课后，力量 B 放周三主课后，周五不练力量。</p>
  </div>
@@ -364,7 +364,7 @@ export function mount(root, onPlan) {
   <h2>每周课的“难度节奏”</h2>
   <p>一周里难日和易日交替，两节关键课之间至少隔 48 小时，长跑后第二天不安排强度课。</p>
   <div class="bar"><span style="flex:3;background:#d64534">周一 难</span><span style="flex:2;background:#5fb08a">周二 中/易</span><span style="flex:3;background:#e07a2e">周三 难</span><span style="flex:2;background:#9ccfb2">周四 易</span><span style="flex:3;background:#d64534">周五 难</span><span style="flex:2.5;background:#5fb08a">周六 长</span><span style="flex:1.5;background:#cfcac0">周日</span></div>
-  <p class="note">你现在每周有三个“难日”（一、三、五）。在准备期，建议把其中一天（通常是周三）控制在阈值强度，形成“两难一中”，否则很容易积累疲劳。</p>
+  <p class="note">你现在每周有三个“难日”（一、三、五）。准备期保留三个难日：周一、周五按原强度，周三用阈值或 3k 配速做量（如挪威式 25×400），形成“两难一阈值”。如果连续两节课 RPE ≥9、晨脉比平时高 5 次/分以上，或出现疼痛，当周退回“两难一中”。</p>
  </div>
 
  <div class="sec">
@@ -393,10 +393,10 @@ export function mount(root, onPlan) {
   <h2>每节课怎么进阶</h2>
   <div class="scroll"><table>
    <tr><th>手段</th><th>例子</th><th>建议节奏</th></tr>
-   <tr><td>加组数（先）</td><td>8 → 10 × 1000</td><td>每 1–2 周一次</td></tr>
-   <tr><td>缩短间歇（再）</td><td>10 × 400 间歇 60 → 45 s</td><td>每 2–3 周一次</td></tr>
-   <tr><td>提高配速（最后）</td><td>重新测试后整体提速 1–2 s/400</td><td>每 6–8 周测试后</td></tr>
-   <tr><td>增加比赛配速总量</td><td>1500 配速 2000 m → 3000–4000 m</td><td>赛前 4–6 周逐步</td></tr>
+   <tr><td>加组数（先）</td><td>8 → 10 × 1000</td><td>每周一次（降量周除外）</td></tr>
+   <tr><td>缩短间歇（再）</td><td>10 × 400 间歇 60 → 45 s</td><td>每 1–2 周一次</td></tr>
+   <tr><td>提高配速（最后）</td><td>重新测试后整体提速 1–2 s/400</td><td>每 4 周测试后</td></tr>
+   <tr><td>增加比赛配速总量</td><td>1500 配速 2000 m → 3000–4000 m</td><td>赛前 6–8 周开始逐步</td></tr>
   </table></div>
   <p class="note">一次只动一个变量。配速固定、主观感觉明显变轻，就说明可以进阶了。</p>
  </div>
@@ -408,7 +408,7 @@ export function mount(root, onPlan) {
    <li><b>晨起指标</b>：静息心率或 HRV、睡眠、肌肉酸痛，持续 3 天异常就把下一节强度课换成轻松跑。</li>
    <li><b>阈值校准</b>：同一路线的“固定心率配速”，比如 160 次/分对应的配速变快，说明有氧在进步。</li>
    <li><b>乳酸</b>（有条件时）：阈值课每 2–3 组测一次，挪威法常用的目标约 2–4 mmol/L。</li>
-   <li><b>测试</b>：每 6–8 周做一次 1500/3000 计时或乳酸阶梯测试，并更新配速计算器。</li>
+   <li><b>测试</b>：每 4–6 周做一次 1500/3000 计时或乳酸阶梯测试，并更新配速计算器。</li>
   </ul>
  </div>
 

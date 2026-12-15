@@ -1,4 +1,4 @@
-const RELEASE = '15'
+const RELEASE = '16'
 const CACHE_VERSION = 'coach-log-v' + RELEASE + '-navigation'
 const NAV_TIMEOUT_MS = 4000
 const PRECACHE = [
