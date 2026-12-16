@@ -72,7 +72,7 @@ export async function render(container, state, params = {}) {
       const heading = courses ? planHeading('RUNNING　 /　'+page.count+' 节课', true)
         : title('TECHNIQUE　 /　'+page.count+' 个练习', '技术纠正')
       guide.before(el(heading))
-      page.mount(guide, state.unavailable ? null : (course) => showView('library', {course}))
+      page.mount(guide, state.unavailable ? null : (course) => showView('library', {course}), {student,db:state.db,open:params.pace})
     } catch (error) {
       console.error(error)
       guide.innerHTML = '<p class="card">训练内容暂时无法加载。<a href="start.html#'+ params.guide +'">检查更新</a></p>'
@@ -103,7 +103,8 @@ export async function render(container, state, params = {}) {
         <button class="btn primary" type="submit">${icon('plus')} 新建计划</button>
       </form>
     </section>
-    <div class="plan-search"><input id="plan-search" placeholder="搜索我的计划" aria-label="搜索我的计划" autocomplete="off" type="search"></div>
+    <div class="plan-search"><input id="plan-search" placeholder="搜索我的计划" aria-label="搜索我的计划" autocomplete="off" type="search">
+      <a href="#pace" class="btn">${icon('timer')}配速计算</a></div>
     <div class="plans">
       ${templates.map((t) => {
         const i = info(t.id)

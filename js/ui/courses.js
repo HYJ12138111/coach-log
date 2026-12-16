@@ -1,3 +1,5 @@
+import { mountPacing } from './pacing.js'
+import { names, paceText, splitText, distances } from '../lib/pacing.js'
 import { setupGuide } from './guides.js'
 import { esc } from './dom.js'
 
@@ -42,7 +44,7 @@ const SES=[
  how:['分 3–4 段，速度阶梯清楚','最后一段到“舒服的难”，不要冲刺','可替代一次阈值课，适合准备期早期'],
  prog:'把最后一段延长到 20 min',err:'第一段就太快，最后掉速。',
  src:'Haugen 等将渐进跑列为 Z3 典型方法。',pf:[[15,2],[15,2],[15,3],[10,3]]},
-{id:'recov',c:'aer',n:'恢复跑',ev:'both',ph:[0,1,2,3],z:1,pace:['e'],
+{id:'recov',c:'aer',n:'恢复跑',ev:'both',ph:[0,1,2,3],z:1,pace:['recovery'],
  set:'20–40 min，极轻松（Z1）',
  goal:'促进血流、加速恢复，增加跑量而几乎不增加负担。',
  how:['比轻松跑再慢 20–40 s/km','可在草地或跑步机上','关键课第二天或比赛后第二天'],
@@ -237,7 +239,7 @@ const SES=[
  set:'15 min 节奏跑 → 5 min 慢跑 → 6 × 300 m @1500 配速（间歇 100 m 慢跑）',goal:'在阈值疲劳后完成比赛配速，模拟 1500 后程。',how:['节奏部分不能太快'],prog:'6 → 8 × 300',err:'节奏段过快。',src:'—',pf:[[15,3],[5,1],...R(6,0.75,6,0.6)]},
 // ---------------- 测试 ----------------
 {id:'tt1500',c:'test',n:'1500 m / 1600 m 计时',ev:'1500',ph:[1,2],z:6,pace:['1500'],
- set:'完整热身后全力 1500 m（或 1600 m）',goal:'确定比赛配速与所有训练配速（本页配速计算器的输入）。',
+ set:'完整热身后全力 1500 m（或 1600 m）',goal:'记录专项配速。可与同一时期的其他项目成绩共同校准训练强度。',
  how:['每 6–8 周一次','前 2 圈不要过快，按均匀配速'],prog:'—',err:'第一圈过快。',src:'—',pf:[[4,6]]},
 {id:'tt3k',c:'test',n:'3000 m 计时',ev:'1500',ph:[0,1],z:5,pace:['3k'],set:'全力 3000 m',goal:'评估有氧动力（接近 vVO2max）。',how:['均匀配速'],prog:'—',err:'—',src:'—',pf:[[9,5]]},
 {id:'lacstep',c:'test',n:'乳酸阶梯测试',ev:'both',ph:[0,1,2],z:3,pace:['e','sub','lt','10k'],
@@ -273,7 +275,7 @@ const SES=[
 
 export const count = SES.length
 
-export function mount(root, onPlan) {
+export function mount(root, onPlan, profile={}) {
   root.innerHTML = `<nav aria-label="本页内容"><div class="in">
  <button class="on" data-t="lib">训练库</button>
  <button data-t="plan">怎么安排</button>
@@ -284,17 +286,7 @@ export function mount(root, onPlan) {
 <section id="lib">
  <details class="assistant">
   <summary><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a8 8 0 1 1 16 0 8 8 0 1 1-16 0 M10 2h4 M12 2v4 M18 8l2-2 M12 14l3-4"/></svg><strong>配速计算</strong><span id="preview"></span><span class="expand"></span><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></summary>
- <div class="calc">
-  <div>
-   <h3>输入成绩，换算训练配速</h3>
-   <label><span>1500 m 成绩</span><input id="i1500" value="4:20" inputmode="decimal" placeholder="4:20"></label>
-   <label><span>800 m（可选）</span><input id="i800" placeholder="如 2:02" inputmode="decimal"></label>
-   <label><span>400 m（可选）</span><input id="i400" placeholder="如 55.0" inputmode="decimal"></label>
-   <label><span>飞行 30 m（可选）</span><input id="ifly" placeholder="秒，如 3.30" inputmode="decimal"></label>
-   <div class="note" id="asr"></div>
-  </div>
-  <div><div class="paces" id="paces"></div><div class="note">由 1500 m 成绩按常用换算推算（Riegel 型比例），只是起点。阈值配速最好用乳酸阶梯测试或心率校准。</div></div>
- </div>
+ <div id="pace-panel"></div>
  </details>
  <div class="search">
   <label><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16l5 5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"/></svg><input type="search" class="q" id="q" aria-label="搜索课程" placeholder="搜课程或坡道"></label>
@@ -443,7 +435,7 @@ export function mount(root, onPlan) {
    <tr><td>800 专项型</td><td>1.48–1.57</td><td>两头兼顾，Z6 专项课为核心</td></tr>
    <tr><td>800–1500 型</td><td>1.36–1.47</td><td>有氧已足，重点补最大速度与乳酸生成</td></tr>
   </table></div>
-  <p class="note">在训练库的配速计算器里填入飞行 30 m 时间，会自动算出你的 SRR（女子与非精英选手的分界值可能不同，只作参考）。</p>
+  <p class="note">在训练库的配速计算器里填入飞行 30 m 时间和实测 MAS 或 1500 m 成绩，可估算 SRR（女子与非精英选手的分界值可能不同，只作参考）。</p>
  </div>
 </section>
 
@@ -480,32 +472,18 @@ export function mount(root, onPlan) {
 <dialog id="mask" aria-labelledby="detailTitle"><div class="modal"><button class="close" id="close" aria-label="关闭">×</button><div id="mtxt"></div></div></dialog>`
 
   const $=s=>root.querySelector(s);
-  // ---------- pace model ----------
-  function parseT(s){s=String(s||'').trim();if(!s)return null;const p=s.split(/[:：]/).map(Number);if(p.some(isNaN))return null;return p.length===2?p[0]*60+p[1]:p[0];}
-  function s4(x){return x<100?x.toFixed(1)+' s':fmt(x);}
-  function fmt(sec){if(!isFinite(sec))return '—';let m=Math.floor(sec/60),s=sec-m*60;return m>0?`${m}:${s.toFixed(0).padStart(2,'0')}`:`${sec.toFixed(1)}`;}
-  let PZ={};
-  function compute(){
-    const t15=parseT($('#i1500').value)||260;
-    const t8=parseT($('#i800').value)||t15*0.48;
-    const t4=parseT($('#i400').value)||t8*0.44;
-    const t3=t15*2.15,t5=t15*3.7,t10=t15*7.75;
-    const ltk=t10/10*1.03;
-    PZ={e:{k:[ltk*1.25,ltk*1.4]},lr:{k:[ltk*1.22,ltk*1.35]},sub:{k:[ltk*1.05,ltk*1.08]},lt:{k:[ltk,ltk]},
-      '10k':{k:[t10/10,t10/10]},'5k':{k:[t5/5,t5/5]},'3k':{k:[t3/3,t3/3]},'1500':{q:t15/3.75},'800':{q:t8/2},'400':{q:t4},sp:{s:'全力'}};
-    try{localStorage.setItem('runlib',JSON.stringify({a:$('#i1500').value,b:$('#i800').value,c:$('#i400').value,d:$('#ifly').value}));}catch(e){}
-    const fly=parseFloat($('#ifly').value);
-    if(fly>0){const mss=30/fly,vv=1500/t15*0.9;const srr=mss/vv;let ty=srr>=1.58?'400–800 型':srr>=1.48?'800 专项型':srr>=1.36?'800–1500 型':'偏 1500+ 型';
-      $('#asr').textContent=`速度储备比 SRR ≈ ${srr.toFixed(2)} → ${ty}（vVO2max 以 1500 均速 × 0.9 估算）`;}else $('#asr').textContent='';
-    $('#preview').textContent='1500 m · '+fmt(t15)+'  /  每圈 '+s4(t15/3.75);
-    renderPaces();renderGrid();renderZones();
+  let PZ={}
+  function describe(k){
+    if(k==='sp')return '按课程要求'
+    const row=PZ[k]
+    return (row&&!row.direct?'约 ':'')+paceText(row)
   }
-  const PN={e:'轻松跑',lr:'长距离',sub:'次阈值',lt:'阈值',"10k":'10k 配速',"5k":'5k 配速',"3k":'3k 配速',"1500":'1500 配速',"800":'800 配速',"400":'400 配速'};
-  function paceTxt(k,short){const z=PZ[k];if(!z)return '';if(z.s)return z.s;
-    if(z.q)return `每 400 ${s4(z.q)}`+(short?'':` · 每 200 ${s4(z.q/2)}`);
-    const [a,b]=z.k;const km=a===b?`${fmt(a)}/km`:`${fmt(a)}–${fmt(b)}/km`;
-    return short||k==='e'||k==='lr'?km:`${km} · 每 400 ${s4(a*0.4)}`;}
-  function renderPaces(){$('#paces').innerHTML=Object.keys(PN).map(k=>`<div>${PN[k]}<b>${esc(paceTxt(k,true))}</b></div>`).join('');}
+  function coursePace(k){
+    const row=PZ[k]
+    const splits=row?`<details class="pace-extra"><summary>${row.source} · 等速分段</summary>
+      <div class="split-times">${distances.map(d=>`<div><small>${d} m</small><b>${splitText(row,d)}</b></div>`).join('')}</div></details>`:''
+    return `<li><b>${names[k]}</b>　${describe(k)}${splits}</li>`
+  }
   // ---------- profile svg ----------
   function pfSVG(pf,h=46){
     const tot=pf.reduce((a,s)=>a+s[0],0)||1;let x=0;const W=300;let out='';
@@ -535,22 +513,28 @@ export function mount(root, onPlan) {
   function renderGrid(){
     const L=list();
     reportResults(L.length, [cur,ev,ph].filter(k=>k!=='all').length, q);
-    $('#grid').innerHTML=L.length?L.map(s=>`<div class="card" role="button" aria-haspopup="dialog" data-id="${s.id}" tabindex="0">${pfSVG(s.pf)}<h3>${esc(s.n)}</h3><div class="set">${esc(s.set)}</div>${s.pace[0]!=='—'?`<div class="pc">${esc(s.pace.slice(0,2).map(k=>(PN[k]||'')+' '+paceTxt(k,true)).join(' ｜ '))}</div>`:''}<div class="tags">${tagsH(s)}</div></div>`).join(''):'<p class="note">没有符合条件的课。</p>';
+    $('#grid').innerHTML=L.length?L.map(s=>`<div class="card" role="button" aria-haspopup="dialog" data-id="${s.id}" tabindex="0">${pfSVG(s.pf)}<h3>${esc(s.n)}</h3><div class="set">${esc(s.set)}</div>${s.pace[0]!=='—'?`<div class="pc">${esc(s.pace.filter(k=>PZ[k]||k==='sp').slice(0,2).map(k=>names[k]+' '+describe(k)).join(' ｜ ')||'输入成绩查看配速')}</div>`:''}<div class="tags">${tagsH(s)}</div></div>`).join(''):'<p class="note">没有符合条件的课。</p>';
   }
   $('#grid').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)openS(c.dataset.id);});
 
   function openS(id){
     const s=SES.find(x=>x.id===id);if(!s)return;
-    const paces=s.pace.filter(k=>PZ[k]).map(k=>`<li><b>${PN[k]||k}</b>：${esc(paceTxt(k))}</li>`).join('');
+    const paces=s.pace.filter(k=>k!=='—').map(coursePace).join('')
     $('#mtxt').innerHTML=`<h2 id="detailTitle">${esc(s.n)}</h2><div class="tags">${tagsH(s)}${s.ph.map(p=>`<span class="tag">${PH[p]}</span>`).join('')}</div>
      <h4>负荷曲线（主体部分）</h4>${pfSVG(s.pf,90)}
      <h4>内容</h4><p class="box">${esc(s.set)}</p>
      <h4>目的</h4><p>${esc(s.goal)}</p>
-     ${paces?`<h4>你的配速</h4><ul>${paces}</ul>`:''}
+     ${paces?`<h4>近期配速</h4><ul>${paces}</ul><button class="btn small" data-open-pace>输入或更新成绩</button>`:''}
      <h4>练法备注</h4><ul class="how">${s.how.map(h=>`<li>${esc(h)}</li>`).join('')}</ul>
      <h4>进阶</h4><p>${esc(s.prog)}</p>
      <h4>常见错误</h4><p>${esc(s.err)}</p>
      <h4>出处 / 范例</h4><p class="note">${esc(s.src)}</p>`;
+    if(paces)$('[data-open-pace]').onclick=()=>{
+      $('#mask').close()
+      $('[data-t=lib]').click()
+      $('.assistant').open=true
+      root.scrollIntoView({block:'start'})
+    }
     if (onPlan) {
       const button = document.createElement('button')
       button.className = 'btn primary small course-plan'
@@ -572,9 +556,12 @@ export function mount(root, onPlan) {
   });
   // zones table
   const ZT=[[1,'<1.5','60–72','55–69','9–12','—','恢复跑、轻松长跑','e'],[2,'1.5–2.5','73–82','70–79','12–14','马拉松','长跑','lr'],[3,'2.5–4.0','83–87','80–84','14–16','半程马拉松','阈值跑、法特莱克、阈值间歇、渐进跑','lt'],[4,'4.0–8.0','88–92','85–89','16–18','10 000 m','VO2max 间歇、坡道','10k'],[5,'8.0–12.0','>93','90–99','18–20','3000–5000 m','VO2max 间歇、坡道','3k'],[6,'>12','—','100–114','19–20','800–1500 m','乳酸耐受、计时跑','1500'],[7,'>12','—','115–140','19–20','120–600 m','乳酸生成、坡道','400'],[8,'—','—','—','—','60–120 m','渐进跑、最大冲刺','sp'],[9,'—','—','—','—','≤60 m','加速、飞行跑','sp']];
-  function renderZones(){$('#ztb').innerHTML=ZT.map(r=>`<tr><td><span class="tag z" style="--tone:${ZC[r[0]]}">${ZN[r[0]]}</span></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${esc(paceTxt(r[7],true))}</td></tr>`).join('');}
+  function zonePace(key){
+    const options={'1500':['800','1500'],'3k':['3k','5k'],e:['recovery','e']}[key]
+    return options?.filter(k=>PZ[k]).map(k=>names[k]+' '+describe(k)).join(' ／ ')||describe(key)
+  }
+  function renderZones(){$('#ztb').innerHTML=ZT.map(r=>`<tr><td><span class="tag z" style="--tone:${ZC[r[0]]}">${ZN[r[0]]}</span></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${esc(zonePace(r[7]))}</td></tr>`).join('');}
   $('#zl').innerHTML=Object.keys(ZN).map(z=>`<span><i style="background:${ZC[z]}"></i>${ZN[z]}</span>`).join('');
-  try{const v=JSON.parse(localStorage.getItem('runlib')||'null');if(v){$('#i1500').value=v.a||'4:20';$('#i800').value=v.b||'';$('#i400').value=v.c||'';$('#ifly').value=v.d||'';}}catch(e){}
-  ['#i1500','#i800','#i400','#ifly'].forEach(s=>$(s).addEventListener('input',compute));
-  renderCats();compute();
+  renderCats()
+  mountPacing(root,profile,rows=>{PZ=rows;renderGrid();renderZones()})
 }
