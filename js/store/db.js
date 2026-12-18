@@ -41,6 +41,12 @@ function wrap(idb) {
       await done(tx)
       return obj
     },
+    async addCompleted(session, template) {
+      const tx = idb.transaction(['sessions','templates'], 'readwrite')
+      if (template) tx.objectStore('templates').add(template)
+      tx.objectStore('sessions').add(session)
+      await done(tx)
+    },
     // Commit a correction and any new plan together. A second tab must not
     // silently overwrite a newer edit or restore a deleted entry.
     async revise(name, previous, next, newTemplate = null) {

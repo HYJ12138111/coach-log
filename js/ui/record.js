@@ -1,3 +1,4 @@
+import { openNarrative } from './narrative.js'
 import {
   createTemplate, startSession, updateRepResult, editRep, addRep, removeRep, restoreRep,
   listChanges, finishSession, saveAsNewTemplate, sessionsFor, sessionNumber, cleanRep
@@ -80,10 +81,13 @@ async function renderStart(container, state, student) {
     <section class="hero">
       <div class="kicker">TRAINING　 /　今日训练</div>
       <h1>${esc(student.name)}的训练课</h1>
-      <p>调出已有计划，或在场边逐组记录。</p>
-      <button class="btn primary" data-action="blank-start">${icon('plus')} 空白开课</button>
+      <p>写一段训练内容，自动填写成绩和间歇。</p>
+      <div class="record-actions">
+      <button class="btn primary" data-action="narrative">${icon('note')} 文字录入</button>
+      <button class="btn soft" data-action="blank-start">${icon('plus')} 空白开课</button>
       <button class="btn soft" data-action="strength">${icon('weight')} 力量跟练</button>
       <button class="btn soft" data-action="history">${icon('calendar')} 训练历史</button>
+      </div>
     </section>
     <div class="home-grid">
       <section class="card recent">
@@ -126,6 +130,7 @@ async function renderStart(container, state, student) {
     if (t) return begin(templates.find((x) => x.id === t.dataset.startTemplate))
     const a = e.target.closest('[data-action]')?.dataset.action
     if (a === 'strength') return showView('library', {strength:true})
+    if (a === 'narrative') return openNarrative({state,student,templates})
     if (a === 'history') return showView('overview',{history:true})
     if (a === 'plans') return showView('library')
     if (a === 'blank-start') return begin(null)
@@ -214,6 +219,7 @@ function renderSession() {
       </div>
       <div class="progress"><i style="width:${active.length?complete/active.length*100:0}%"></i></div>
       ${changes.length ? `<p class="changes">${changes.map((c) => `<span class="chg">${esc(c)}</span>`).join(' ')}</p>` : ''}
+      <div class="row wrap live-entry"><span class="small muted grow">可一次填入整节课的成绩</span><button class="btn small" type="button" data-action="narrative">${icon('note')} 文字录入</button></div>
       <table class="reps">
         <thead><tr><th>#</th><th>内容（点按修改）</th><th>用时</th><th>即刻心率</th><th>休息末</th><th>参考</th><th>备注</th></tr></thead>
         <tbody>${s.reps.map((r, i) => repRow(r, i, currentIndex)).join('')}</tbody>
@@ -508,6 +514,17 @@ function bindSession() {
       for (const r of reps) s = addRep(s, r, s.reps.length, now())
       await save(s)
       return renderSession()
+    }
+    if (a === 'narrative') {
+      const owner=ctx
+      const invalid=c.querySelector('input.invalid')
+      if(invalid){invalid.focus();toast('请先修正标红的输入');return}
+      return openNarrative({state:owner.state,student:currentStudent(),session:owner.session,onFill:session=>{
+        if(ctx!==owner||!c.isConnected)return
+        owner.session=session
+        stopTimer()
+        renderSession()
+      }})
     }
     if (a === 'finish') return finishDialog()
     if (a === 'discard') {

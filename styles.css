@@ -605,7 +605,6 @@ body:has(.correction[open]){overflow:hidden}
 .past-rep details[open]{padding-bottom:14px}
 .past-rep details .pair{margin-top:10px}
 @media(max-width:700px){
- .hero [data-action=history]{display:flex;margin:8px 0 0!important}
  .journal-actions{flex-direction:column;gap:0}
  .journal .btn,.journal-actions .btn{padding-inline:9px}
  .journal h2{font-size:18px}
@@ -661,3 +660,36 @@ body:has(.correction[open]){overflow:hidden}
 .finish-dialog .finish-save .grow{min-width:0}
 .finish-dialog .finish-save .btn{white-space:nowrap}
 .finish-dialog form.card{overscroll-behavior:contain}
+
+.record-actions{display:flex;flex-wrap:wrap;gap:9px}
+.hero .record-actions .btn{margin:0}
+.live-entry{margin:8px 0}
+#narrative p{font-size:14px;color:var(--muted);line-height:1.55;margin-top:6px}
+#narrative .correction-body{scroll-behavior:auto}
+#narrative footer:has([role=alert]:empty + button[hidden]){display:none}
+#draft-text{min-height:132px;line-height:1.65}
+.draft-source>.row{gap:5px;margin-top:6px}
+#narrative .draft-source .ghost{padding-inline:6px}
+#draft-parse{margin-left:auto}
+.draft-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.draft-heading span{font-size:14px;color:#00665b}
+#draft-preview{display:grid;gap:10px;scroll-margin-top:14px}
+#draft-preview .pair{margin:14px 0 10px}
+#draft-preview .draft-warning{padding:10px 12px;background:#fdf5e3;color:#75450c;border-radius:9px;font-size:14px}
+.draft-row{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:10px;padding-block:5px}
+.draft-row>*{min-width:0;overflow-wrap:anywhere}
+#narrative .draft-row input{padding-inline:9px;margin:0}
+.draft-row b{font-weight:600;color:var(--accent);margin-right:5px}
+.draft-labels{color:var(--muted);font-size:14px}
+#narrative footer button{width:100%}
+@media(max-width:950px){
+ .record-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:340px;gap:8px}
+ .hero .record-actions .btn{padding-inline:6px;font-size:15px}
+}
+@media(max-width:420px){
+ .hero .record-actions .btn{font-size:14px}
+ .draft-row{gap:6px;font-size:14px}
+ #narrative .draft-source button{padding-inline:6px;font-size:13px}
+ #narrative .draft-row input{padding-inline:4px}
+ .draft-row b{margin:0}
+}
