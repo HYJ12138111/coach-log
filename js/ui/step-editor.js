@@ -1,3 +1,4 @@
+import {bindDrag} from './drag.js'
 import {movement,repeat,distance,timed} from '../lib/designer.js'
 import {esc} from './dom.js'
 
@@ -24,7 +25,7 @@ export function stepCards(steps,prefix=''){
     const tools=button('up','↑','上移')+button('down','↓','下移')+button('copy','复制')+
       (prefix?button('out','移出'):!s.parts?button('group','编组'):'')+button('remove','×','删除训练段')
     return `<article class="ds-step ${s.parts?'ds-group':''}" data-path="${path}" data-type="${esc(s.type)}">
-      <div class="ds-line ds-row"><b draggable="true" class="ds-grip" title="拖动排序">⠿</b>${title}<div class="ds-actions">${tools}</div></div>
+      <div class="ds-line ds-row"><b class="ds-grip" title="拖动排序">⠿</b>${title}<div class="ds-actions">${tools}</div></div>
       ${s.parts?`<div class="ds-inside">${stepCards(s.parts,path+'.')}</div>
         <div class="ds-line">${button('train','＋ 训练')+button('rest','＋ 恢复')}
         ${s.parts.at(-1)?.type==='恢复'?`<label><input data-key="skip" type="checkbox" ${s.skip?'checked':''}> 末趟跳过恢复</label>`:''}</div>`
@@ -56,12 +57,12 @@ export function bindSteps(dlg,d,redraw,preview){
   panel.oninput=update
   const train=()=>d.sport==='跑步'?distance(400):movement()
   const recovery=()=>timed('恢复',60)
+  const factories={热身:()=>timed('热身',600),训练:train,恢复:recovery,放松:()=>timed('放松',600),动作:movement,重复:()=>repeat(4,[train(),recovery()])}
   dlg.addEventListener('click',e=>{
     const b=e.target.closest('[data-add],[data-op]')
     if(!b)return
     const {add,op}=b.dataset
     if(add){
-      const factories={热身:()=>timed('热身',600),训练:train,恢复:recovery,放松:()=>timed('放松',600),动作:movement,重复:()=>repeat(4,[train(),recovery()])}
       d.steps.push(factories[add]())
       redraw()
       panel.lastElementChild.scrollIntoView({block:'nearest'})
@@ -86,25 +87,31 @@ export function bindSteps(dlg,d,redraw,preview){
     if(list!==d.steps&&!list.length)d.steps.splice(i,1)
     redraw()
   })
-  let source
-  panel.ondragstart=e=>{
-    if(!e.target.closest('.ds-grip')){e.preventDefault();return}
-    source=row(e.target)
-    e.dataTransfer.setData('text/plain','step')
-  }
-  panel.ondragover=e=>{if(source)e.preventDefault()}
-  panel.ondragend=()=>{source=null}
-  panel.ondrop=e=>{
-    e.preventDefault()
-    if(!source||!e.target.closest('[data-path]'))return
-    const target=row(e.target)
-    const {item,list,index,i}=source
-    source=null
-    if(item===target.item||item.parts&&target.list!==d.steps)return
-    list.splice(index,1)
-    if(target.item.parts&&!item.parts)target.item.parts.push(item)
-    else target.list.splice(target.index,0,item)
-    if(list!==d.steps&&!list.length)d.steps.splice(d.steps.findIndex(s=>s.parts===list),1)
-    redraw()
-  }
+  bindDrag(dlg,'.ds-grip,[data-add]',{
+    label:grip=>grip.dataset.add||grip.closest('[data-path]').dataset.type,
+    target:(under,grip)=>{
+      if(!panel.contains(under))return null
+      const card=under.closest('[data-path]')
+      if(!card)return panel
+      const source=grip.closest('[data-path]')
+      if(source?.contains(card))return null
+      if(source?.classList.contains('ds-group')||grip.dataset.add==='重复')return card.closest('.ds-group')||card
+      return card
+    },
+    drop:(grip,card)=>{
+      const add=grip.dataset.add
+      const source=add?null:row(grip)
+      const item=source?.item||factories[add]()
+      const target=card===panel?null:row(card)
+      if(source)source.list.splice(source.index,1)
+      if(!target)d.steps.push(item)
+      else if(target.item.parts&&!item.parts)target.item.parts.push(item)
+      else target.list.splice(target.index,0,item)
+      if(source&&source.list!==d.steps&&!source.list.length){
+        const empty=d.steps.findIndex(s=>s.parts===source.list)
+        if(empty>=0)d.steps.splice(empty,1)
+      }
+      redraw()
+    }
+  })
 }

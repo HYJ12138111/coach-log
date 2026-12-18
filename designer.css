@@ -160,3 +160,45 @@ body:has(.ds-edit[open]){overflow:hidden}
 .ds-reference summary{font-weight:600;color:var(--accent);padding:6px 0}
 .ds-reference p{margin:5px 0;color:var(--muted)}
 .ds-grid section:has(.ds-course:hover){background:#141e38}
+
+.blank-editor{border-radius:10px;background:#151e35;padding:0 14px;margin:12px 0;scroll-margin-top:90px}
+.blank-editor summary{padding:14px 0;font-size:16px;font-weight:650}
+.blank-editor summary small{float:right;font-size:13px;line-height:24px;font-weight:400}
+.blank-pad{padding:0 0 14px}
+.blank-editor .ds-add{margin:0 0 12px;gap:6px}
+.blank-editor .ds-add button{flex:1 1 78px;padding:6px 4px;min-height:44px;background:#25344f;color:#dbeaff;white-space:nowrap}
+.blank-editor #ds-steps{min-height:96px;display:flow-root}
+.blank-drop{padding:19px 8px;border:1px dashed #5a7596;background:#1b2842;border-radius:7px;color:#abd9ff;text-align:center}
+.blank-drop small{pointer-events:none;display:block;margin-top:5px;font-size:13px}
+.blank-submit{margin-top:11px}
+.blank-submit output{color:#bcd3ea;font-size:13px}
+.blank-submit button{min-height:44px}
+.ds .ds-grip,.ds [data-add],.rep-grip{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.ds .ds-grip{display:inline-grid;place-items:center;min-width:40px;min-height:44px;margin:-3px -4px;border-radius:5px;color:#9bceff;background:#304567}
+.blank-editor .ds-grip{margin-right:3px}
+.ds .ds-grip:hover,.ds .ds-grip.dragging{background:#195f9c}
+.drag-help{color:var(--muted);font-size:14px;padding:5px 0}
+.rep-grip{background:#e1eff7;color:#096295;border-radius:6px;width:40px;height:44px;font-size:24px;vertical-align:middle;margin-right:7px}
+.reps.movable td.idx{white-space:nowrap}
+.drag-shadow{position:fixed;z-index:10000;pointer-events:none;padding:8px 14px;border-radius:7px;background:#07588f;color:white;box-shadow:0 4px 18px #10293b33;max-width:75vw;white-space:nowrap;overflow:hidden;font-size:15px;text-overflow:ellipsis}
+.dragging{opacity:.5}
+.drop-here{outline:3px solid #49b1ff;outline-offset:-2px;border-radius:6px}
+.reps tr.drop-here td,.reps tr.current.drop-here td{background:#d5edff}
+@media(max-width:700px){
+ .blank-editor{padding:0 9px}
+ .blank-editor summary{font-size:15px}
+ .blank-editor summary small{font-size:12px}
+ .blank-editor .ds-add{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .blank-editor .ds-step [data-key=name]{width:calc(100% - 44px)}
+ .blank-editor .ds-values span{gap:4px}
+ .blank-editor .ds-values select{padding-left:6px;padding-right:23px}
+ .blank-editor .ds-values input{max-width:92px}
+ .reps.movable td.idx:before{content:none}
+ .reps.movable td.idx{font-size:14px}
+ .rep-grip{margin-right:4px}
+}
+@media(max-width:375px){
+ .blank-editor summary small{float:none;display:block}
+ .blank-editor .ds-step .ds-counter input{width:45px}
+ .blank-editor .ds-counter button{padding-inline:7px}
+}

@@ -1,3 +1,5 @@
+import {bindDrag} from './drag.js'
+import {mountBlank,clearDraft} from './blank.js'
 import { restLabel, setHeading } from './sets.js'
 import { bigRest } from '../lib/sets.js'
 import { openNarrative } from './narrative.js'
@@ -164,7 +166,7 @@ function repRow(r, i, currentIndex) {
          <td><input class="hr hr-rec num" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${esc(r.hrRecover)}" aria-label="第${i + 1}组休息末心率" placeholder="休息末"></td>`
   const heading=setHeading(ctx.session.reps,i)
   return `${heading?'<tr class="set-divider"><td colspan="7">'+heading+'</td></tr>':''}<tr class="${cls}${r.setNo?' set-rep':''}" data-index="${i}">
-    <td class="idx">${i + 1}</td>
+    <td class="idx">${!ctx.session.templateId?`<button type="button" class="rep-grip" aria-label="拖动第${i+1}行排序" title="拖动排序，也可以用上下方向键">⠿</button>`:''}<span>${i + 1}</span></td>
     <td><button type="button" class="rep-label">${esc(r.label)}</button> <span class="muted small${bigRest(ctx.session.reps,i)?' set-hint':''}">${esc(restLabel(ctx.session.reps,i))}</span> ${changed}</td>
     ${result}
     <td class="ref">${esc(refsFor(r.origin))}</td>
@@ -204,9 +206,8 @@ function restoreInputs(container, { dirty, focus }) {
   if (focus) container.querySelector(focus)?.focus()
 }
 
-function renderSession() {
+function renderSession(kept = captureInputs(ctx.container)) {
   const { container, session: s, template, number } = ctx
-  const kept = captureInputs(container)
   const student = currentStudent()
   const currentIndex = s.reps.findIndex((r) => r.change !== 'removed' && !r.done)
   const changes = s.templateId ? listChanges(s) : []
@@ -226,7 +227,10 @@ function renderSession() {
       ${template?.design?`<details class="ds-reference"><summary>本课安排 · ${esc(template.design.plan)} 第 ${esc(template.design.week)} 周</summary>
         <p>${esc(template.design.description)}</p><p>${esc(template.courseSet)}</p></details>`:''}
       <div class="row wrap live-entry"><span class="small muted grow">可一次填入整节课的成绩</span><button class="btn small" type="button" data-action="narrative">${icon('note')} 文字录入</button></div>
-      <table class="reps">
+      ${!s.templateId?`<div class="blank-mount"></div>
+        ${s.blankNotes?.length?`<details class="ds-reference"><summary>编排时的训练要求</summary><p>${s.blankNotes.map(esc).join('<br>')}</p></details>`:''}
+        ${s.reps.length?'<div class="drag-help">按住 ⠿ 拖动记录行排序</div>':''}`:''}
+      <table class="reps${!s.templateId?' movable':''}">
         <thead><tr><th>#</th><th>内容（点按修改）</th><th>用时</th><th>即刻心率</th><th>休息末</th><th>参考</th><th>备注</th></tr></thead>
         <tbody>${s.reps.map((r, i) => repRow(r, i, currentIndex)).join('')}</tbody>
       </table>
@@ -247,6 +251,23 @@ function renderSession() {
         <button class="btn ghost" type="button" data-action="discard">放弃本课</button>
       </div>
     </section>`
+  if(!s.templateId){
+    mountBlank(container.querySelector('.blank-mount'),s,async (rows,description)=>{
+      const owner=ctx
+      let next=owner.session
+      const base=next.reps.reduce((n,r)=>Math.max(n,r.setNo||0),0)
+      for(const r of rows){
+        if(r.setNo)r.setNo+=base
+        next=addRep(next,r,next.reps.length,now())
+      }
+      await save({...next,blankNotes:[...(next.blankNotes||[]),description]})
+      clearDraft(s.id)
+      if(ctx===owner&&container.isConnected){
+        renderSession()
+        container.querySelector('tr.rep[data-index="'+(next.reps.length-rows.length)+'"]')?.scrollIntoView({block:'center'})
+      }
+    })
+  }
   if (ctx.timer) startTimer(ctx.timer.index, ctx.timer.endAt)
   restoreInputs(container, kept)
 }
@@ -304,6 +325,7 @@ async function onFieldChange(e) {
 function onKeydown(e) {
   if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return
   const tr = e.target.closest('tr.rep')
+  if(e.target.closest('.blank-mount'))return
   if (!tr) { if (e.target.id === 'append-text') ctx.container.querySelector('[data-action="append"]').click(); return }
   e.preventDefault()
   const i = Number(tr.dataset.index)
@@ -477,7 +499,10 @@ async function finishDialog() {
       let template=null
       if (name !== null) {
         const res = saveAsNewTemplate(session, name, t)
-        if (!linked) template=res.template
+        if (!linked) {
+          template=res.template
+          if(session.blankNotes?.length)template.courseSet=session.blankNotes.join(' / ')
+        }
         session=linked?{...res.session,templateId:linked.id}:res.session
       }
       session=finishSession(session,session,t)
@@ -490,14 +515,63 @@ async function finishDialog() {
     }
     stopTimer()
     d.remove()
+    clearDraft(session.id)
     toast('本课已保存')
     await showView('compare', { templateId: session.templateId })
   })
   document.body.appendChild(d)
 }
 
+async function moveRow(from,to){
+  const owner=ctx,{session,container}=owner
+  if(session.templateId||from===to||!session.reps[from]||!session.reps[to])return
+  const order=session.reps.map((_,i)=>i)
+  order.splice(to,0,...order.splice(from,1))
+  const reps=order.map((old,i)=>{
+    const rep=session.reps[old],slot=session.reps[i]
+    if(!rep.setNo&&!slot.setNo)return rep
+    // A long recovery belongs at the set boundary, even when its runner row moves.
+    const moved={...rep,restSec:slot.restSec}
+    if(slot.setNo)moved.setNo=slot.setNo
+    else delete moved.setNo
+    return moved
+  })
+  if(owner.timer)owner.timer.index=order.indexOf(owner.timer.index)
+  const kept=captureInputs(container)
+  const remap=key=>key?.replace(/data-index="(\d+)"/,(_,n)=>'data-index="'+order.indexOf(+n)+'"')
+  kept.dirty=kept.dirty.map(([k,...v])=>[remap(k),...v])
+  kept.focus=remap(kept.focus)
+  const next={...session,reps,updatedAt:now().toISOString()}
+  try{
+    const pending=save(next)
+    renderSession(kept)
+    await pending
+  }catch(err){
+    if(ctx===owner&&ctx.session===next){ctx.session=session;renderSession()}
+    toast('排序保存失败，请重试')
+  }
+}
+
 function bindSession() {
   const c = ctx.container
+  if(!ctx.session.templateId){
+    const index=element=>Number(element.closest('tr.rep').dataset.index)
+    bindDrag(c,'.rep-grip',{
+      label:el=>el.closest('tr').querySelector('.rep-label').textContent+' · 第 '+(index(el)+1)+' 行',
+      target:(under,grip)=>{
+        const tr=under.closest('tr.rep')
+        return tr&&!tr.contains(grip)?tr:null
+      },
+      drop:(grip,tr)=>moveRow(index(grip),index(tr))
+    })
+    c.addEventListener('keydown',e=>{
+      if(!e.target.matches('.rep-grip')||!['ArrowUp','ArrowDown'].includes(e.key))return
+      e.preventDefault()
+      const from=index(e.target),to=from+(e.key==='ArrowUp'?-1:1)
+      moveRow(from,to)
+      c.querySelector('tr[data-index="'+to+'"] .rep-grip')?.focus()
+    })
+  }
   c.addEventListener('change', onFieldChange)
   c.addEventListener('keydown', onKeydown)
   c.addEventListener('input', (e) => { if (e.target.classList.contains('invalid')) e.target.classList.remove('invalid') })
@@ -533,11 +607,20 @@ function bindSession() {
         renderSession()
       }})
     }
-    if (a === 'finish') return finishDialog()
+    if (a === 'finish') {
+      if(c.querySelector('.blank-editor .ds-step')){
+        c.querySelector('.blank-editor').open=true
+        c.querySelector('.blank-editor').scrollIntoView({block:'start'})
+        toast('还有训练段未加入本课，请先加入或移除')
+        return
+      }
+      return finishDialog()
+    }
     if (a === 'discard') {
       if (!confirm('放弃本课？已填的数据会删除。')) return
       stopTimer()
       await ctx.state.db.delete('sessions', ctx.session.id)
+      clearDraft(ctx.session.id)
       return showView('record')
     }
   })
