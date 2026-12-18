@@ -1,3 +1,4 @@
+import { setPreview } from './sets.js'
 import { createTemplate, cleanRep } from '../lib/model.js'
 import { parseQuickPlan, summarizeReps } from '../lib/quickgen.js'
 import { esc, el } from './dom.js'
@@ -126,8 +127,8 @@ export async function render(container, state, params = {}) {
       ${templates.map((t) => {
         const i = info(t.id)
         return `<article class="card plan-item" data-name="${esc(t.name.toLowerCase())}">
-          <div class="row"><span class="disc">${icon('track')}</span><h3 class="grow">${esc(t.name)}</h3><b class="set-num">${t.reps.length} 组</b></div>
-          <div class="summary">${esc(summarizeReps(t.reps))}</div>
+          <div class="row"><span class="disc">${icon('track')}</span><h3 class="grow">${esc(t.name)}</h3><b class="set-num">${t.reps.length} ${t.reps.some(r=>r.setNo)?'趟':'组'}</b></div>
+          ${t.reps.some(r=>r.setNo)?'<details><summary>查看分组与间歇</summary>'+setPreview(t.reps)+'</details>':'<div class="summary">'+esc(summarizeReps(t.reps))+'</div>'}
           ${t.courseSet ? `<div class="muted small">原课 · ${esc(t.courseSet)}</div>` : ''}
           <div class="muted small">${student ? esc(student.name)+' · '+(i.count ? `已练 ${i.count} 次 · 最近 ${i.last.slice(5)}` : '还没练过') : '添加学生后即可记录跑课'}</div>
           <div class="row wrap">

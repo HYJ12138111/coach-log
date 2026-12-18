@@ -1,3 +1,4 @@
+import { restLabel, setHeading } from './sets.js'
 import { bindHistory, editButton, planTitle } from './history.js'
 import { sessionsFor } from '../lib/model.js'
 import { compareData, actualTimes } from '../lib/stats.js'
@@ -12,7 +13,7 @@ const signed = (v) => (v > 0 ? '+' : '') + v.toFixed(2) + ' 秒'
 
 const showTime = v => v==null?'—':formatDuration(v)
 function groupMatch(a,b){
-  if(!a||!b||a.kind!==b.kind)return false
+  if(!a||!b||a.kind!==b.kind||a.setNo!==b.setNo)return false
   return a.distanceM!=null?a.distanceM===b.distanceM:b.distanceM==null&&a.label===b.label
 }
 const active=s=>s.reps.filter(r=>r.change!=='removed')
@@ -61,7 +62,7 @@ function renderMatch(section,hist,done,templates,sessionId,referenceId){
       const other=groupMatch(r,old[j])?old[j]:null
       const next=rows[i+1],then=old[j+1]
       const sameGap=other&&groupMatch(next,then)&&(!samePlan||(next.origin!=null&&next.origin===then.origin))
-      return `<div class="match-line"><div>${i+1} · ${esc(r.label)}<small>${i===rows.length-1?'末组':'计划休 '+esc(r.restSec)+' 秒'}</small></div>
+      return `${setHeading(rows,i,true)}<div class="match-line"><div>${i+1} · ${esc(r.label)}<small>${r.setNo?esc(restLabel(rows,i)):i===rows.length-1?'末组':'计划休 '+esc(r.restSec)+' 秒'}</small></div>
         ${cell(r.timeSec,other?.timeSec,false)}${cell(r.gap,sameGap?other.gap:null,true)}</div>`
     }).join('')}
     <div class="match-line match-total"><span>整课<small>${totals.manual?'手填':'分组合计'}</small></span>

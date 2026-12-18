@@ -1,13 +1,14 @@
 import { newId } from './ids.js'
 import { localDate } from './time.js'
 
-const REP_FIELDS = ['label', 'distanceM', 'restSec', 'kind']
+const REP_FIELDS = ['label', 'distanceM', 'restSec', 'kind', 'setNo']
 const iso = (now) => now.toISOString()
 
 export function cleanRep(rep) {
   return {
     label: String(rep.label ?? '').trim(),
     distanceM: rep.distanceM == null || rep.distanceM === '' ? null : Number(rep.distanceM),
+    ...(Number.isSafeInteger(rep.setNo)&&rep.setNo>0?{setNo:rep.setNo}:{}),
     restSec: Number(rep.restSec) || 0,
     kind: rep.kind === 'check' ? 'check' : 'timed'
   }

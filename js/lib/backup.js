@@ -17,7 +17,10 @@ export function validateBackup(obj) {
 
 // A backup file can be edited by hand: numeric fields must stay numbers before they reach the page.
 const num = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))
-const cleanPlanRep = (r) => ({ ...r, distanceM: num(r.distanceM), restSec: num(r.restSec) ?? 0 })
+const cleanPlanRep = ({setNo,...r}) => ({
+  ...r, distanceM: num(r.distanceM), restSec: num(r.restSec) ?? 0,
+  ...(Number.isSafeInteger(setNo)&&setNo>0?{setNo}:{})
+})
 const reps = (list, fn) => (Array.isArray(list) ? list.filter((r) => r && typeof r === 'object').map(fn) : [])
 const CLEAN = {
   students: (x) => x,
@@ -71,14 +74,15 @@ const CHANGE_TEXT = { added: '新增', removed: '删除', modified: '修改' }
 export function sessionsToCSV(sessions, students, templates) {
   const sName = new Map(students.map((x) => [x.id, x.name]))
   const tName = new Map(templates.map((x) => [x.id, x.name]))
-  const rows = [['日期', '学生', '计划', '第几组', '内容', '距离m', '计划休息s', '用时s', '实际间歇s', '整课用时s', '即刻心率', '休息末心率', '改动', 'RPE', '状态星级', '本课备注']]
+  const sets=sessions.some(s=>s.status!=='deleted'&&s.reps.some(r=>r.setNo))
+  const rows = [['日期', '学生', '计划', '第几组', '内容', '距离m', '计划休息s', '用时s', '实际间歇s', '整课用时s', '即刻心率', '休息末心率', '改动', 'RPE', '状态星级', '本课备注',...(sets?['大组']:[])]]
   const sorted = sessions.filter((s) => s.status !== 'deleted').sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1))
   for (const s of sorted) {
     const last = s.reps.filter(r=>r.change!=='removed').at(-1)
     const {elapsed} = actualTimes(s)
     s.reps.forEach((r, i) => {
       rows.push([s.date, sName.get(s.studentId) ?? '', tName.get(s.templateId) ?? '', i + 1, r.label, r.distanceM, r.restSec,
-        r.change === 'removed' ? null : r.timeSec, r.change==='removed'||r===last?null:r.actualRestSec, elapsed, r.hrEnd, r.hrRecover, CHANGE_TEXT[r.change] ?? '', s.rpe, s.stars, s.note])
+        r.change === 'removed' ? null : r.timeSec, r.change==='removed'||r===last?null:r.actualRestSec, elapsed, r.hrEnd, r.hrRecover, CHANGE_TEXT[r.change] ?? '', s.rpe, s.stars, s.note,...(sets?[r.setNo]:[])])
     })
   }
   return '﻿' + rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n'

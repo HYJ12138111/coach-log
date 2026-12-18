@@ -1,3 +1,5 @@
+import { restLabel, setHeading } from './sets.js'
+import { bigRest } from '../lib/sets.js'
 import { openNarrative } from './narrative.js'
 import {
   createTemplate, startSession, updateRepResult, editRep, addRep, removeRep, restoreRep,
@@ -54,16 +56,17 @@ function startTimer(index, endAt = null) {
   if (!rep?.done || rep.change === 'removed' || !rep.restSec || next() < 0) return
   endAt = endAt ?? Date.now() + rep.restSec * 1000
   try { sessionStorage.setItem(timerKey(ctx.session.id), JSON.stringify({index, endAt})) } catch {}
+  const pause = bigRest(ctx.session.reps,index)?'大组间歇':rep.setNo?'组内间歇':`第${index + 1}组后休息`
   const tick = () => {
     const box = ctx?.container.querySelector('.timer')
     if (!box || !box.isConnected) return stopTimer(true)
     const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000))
     box.classList.remove('idle')
-    box.textContent = `第${index + 1}组后休息 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+    box.textContent = `${pause} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
     box.classList.toggle('zero', left === 0)
     if (left === 0) {
       stopTimer()
-      box.textContent = next() < 0 ? '本课各组已完成' : `休息结束，开始第${next() + 1}组`
+      box.textContent = next() < 0 ? '本课各组已完成' : `休息结束，开始第${next() + 1}${rep.setNo?'趟':'组'}`
       if (navigator.vibrate) navigator.vibrate(200)
     }
   }
@@ -95,7 +98,7 @@ async function renderStart(container, state, student) {
         <ul class="list">
           ${templates.map((t) => `<li><button type="button" data-start-template="${esc(t.id)}">
             <span class="disc">${icon('track')}</span><span><strong>${esc(t.name)}</strong><small>${esc(summarizeReps(t.reps))}</small></span>
-            <span class="set-num">${t.reps.length} 组</span>${icon('chevron')}</button></li>`).join('') || '<li class="empty">还没有计划。用快捷开课记录一次，完成后就能在这里复用。</li>'}
+            <span class="set-num">${t.reps.length} ${t.reps.some(r=>r.setNo)?'趟':'组'}</span>${icon('chevron')}</button></li>`).join('') || '<li class="empty">还没有计划。用快捷开课记录一次，完成后就能在这里复用。</li>'}
         </ul>
       </section>
       <section class="card quick">
@@ -112,7 +115,7 @@ async function renderStart(container, state, student) {
   input.addEventListener('input', () => {
     const out = container.querySelector('#quick-preview')
     if (!input.value.trim()) { out.textContent = '输入后预览组数'; return }
-    try { const reps = parseQuickPlan(input.value); out.textContent = `共 ${reps.length} 组：${summarizeReps(reps)}` } catch (e) { out.textContent = e.message }
+    try { const reps = parseQuickPlan(input.value); out.textContent = `共 ${reps.length} ${reps.some(r=>r.setNo)?'趟':'组'}：${summarizeReps(reps)}` } catch (e) { out.textContent = e.message }
   })
   let starting = false
   const begin = async (template, extraReps = []) => {
@@ -159,9 +162,10 @@ function repRow(r, i, currentIndex) {
       : `<td><input class="time num" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${esc(formatDuration(r.timeSec))}" aria-label="第${i + 1}组用时" placeholder="用时"></td>
          <td><input class="hr hr-end num" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${esc(r.hrEnd)}" aria-label="第${i + 1}组即刻心率" placeholder="即刻"></td>
          <td><input class="hr hr-rec num" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${esc(r.hrRecover)}" aria-label="第${i + 1}组休息末心率" placeholder="休息末"></td>`
-  return `<tr class="${cls}" data-index="${i}">
+  const heading=setHeading(ctx.session.reps,i)
+  return `${heading?'<tr class="set-divider"><td colspan="7">'+heading+'</td></tr>':''}<tr class="${cls}${r.setNo?' set-rep':''}" data-index="${i}">
     <td class="idx">${i + 1}</td>
-    <td><button type="button" class="rep-label">${esc(r.label)}</button> <span class="muted small">休${esc(r.restSec)}s</span> ${changed}</td>
+    <td><button type="button" class="rep-label">${esc(r.label)}</button> <span class="muted small${bigRest(ctx.session.reps,i)?' set-hint':''}">${esc(restLabel(ctx.session.reps,i))}</span> ${changed}</td>
     ${result}
     <td class="ref">${esc(refsFor(r.origin))}</td>
     <td>${r.change === 'removed' ? '' : `<input class="note" value="${esc(r.note)}" placeholder="备注" aria-label="第${i + 1}组备注" maxlength="60">`}</td>
@@ -214,7 +218,7 @@ function renderSession() {
       <div class="session-head">
         <div class="session-name"><h2 class="plan-name">${esc(template ? template.name : '新训练课')}</h2>
         <small>${esc(student.name)} · ${esc(localTime(new Date(s.startedAt)))} 开始 ${template ? ` · 第 ${number} 次` : ' · 练完后命名'}</small></div>
-        <b class="num">${complete} / ${active.length} 组</b>
+        <b class="num">${complete} / ${active.length} ${active.some(r=>r.setNo)?'趟':'组'}</b>
         <span class="timer num${ctx.timer ? '' : ' idle'}" aria-live="polite">${ctx.timer ? '' : active.length && complete === active.length ? '本课各组已完成' : '填完用时后自动计时'}</span>
       </div>
       <div class="progress"><i style="width:${active.length?complete/active.length*100:0}%"></i></div>
@@ -365,13 +369,14 @@ function editDialog(index) {
 }
 
 function finishResults(s) {
-  const last=s.reps.filter(r=>r.change!=='removed').at(-1)
+  const active=s.reps.filter(r=>r.change!=='removed')
+  const last=active.at(-1)
   return `<section class="finish-times">
     <h3>实际用时与间歇</h3>
     <p class="small muted">填秒数或分:秒。间歇指本组结束到下组开始，连续跑填 0，未记录可留空。</p>
     <div class="finish-grid"><small>组次</small><small>实际用时</small><small>组后实际间歇</small></div>
-    ${s.reps.map((r,i)=>r.change==='removed'?'':`<div class="finish-grid" data-result-index="${i}">
-      <span>${i+1} · ${esc(r.label)}</span>
+    ${s.reps.map((r,i)=>r.change==='removed'?'':`${setHeading(active,active.indexOf(r))}<div class="finish-grid" data-result-index="${i}">
+      <span>${i+1} · ${esc(r.label)}${bigRest(active,active.indexOf(r))?'<small class="set-hint">大组间歇</small>':''}</span>
       <input aria-label="第${i+1}组实际用时" class="finish-time" placeholder="分:秒或秒" maxlength="14" value="${esc(formatDuration(r.timeSec))}">
       ${r===last?'<small>末组无间歇</small>':`<input aria-label="第${i+1}组实际间歇" class="finish-rest" placeholder="计划 ${esc(r.restSec)} 秒" maxlength="14" value="${esc(formatDuration(r.actualRestSec))}">`}
     </div>`).join('')}

@@ -120,7 +120,7 @@ export async function render(container, state, params = {}) {
         <button class="btn ghost" type="button" data-action="backup-csv">导出 CSV 表格</button>
       </div>
     </section></div>
-    <div class="release-note">场边训练记录 · v20 <a href="start.html">检查更新</a></div>`
+    <div class="release-note">场边训练记录 · v21 <a href="start.html">检查更新</a></div>`
 
   container.querySelector('[data-form="add-student"]').addEventListener('submit', async (e) => {
     e.preventDefault()

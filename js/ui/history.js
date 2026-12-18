@@ -85,7 +85,7 @@ const options=(n,v)=>'<option value="">未评</option>'+Array.from({length:n},(_
 
 function repFields(r,i) {
   const box=el(`<article class="past-rep">
-    <div class="row"><b class="grow">第 ${i+1} 组</b>
+    <div class="row"><b class="grow">${r.setNo?`第 ${esc(r.setNo)} 大组 · 第 ${i+1} 趟`:`第 ${i+1} 组`}</b>
       <button type="button" class="btn ghost small" data-skip></button></div>
     <div class="past-fields">
       <div class="past-grid result-fields">

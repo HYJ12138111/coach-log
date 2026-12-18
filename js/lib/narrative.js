@@ -1,5 +1,5 @@
 import { parseDuration, localDate } from './time.js'
-import { parseDistance } from './quickgen.js'
+import { parseDistance, bigRest } from './sets.js'
 
 // Normalize only the working copy. Never evaluate pasted text or alter the note.
 function numberCN(word) {
@@ -21,7 +21,9 @@ function normalize(raw){
     .replace(/([0-9零〇一二两三四五六七八九十百]+)点([零〇一二两三四五六七八九0-9]+)/g,'$1.$2')
     .replace(/([一二两三四五六七八九十\d]+)千米/g,'$1公里')
     .replace(/[零〇一二两三四五六七八九十百千万]+/g,numberCN)
-    .replace(/组内(?:休息|间歇|休)/g,'小间歇')
+    .replace(/(?:小组(?:之间|间(?=休|间))?|组内|每?趟之间|趟间(?=休|间|\d)|趟与趟之间)(?:的)?(?:间歇|休息|休|间隔)?/g,'小间歇')
+    .replace(/(?:大组(?:之间|间(?=休|间))?|2组之间)(?:的)?(?:间歇|休息|休|间隔)/g,'大间歇')
+    .replace(/大组之间(?=\d)/g,'大间歇')
     .replace(/(\d)组(?=间歇|间休|休息)/g,'$1组,')
     .replace(/[,，、；;。+＋\n]/g,',').replace(/组与组之间|组间休息|组间休|组间歇|组间间歇|趟间歇|间歇休息|间休|组休|间隔|组间/g,'间歇')
     .replace(/乘以|乘|[xX*✖]/g,'×').replace(/(\d)\s*['′’]\s*(\d)/g,'$1分$2').replace(/["″”]/g,'秒')
@@ -33,7 +35,11 @@ function normalize(raw){
     .replace(/(\d{3,5})(?:跑了|跑|做了)?(\d{1,2})(?:组|趟|次|个)/g,(v,a,b)=>/跑|做/.test(v)?a+'米×'+b:v)
     .replace(/(\d)\s*k(?!m)/g,'$1km')
     .replace(/(\d)\s+(?=\d)/g,'$1,').replace(/\s+/g,'')
-    .replace(/(\d{1,2})(?:大?组,?每组(?:跑)?|×\()(?=\d+(?:个|次|组|趟|×|米|m|km|公里))/g,'轮$1,')
+    .replace(/(\d+)(?:个|次|趟)1大?组/g,'每组$1趟')
+    // The distance can be stated twice: a total, then the same distance per set.
+    .replace(/(\d+(?:个|次|趟|组|×)(\d+(?:\.\d+)?(?:米|km|m|公里)),?(?:(?:分成|分为|分|共)?\d+大?组跑?,?)?(?:每|1)大?组跑?\d+(?:个|次|趟|×))\2/g,'$1')
+    .replace(/(\d{1,2})大?组,?(?=\d+(?:个|次|趟|×)\d+(?:米|km|m|公里))/g,'轮$1,')
+    .replace(/(\d{1,2})(?:大?组(?:跑)?,?每大?组(?:跑)?|×\()(?=\d+(?:(?:个|次|组|趟|×)\d+)?(?:米|m|km|公里))/g,'轮$1,')
 }
 
 const duration=/\d{1,3}:\d{1,2}(?::\d{1,2})?(?:\.\d+)?|\d+(?:\.\d+)?小时(?:\d+分(?:钟)?)?(?:\d+秒)?|\d+(?:\.\d+)?分(?:钟)?(?:\d+(?:\.\d+)?秒?)?|\d+(?:\.\d+)?(?:秒|s|min)?/g
@@ -149,6 +155,40 @@ function fillSegment(text,rows,hasNext,warnings){
   }
 }
 
+function fillGrouped(text,rows,hasNext,warnings){
+  // Explicit set numbers keep partial results in the intended set.
+  const labels=[...text.matchAll(/第(\d+)大组/g)]
+  if(!labels.length)return fillSegment(text,rows,hasNext,warnings)
+  fillSegment(text.slice(0,labels[0].index),rows,hasNext,warnings)
+  for(const [i,m] of labels.entries()){
+    const set=rows.filter(r=>r.setNo===Number(m[1]))
+    if(!set.length)throw Error('找不到第 '+m[1]+' 大组，请核对大组编号。')
+    fillSegment(text.slice(m.index+m[0].length,labels[i+1]?.index),set,false,warnings)
+  }
+}
+
+function readSetRests(content,group,warnings,recording=false){
+  if(recording&&!/[大小]间歇/.test(content))return content
+  const inside=content.includes('小间歇')
+  const gaps={restSec:{},actualRestSec:{}}
+  content=content.replace(new RegExp('(实际|计划|预计|目标)?(小间歇|大间歇|间歇|休息|休)[:为是]?('+duration.source+')','g'),(_,type,key,v)=>{
+    const field=type==='实际'||(!type&&recording)?'actualRestSec':'restSec'
+    const gap=key==='大间歇'||(inside&&key==='间歇')?'large':'small'
+    const value=seconds(v)
+    if(!Number.isFinite(value)||value<0||value>86400)throw Error('请检查组内和大组间歇的时长。')
+    if(gaps[field][gap]!=null&&gaps[field][gap]!==value)throw Error('同一类间歇出现多个时长，请分别注明组内休和大组间休。')
+    gaps[field][gap]=value
+    return ','
+  })
+  group.slice(0,-1).forEach((r,j)=>{
+    const gap=bigRest(group,j)?'large':'small'
+    r.restSec=gaps.restSec[gap]??r.restSec
+    r.actualRestSec=gaps.actualRestSec[gap]??null
+  })
+  if(!recording&&gaps.restSec.large==null&&gaps.actualRestSec.large==null)warnings.add('未指定大组间歇，换组时不会倒计时。')
+  return content
+}
+
 export function parseNarrative(raw,{now=new Date(),existing=[]}={}){
   if(!raw.trim())throw Error('请先输入一段训练内容。')
   if(raw.length>3000)throw Error('这段内容太长，请分成单节训练录入。')
@@ -193,42 +233,45 @@ export function parseNarrative(raw,{now=new Date(),existing=[]}={}){
     if(/\d/.test(prefix.replace(/轮\d+,$/,'')))warnings.add('首段距离前还有数字，请核对是否遗漏。')
     sections.forEach((m,i)=>{
       const part=makeRows(m)
-      const rounds=Number(text.slice(0,m.index).match(/轮(\d+),$/)?.[1]||1)
-      if(!rounds||rounds*part.length+rows.length>120)throw Error('分组太多，请检查数字或分开录入。')
-      const group=Array.from({length:rounds*part.length},(_,j)=>({...part[j%part.length]}))
+      const repeat=text.slice(0,m.index).match(/轮(\d+),$/)
+      let rounds=Number(repeat?.[1]||1),size=part.length
       let content=text.slice(m.index+m[0].length,sections[i+1]?.index).replace(/轮\d+,$/,'')
-      let small=null,large=null
-      if(rounds>1){
-        const inside=content.includes('小间歇')
-        content=content.replace(new RegExp('(小间歇|大间歇|间歇|休息|休)[:为是]?('+duration.source+')','g'),(_,key,v)=>{
-          if(key==='大间歇'||(inside&&key==='间歇'))large=seconds(v)
-          else small=seconds(v)
-          return ','
-        })
-        warnings.add('已展开 '+rounds+' 大组，每组 '+part.length+' 趟。请核对大组间歇。')
+      // A count after the distance is a total. A prefix repeats the entire block.
+      const split=content.match(/(?:分(?:成|为)?|共)(\d+)大?组(?:跑|完成)?|(?<![第\d])(\d+)大组(?:跑|完成)?/)
+      if(split)content=content.replace(split[0],',')
+      const per=content.match(/(?:每大?组|(?<![第\d])1大?组)(?:跑|有|为)?(\d+)(?:个|趟|次|组)/)
+      if(split||per){
+        if(per)content=content.replace(per[0],',')
+        rounds=split?Number(split[1]||split[2]):part.length/Number(per[1])
+        size=per?Number(per[1]):part.length/rounds
+        if(repeat||!Number.isInteger(size)||!Number.isInteger(rounds)||size<1||rounds<1||size*rounds!==part.length)
+          throw Error('总趟数与分组不符，请核对大组数 × 每组趟数是否等于 '+part.length+' 趟。')
       }
-      fillSegment(content,group,i<sections.length-1,warnings)
-      if(rounds>1)group.forEach((r,j)=>{
-        if(j===group.length-1)return
-        r.actualRestSec=(j+1)%part.length===0?large:small
-      })
+      if(!rounds||rounds*size+rows.length>120)throw Error('分组太多，请检查数字或分开录入。')
+      const offset=rows.reduce((n,r)=>r.setNo||n,0)
+      const group=Array.from({length:rounds*size},(_,j)=>({...part[0],...(rounds>1?{setNo:offset+1+Math.floor(j/size)}:{})}))
+      if(rounds>1){
+        content=readSetRests(content,group,warnings,existing.length>0)
+      }
+      fillGrouped(content,group,i<sections.length-1,warnings)
       rows.push(...group)
     })
   }else if(existing.length){
-    for(const r of existing)rows.push({label:r.label,distanceM:r.distanceM,kind:r.kind,restSec:r.restSec,timeSec:null,actualRestSec:null})
-    fillSegment(text,rows,false,warnings)
+    for(const r of existing)rows.push({...(r.setNo?{setNo:r.setNo}:{}),label:r.label,distanceM:r.distanceM,kind:r.kind,restSec:r.restSec,timeSec:null,actualRestSec:null})
+    if(rows.some(r=>r.setNo))text=readSetRests(text,rows,warnings,true)
+    fillGrouped(text,rows,false,warnings)
   }else throw Error('还没认出距离和组数。可以写「400米3组」或「3个400米」。')
   if(rows.length>120)throw Error('分组太多，请检查数字或分开录入。')
   const timed=rows.filter(r=>r.timeSec!=null)
   if(timed.length&&timed.length<rows.length)warnings.add('部分组没有用时，空白项可在预览里补填。')
   if(rows.some(r=>r.timeSec&&r.distanceM/r.timeSec>13))warnings.add('有分组用时明显偏短，请检查分秒。')
   if(sections.length>1)warnings.add('有多段训练，请核对不同距离之间的过渡间歇。')
-  const planOnly=!existing.length&&((!timed.length&&!elapsedSec&&rpe==null&&stars==null&&!/实际间歇/.test(text))||/明天|明日|下周|计划跑/.test(text))
+  const planOnly=!existing.length&&((!timed.length&&!elapsedSec&&rpe==null&&stars==null&&!/实际[大小]?间歇/.test(text))||/明天|明日|下周|计划跑/.test(text))
   if(planOnly){
     for(let i=0;i<rows.length;i++){
       const row=rows[i]
       if(row.actualRestSec!=null&&!row.restSec)row.restSec=row.actualRestSec
-      else if(!row.restSec&&i>0&&rows[i-1].distanceM===row.distanceM&&(!rows[i+1]||rows[i+1].distanceM!==row.distanceM))row.restSec=rows[i-1].restSec
+      else if(!row.setNo&&!row.restSec&&i>0&&rows[i-1].distanceM===row.distanceM&&(!rows[i+1]||rows[i+1].distanceM!==row.distanceM))row.restSec=rows[i-1].restSec
       row.actualRestSec=null
     }
   }

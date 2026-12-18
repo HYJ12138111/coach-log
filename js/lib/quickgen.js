@@ -1,3 +1,7 @@
+import { parseDistance, compactSets } from './sets.js'
+import { parseNarrative } from './narrative.js'
+export { parseDistance }
+
 // '400m×8 休90s + 200m×4 休60' -> Rep[]
 const MAX_COUNT = 50
 
@@ -12,14 +16,6 @@ export function parseRest(text) {
   if ((m = t.match(/^(\d+):(\d{1,2})$/))) return Number(m[1]) * 60 + Number(m[2])
   if ((m = t.match(/^(\d+)\s*(?:秒|s)?$/))) return Number(m[1])
   return null
-}
-
-export function parseDistance(label) {
-  const m = label.trim().match(/^(\d+(?:\.\d+)?)\s*(m|米|km|公里|千米)$/i)
-  if (!m) return null
-  const n = Number(m[1])
-  const isKm = /^(km|公里|千米)$/i.test(m[2])
-  return { distanceM: Math.round(isKm ? n * 1000 : n), label: `${m[1]}${isKm ? 'km' : 'm'}` }
 }
 
 function parseSegment(seg) {
@@ -41,6 +37,11 @@ function parseSegment(seg) {
 }
 
 export function parseQuickPlan(text) {
+  if(/大组|小间歇|分(?:成|为)?[一二两三四五六七八九十\d]+组|每组\d+个|[x×*]\s*[（(]/i.test(text)){
+    const {rows}=parseNarrative(text)
+    if(!rows.some(r=>r.setNo))throw Error('请核对大组数、每组趟数和距离。')
+    return rows
+  }
   const segments = String(text || '').split(/[+＋,，、\n]/).map((s) => s.trim()).filter(Boolean)
   if (!segments.length) fail('')
   return segments.flatMap(parseSegment)
@@ -48,6 +49,8 @@ export function parseQuickPlan(text) {
 
 // Rep[] -> '400m×8 休90s + 200m'
 export function summarizeReps(reps) {
+  const summary=compactSets(reps)
+  if(summary)return summary
   const groups = []
   for (const r of reps) {
     const last = groups[groups.length - 1]

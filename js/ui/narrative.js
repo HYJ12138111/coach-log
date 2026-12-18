@@ -1,3 +1,5 @@
+import { setPreview, setHeading } from './sets.js'
+import { bigRest } from '../lib/sets.js'
 import { parseNarrative } from '../lib/narrative.js'
 import { finishSession, startSession, createTemplate, addRep } from '../lib/model.js'
 import { localDate, formatDuration, optionalTime } from '../lib/time.js'
@@ -9,12 +11,13 @@ const example='昨天跑了3个400米，成绩65秒、66秒、67秒，间歇90�
 const planExample='4组400米，休息90秒，再跑2组200米，休息1分钟。'
 const kept=r=>r.change!=='removed'
 const sameWork=(a,b)=>a.length===b.length&&a.every((r,i)=>r.distanceM!=null?r.distanceM===b[i].distanceM:r.label===b[i].label)
+const sameSets=(a,b)=>a.every((r,i)=>r.setNo===b[i].setNo)
 const rating=(max,selected)=>'<option value="">未填</option>'+Array.from({length:max},(_,i)=>
   `<option value="${i+1}" ${selected===i+1?'selected':''}>${i+1}</option>`).join('')
 
 function preview(result,templates,existing,session){
   const {rows,warnings}=result
-  const linked=templates.filter(t=>!t.archived&&sameWork(rows,t.reps))
+  const linked=templates.filter(t=>!t.archived&&sameWork(rows,t.reps)&&sameSets(rows,t.reps))
   const n=rows.filter(r=>r.timeSec!=null).length
   const hasPlan=rows.some(r=>r.restSec)
   const defaultId=linked.find(t=>rows.every((r,i)=>!hasPlan||r.restSec===t.reps[i].restSec))?.id
@@ -23,13 +26,14 @@ function preview(result,templates,existing,session){
     const time=old?.timeSec??r.timeSec
     const gap=old?.actualRestSec??r.actualRestSec
     const label=old?.label||r.label
-    return `<div class="draft-row" data-row="${i}">
-      <div><b>${i+1}</b> ${esc(label)}</div>
+    return `${setHeading(rows,i)}<div class="draft-row" data-row="${i}">
+      <div><b>${i+1}</b> ${esc(label)}${bigRest(rows,i)?'<small class="set-hint">大组间歇</small>':''}</div>
       <input class="draft-time" aria-label="第${i+1}组用时" value="${esc(formatDuration(time))}" placeholder="未填" maxlength="14">
       ${i===rows.length-1?'<small>末组</small>':`<input class="draft-gap" aria-label="第${i+1}组实际间歇" value="${esc(formatDuration(gap))}" placeholder="未填" maxlength="14">`}
     </div>`
   }).join('')
-  return `<div class="draft-heading"><h3>核对课表</h3><span>${rows.length} 组 · 识别出 ${n} 个用时</span></div>
+  return `<div class="draft-heading"><h3>核对课表</h3><span>${rows.length} ${rows.some(r=>r.setNo)?'趟':'组'} · 识别出 ${n} 个用时</span></div>
+    ${setPreview(rows)}
     ${warnings.length?`<div class="draft-warning">${warnings.map(esc).join('<br>')}</div>`:''}
     ${existing.length?'<p>已填的成绩和间歇优先保留，可在下方手动更正。</p>':''}
     ${result.planOnly?'<p>先按训练计划整理。计划间歇不会写入实际间歇，可切换为已完成的训练。</p>':''}
@@ -73,7 +77,7 @@ export function openNarrative({state,student,templates=[],session=null,onFill}){
             <textarea id="draft-text" maxlength="3000" rows="4" placeholder="${esc(existing.length?'成绩65、66、67秒，间歇90秒、85秒，RPE 8':example)}"></textarea>
           </label>
           <div class="row wrap"><button type="button" class="btn small ghost" id="draft-example">试用示例</button>
-            ${session?'':'<button type="button" class="btn small ghost" id="draft-plan">计划示例</button>'}
+            ${session?'':'<button type="button" class="btn small ghost" id="draft-plan">计划示例</button><button type="button" class="btn small ghost" id="draft-sets">分组示例</button>'}
             <button type="button" class="btn primary small" id="draft-parse">自动填写</button></div>
           <p>${existing.length?'按当前组次顺序报成绩即可。':'多段训练请分段写距离、组数、成绩和间歇。'} 末尾写「备注」可保留训练感受。文字在本机解析。</p>
         </section>
@@ -97,6 +101,10 @@ export function openNarrative({state,student,templates=[],session=null,onFill}){
     try{
       result=parseNarrative(input.value,{existing})
       if(existing.length&&!sameWork(existing,result.rows))throw Error('距离或组数与当前课不同。请核对原文，或只写各组用时和间歇。')
+      if(existing.length){
+        if(result.rows.some(r=>r.setNo)&&!sameSets(existing,result.rows))throw Error('大组划分与当前课不同，请核对分组或另存新计划。')
+        result.rows.forEach((r,i)=>{r.setNo=existing[i].setNo;r.restSec=existing[i].restSec})
+      }
       panel.innerHTML=preview(result,templates,existing,session)
       panel.hidden=submit.hidden=false
       edited=false
@@ -111,6 +119,7 @@ export function openNarrative({state,student,templates=[],session=null,onFill}){
   }
   $('#draft-example').onclick=()=>sample(existing.length?'成绩'+existing.map((_,i)=>(65+i%3)+'秒').join('、')+'，间歇90秒，RPE 8':example)
   if(!session)$('#draft-plan').onclick=()=>sample(planExample)
+  if(!session)$('#draft-sets').onclick=()=>sample('8个300米，分两大组，每组4趟，组内休45秒，大组间休3分钟。')
   input.oninput=()=>{panel.hidden=submit.hidden=true;msg.textContent='';edited=false}
   panel.oninput=()=>{edited=true;msg.textContent=''}
   panel.onchange=e=>{if(e.target.matches('#draft-type,#draft-link'))sync()}
