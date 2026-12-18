@@ -82,7 +82,7 @@ export async function refresh() {
 
 export async function showView(name, params = {}) {
   const needsStudent = name === 'record' && !currentStudent()
-  const libraryPage = params.strength ? 'strength' : params.pace ? 'pace' : params.guide || 'library'
+  const libraryPage = params.designer ? 'design' : params.strength ? 'strength' : params.pace ? 'pace' : params.guide || 'library'
   const hash = name === 'record' ? '' : '#' + (name === 'library' ? libraryPage : name)
   if (location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash)
   state.view = name
@@ -152,6 +152,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush() })
   const route = () => {
     const page=location.hash.slice(1)
+    if(page==='design')return showView('library',{designer:true})
     if(page==='pace')return showView('library',{guide:'courses',pace:true})
     if(page==='courses' || page==='technique')return showView('library',{guide:page})
     if(page==='strength')return showView('library',{strength:true})

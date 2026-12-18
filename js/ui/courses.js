@@ -273,6 +273,7 @@ const SES=[
  how:['深水跑：保持跑姿、不触底，心率约比陆上低 10 次','用时间替代距离','痛点不加重为前提'],prog:'—',err:'—',src:'—',pf:R(8,3,4,1,2)}
 ];
 
+export const courseChoices = SES.map(({n,set})=>({n,set}))
 export const count = SES.length
 
 export function mount(root, onPlan, profile={}) {

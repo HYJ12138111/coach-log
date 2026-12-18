@@ -223,6 +223,8 @@ function renderSession() {
       </div>
       <div class="progress"><i style="width:${active.length?complete/active.length*100:0}%"></i></div>
       ${changes.length ? `<p class="changes">${changes.map((c) => `<span class="chg">${esc(c)}</span>`).join(' ')}</p>` : ''}
+      ${template?.design?`<details class="ds-reference"><summary>本课安排 · ${esc(template.design.plan)} 第 ${esc(template.design.week)} 周</summary>
+        <p>${esc(template.design.description)}</p><p>${esc(template.courseSet)}</p></details>`:''}
       <div class="row wrap live-entry"><span class="small muted grow">可一次填入整节课的成绩</span><button class="btn small" type="button" data-action="narrative">${icon('note')} 文字录入</button></div>
       <table class="reps">
         <thead><tr><th>#</th><th>内容（点按修改）</th><th>用时</th><th>即刻心率</th><th>休息末</th><th>参考</th><th>备注</th></tr></thead>

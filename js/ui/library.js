@@ -51,12 +51,18 @@ function editDialog(state, template, used) {
 
 function planHeading(label, courses) {
   return title(label, '跑步计划', `<div class="plan-switch" role="group" aria-label="跑步计划内容">
+    <a class="designer-link" href="#design">${icon('calendar')} 设计训练</a>
     <button data-plan="mine" aria-pressed="${!courses}">我的计划</button>
     <button data-plan="courses" aria-pressed="${courses}">中长跑课程</button>
   </div>`)
 }
 
 export async function render(container, state, params = {}) {
+  if(params.designer){
+    const {mount}=await import('./designer.js')
+    if(container.isConnected)await mount(container,state,params)
+    return
+  }
   const student = currentStudent()
   const technique = params.guide === 'technique'
   const courses = params.guide === 'courses'
@@ -197,6 +203,7 @@ export async function render(container, state, params = {}) {
       return showView('record', { templateId: t.id })
     }
     if (b.dataset.libraryCompare) return showView('compare', { templateId: t.id })
+    if (b.dataset.libraryEdit && t.design) return showView('library',{designer:true,edit:t.id})
     if (b.dataset.libraryEdit) return editDialog(state, t, sessions.some((s) => s.templateId === t.id))
     if (b.dataset.libraryArchive) {
       if (!confirm(`从计划库删除「${t.name}」？所有学生的训练记录都会保留，可在「已归档」恢复计划。`)) return
