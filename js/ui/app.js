@@ -57,7 +57,7 @@ async function renderBanners() {
     parts.push('<div class="banner warn" data-banner="install"><span>Safari 分享 → 添加到主屏幕。请固定从同一入口使用并定期备份。</span></div>')
   }
   const sessions = await state.db.getAll('sessions')
-  if (sessions.length) {
+  if (sessions.some(s=>s.status!=='deleted')) {
     const last = state.settings.lastBackupAt
     const days = last ? Math.floor((Date.now() - Date.parse(last)) / 86400000) : null
     if (days === null || days >= BACKUP_WARN_DAYS) {
@@ -159,6 +159,7 @@ async function boot() {
   }
   window.addEventListener('hashchange', route)
   matchMedia('(max-width:700px)').addEventListener?.('change',()=>{
+    if(document.querySelector('.correction[open]'))return
     if(state.view==='overview'||state.view==='compare')showView(state.view,state.params)
   })
   await route()

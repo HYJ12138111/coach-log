@@ -7,6 +7,21 @@ const r1 = (n) => (n == null ? null : round1(n))
 // only reps exactly as planned: added (多跑), modified and removed reps are not comparable
 const comparable = (r) => r.kind === 'timed' && r.change == null && r.origin != null && r.timeSec != null
 
+export function actualTimes(session) {
+  const reps = session.reps.filter(r => r.change !== 'removed')
+  const gaps = reps.slice(0, -1).map(r => r.actualRestSec).filter(Number.isFinite)
+  const complete = reps.length > 0 && reps.every(r => Number.isFinite(r.timeSec)) && gaps.length === reps.length - 1
+  const sum = xs => xs.reduce((a, b) => a + b, 0)
+  const calculated = complete ? Math.round((sum(reps.map(r=>r.timeSec))+sum(gaps))*100)/100 : null
+  return {
+    elapsed: session.elapsedSec ?? calculated,
+    manual: session.elapsedSec != null,
+    restAvg: gaps.length ? Math.round(mean(gaps)*100)/100 : null,
+    restCount: gaps.length,
+    gapCount: Math.max(0, reps.length-1)
+  }
+}
+
 export function sessionStats(session) {
   const reps = session.reps.filter(comparable)
   const times = reps.map((r) => r.timeSec)
@@ -16,6 +31,7 @@ export function sessionStats(session) {
   const rec = reps.filter((r) => r.hrEnd != null && r.hrRecover != null).map((r) => r.hrEnd - r.hrRecover)
   return {
     count: times.length,
+    actual: actualTimes(session),
     avg: times.length ? Math.round(mean(times) * 100) / 100 : null,
     best: times.length ? Math.min(...times) : null,
     worst: times.length ? Math.max(...times) : null,

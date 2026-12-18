@@ -1,3 +1,4 @@
+import { bindHistory, journal, planTitle } from './history.js'
 import { sessionsFor } from '../lib/model.js'
 import { sessionStats } from '../lib/stats.js'
 import { lineChartSVG } from '../lib/chart.js'
@@ -13,7 +14,7 @@ function mondayOf(dateStr) {
   return localDate(dt)
 }
 
-export async function render(container, state) {
+export async function render(container, state, params={}) {
   const student = currentStudent()
   const all = student ? await state.db.sessionsByStudent(student.id) : []
   const done = all.filter((s) => s.status === 'done').sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1))
@@ -34,7 +35,7 @@ export async function render(container, state) {
     const withAvg = stats.filter((x) => x.st.avg != null)
     const best = withAvg.length ? withAvg.reduce((a, b) => (b.st.avg < a.st.avg ? b : a)) : null
     const last = stats[stats.length - 1]
-    return { id, name: templates.get(id)?.name || '（已删除的计划）', count: hist.length, last, best }
+    return { id, name: planTitle(templates.get(id)), count: hist.length, last, best }
   }).sort((a, b) => (a.last.s.startedAt < b.last.s.startedAt ? 1 : -1))
 
   const rpeSessions = done.filter((s) => s.rpe != null).slice(-10)
@@ -45,6 +46,7 @@ export async function render(container, state) {
     ${title(student?'OVERVIEW　 /　'+esc(student.name):'OVERVIEW','训练总览')}
     ${student?'':'<section class="banner">此浏览器还没有可用的学生档案。<a href="#settings">添加学生或恢复备份</a></section>'}
     ${stats([['本周训练',perWeek[3],'次'],['近 4 周训练',perWeek.reduce((a,b)=>a+b,0),'次'],['已练计划',plans.length,'份'],['最近一次 RPE',lastRpe??'—']])}
+    ${student?journal(all,templates,params.trash):''}
     <div class="history-grid">
     <section class="card">
       <h3>近 4 周课次</h3>
@@ -63,6 +65,8 @@ export async function render(container, state) {
         </tr>`).join('')}</tbody></table>` : '<p class="muted">还没有完成的训练课。</p>'}
     </section>`
 
+  bindHistory(container,state,all,templates)
+  if(params.history)container.querySelector('#journal')?.scrollIntoView({block:'start'})
   container.addEventListener('click', (e) => {
     const b = e.target.closest('[data-overview-compare]')
     if (b) showView('compare', { templateId: b.dataset.overviewCompare })

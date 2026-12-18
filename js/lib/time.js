@@ -41,3 +41,13 @@ export function localDate(d) {
 export function localTime(d) {
   return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
+
+// A blank is unknown, while an explicit zero means continuous running.
+export function optionalTime(raw, label, allowZero = false) {
+  const text = String(raw ?? '').trim().replace(/秒$/, '')
+  if (!String(raw ?? '').trim()) return null
+  if (allowZero && /^(?:0+:){0,2}0+(?:\.0+)?$/.test(text)) return 0
+  const seconds = parseDuration(text)
+  if (seconds == null) throw new Error(label + '请填秒数或分:秒')
+  return seconds
+}

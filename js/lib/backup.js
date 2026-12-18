@@ -1,3 +1,4 @@
+import { actualTimes } from './stats.js'
 import { localDate } from './time.js'
 
 export const BACKUP_VERSION = 1
@@ -23,12 +24,14 @@ const CLEAN = {
   templates: (t) => ({ ...t, reps: reps(t.reps, cleanPlanRep) }),
   sessions: (s) => ({
     ...s,
+    elapsedSec: num(s.elapsedSec),
     rpe: num(s.rpe),
     stars: num(s.stars),
     reps: reps(s.reps, (r) => ({
       ...cleanPlanRep(r),
       origin: num(r.origin),
       timeSec: num(r.timeSec),
+      actualRestSec: num(r.actualRestSec),
       hrEnd: num(r.hrEnd),
       hrRecover: num(r.hrRecover),
       original: r.original && typeof r.original === 'object' ? cleanPlanRep(r.original) : null
@@ -68,12 +71,14 @@ const CHANGE_TEXT = { added: '新增', removed: '删除', modified: '修改' }
 export function sessionsToCSV(sessions, students, templates) {
   const sName = new Map(students.map((x) => [x.id, x.name]))
   const tName = new Map(templates.map((x) => [x.id, x.name]))
-  const rows = [['日期', '学生', '计划', '第几组', '内容', '距离m', '休息s', '用时s', '即刻心率', '休息末心率', '改动', 'RPE', '状态星级', '本课备注']]
-  const sorted = [...sessions].sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1))
+  const rows = [['日期', '学生', '计划', '第几组', '内容', '距离m', '计划休息s', '用时s', '实际间歇s', '整课用时s', '即刻心率', '休息末心率', '改动', 'RPE', '状态星级', '本课备注']]
+  const sorted = sessions.filter((s) => s.status !== 'deleted').sort((a, b) => (a.startedAt < b.startedAt ? -1 : 1))
   for (const s of sorted) {
+    const last = s.reps.filter(r=>r.change!=='removed').at(-1)
+    const {elapsed} = actualTimes(s)
     s.reps.forEach((r, i) => {
       rows.push([s.date, sName.get(s.studentId) ?? '', tName.get(s.templateId) ?? '', i + 1, r.label, r.distanceM, r.restSec,
-        r.change === 'removed' ? null : r.timeSec, r.hrEnd, r.hrRecover, CHANGE_TEXT[r.change] ?? '', s.rpe, s.stars, s.note])
+        r.change === 'removed' ? null : r.timeSec, r.change==='removed'||r===last?null:r.actualRestSec, elapsed, r.hrEnd, r.hrRecover, CHANGE_TEXT[r.change] ?? '', s.rpe, s.stars, s.note])
     })
   }
   return '﻿' + rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n'

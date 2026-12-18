@@ -2,7 +2,7 @@ import {
   createTemplate, startSession, updateRepResult, editRep, addRep, removeRep, restoreRep,
   listChanges, finishSession, saveAsNewTemplate, sessionsFor, sessionNumber, cleanRep
 } from '../lib/model.js'
-import { parseDuration, formatDuration, localTime } from '../lib/time.js'
+import { parseDuration, formatDuration, localTime, optionalTime } from '../lib/time.js'
 import { parseQuickPlan, summarizeReps } from '../lib/quickgen.js'
 import { esc, el } from './dom.js'
 import { icon } from './visual.js'
@@ -83,6 +83,7 @@ async function renderStart(container, state, student) {
       <p>调出已有计划，或在场边逐组记录。</p>
       <button class="btn primary" data-action="blank-start">${icon('plus')} 空白开课</button>
       <button class="btn soft" data-action="strength">${icon('weight')} 力量跟练</button>
+      <button class="btn soft" data-action="history">${icon('calendar')} 训练历史</button>
     </section>
     <div class="home-grid">
       <section class="card recent">
@@ -125,6 +126,7 @@ async function renderStart(container, state, student) {
     if (t) return begin(templates.find((x) => x.id === t.dataset.startTemplate))
     const a = e.target.closest('[data-action]')?.dataset.action
     if (a === 'strength') return showView('library', {strength:true})
+    if (a === 'history') return showView('overview',{history:true})
     if (a === 'plans') return showView('library')
     if (a === 'blank-start') return begin(null)
     if (a === 'quick-start') {
@@ -356,27 +358,93 @@ function editDialog(index) {
   d.querySelector('#edit-label').focus()
 }
 
-function finishDialog() {
+function finishResults(s) {
+  const last=s.reps.filter(r=>r.change!=='removed').at(-1)
+  return `<section class="finish-times">
+    <h3>实际用时与间歇</h3>
+    <p class="small muted">填秒数或分:秒。间歇指本组结束到下组开始，连续跑填 0，未记录可留空。</p>
+    <div class="finish-grid"><small>组次</small><small>实际用时</small><small>组后实际间歇</small></div>
+    ${s.reps.map((r,i)=>r.change==='removed'?'':`<div class="finish-grid" data-result-index="${i}">
+      <span>${i+1} · ${esc(r.label)}</span>
+      <input aria-label="第${i+1}组实际用时" class="finish-time" placeholder="分:秒或秒" maxlength="14" value="${esc(formatDuration(r.timeSec))}">
+      ${r===last?'<small>末组无间歇</small>':`<input aria-label="第${i+1}组实际间歇" class="finish-rest" placeholder="计划 ${esc(r.restSec)} 秒" maxlength="14" value="${esc(formatDuration(r.actualRestSec))}">`}
+    </div>`).join('')}
+    <label>整课用时（含间歇，可选）<input id="finish-total" placeholder="留空时按完整分组和间歇合计" maxlength="14" value="${esc(formatDuration(s.elapsedSec))}"></label>
+  </section>`
+}
+
+function readFinishResults(d,s,now) {
+  const read=(field,label,zero=false)=>{
+    if(!field)return null
+    try{return optionalTime(field.value,label,zero)}
+    catch(err){field.classList.add('invalid');field.focus();throw err}
+  }
+  d.querySelectorAll('.invalid').forEach(x=>x.classList.remove('invalid'))
+  const reps=s.reps.slice()
+  for(const row of d.querySelectorAll('[data-result-index]')){
+    const i=Number(row.dataset.resultIndex)
+    const timeSec=read(row.querySelector('.finish-time'),'第'+(i+1)+'组用时')
+    const actualRestSec=read(row.querySelector('.finish-rest'),'第'+(i+1)+'组间歇',true)
+    reps[i]={...reps[i],timeSec,actualRestSec,done:timeSec!==null||(reps[i].kind==='check'&&reps[i].done)}
+  }
+  return {...s,reps,elapsedSec:read(d.querySelector('#finish-total'),'整课用时'),updatedAt:now.toISOString()}
+}
+
+async function finishDialog() {
+  const invalid=ctx.container.querySelector('input.invalid')
+  if(invalid){invalid.focus();toast('请先修正标红的输入');return}
   const s = ctx.session
   const isNew = !s.templateId
   const changes = isNew ? [] : listChanges(s)
   if (!s.reps.some((r) => r.change !== 'removed')) { toast('还没有任何一组'); return }
-  const d = el(`<div class="dialog"><form class="card">
-    <h2>完成本课</h2>
-    ${isNew ? `<label class="row">计划名称 <input id="plan-name" class="grow" value="${esc(summarizeReps(s.reps))}" maxlength="30"></label>
-      <p class="muted">这节课的内容会存进计划库，下次可直接调出。</p>` : ''}
+  if(ctx.finishing)return
+  const owner=ctx
+  owner.finishing=true
+  const shape=reps=>JSON.stringify(reps.map(cleanRep))
+  let matching=[]
+  try {
+    if(isNew)matching=(await owner.state.db.getAll('templates')).filter(t=>!t.archived&&shape(t.reps)===shape(s.reps))
+  } catch(err){owner.finishing=false;toast(err.message);return}
+  if(owner!==ctx||!owner.container.isConnected)return
+  const d = el(`<div class="dialog finish-dialog"><form class="card">
+    <div class="row"><h2 class="grow">完成本课</h2><button type="button" class="btn ghost small" data-action="close-finish">取消</button></div>
+    ${matching.length?`<label>相同内容的计划<select id="finish-existing">${matching.map(t=>`<option value="${esc(t.id)}">计入「${esc(t.name)}」的对比</option>`).join('')}<option value="">另建计划</option></select></label>`:''}
+    ${isNew ? `<div id="finish-new"><label class="row">计划名称 <input id="plan-name" class="grow" value="${esc(summarizeReps(s.reps))}" maxlength="30"></label>
+      <p class="muted">这节课的内容会存进计划库，下次可直接调出。</p></div>` : ''}
     ${changes.length ? `<p>本课有改动：${changes.map((c) => `<span class="chg">${esc(c)}</span>`).join(' ')}</p>
       <label class="row"><input type="radio" name="save-mode" value="minor" checked style="min-height:auto;width:22px;height:22px"> 保存为本课小改动（计划不变，仍计入「${esc(ctx.template.name)}」的对比）</label>
       <label class="row"><input type="radio" name="save-mode" value="new" style="min-height:auto;width:22px;height:22px"> 另存为新计划（大改，单独对比）</label>
       <label class="row">新计划名称 <input id="new-plan-name" class="grow" value="${esc(summarizeReps(s.reps.filter((r) => r.change !== 'removed')))}" maxlength="30"></label>` : ''}
-    <div class="row">
+    ${finishResults(s)}
+    <div class="row finish-save">
       <button class="btn primary" type="submit" data-action="confirm-finish">确认完成</button>
       <span class="grow"></span>
-      <button class="btn ghost" type="button" data-action="cancel">继续记录</button>
+      <button class="btn ghost" type="button" data-action="cancel">保存后继续</button>
     </div>
   </form></div>`)
-  d.addEventListener('click', (e) => { if (e.target.closest('[data-action="cancel"]') || e.target === d) d.remove() })
-  let saving = false
+  const existing=d.querySelector('#finish-existing')
+  if(existing){
+    existing.onchange=()=>{d.querySelector('#finish-new').hidden=!!existing.value}
+    existing.onchange()
+  }
+  let saving = false,dirty = false
+  d.oninput=()=>{dirty=true}
+  d.addEventListener('click', async e=>{
+    if(!saving&&e.target.closest('[data-action="close-finish"]')){
+      if(dirty&&!confirm('放弃本次确认页的修改，返回记录？'))return
+      owner.finishing=false
+      d.remove()
+      return
+    }
+    if(saving||!e.target.closest('[data-action="cancel"]'))return
+    saving=true
+    try {
+      await save(readFinishResults(d,owner.session,now()))
+      owner.finishing=false
+      d.remove()
+      renderSession()
+    } catch(err){toast(err.message)}finally{saving=false}
+  })
   d.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault()
     if (saving) return
@@ -385,18 +453,28 @@ function finishDialog() {
     const t = now()
     const mode = d.querySelector('input[name="save-mode"]:checked')?.value || 'minor'
     let name = null
-    if (isNew) name = d.querySelector('#plan-name').value
+    const linked=matching.find(x=>x.id===existing?.value)
+    if (isNew) name = linked?.name||d.querySelector('#plan-name').value
     else if (mode === 'new') name = d.querySelector('#new-plan-name').value
     if (name !== null && !name.trim()) { toast('请给计划起个名字'); return }
     saving = true
     d.querySelector('[data-action="confirm-finish"]').disabled = true
-    if (name !== null) {
-      const res = saveAsNewTemplate(session, name, t)
-      await db.put('templates', res.template)
-      session = res.session
+    try {
+      session=readFinishResults(d,session,t)
+      let template=null
+      if (name !== null) {
+        const res = saveAsNewTemplate(session, name, t)
+        if (!linked) template=res.template
+        session=linked?{...res.session,templateId:linked.id}:res.session
+      }
+      session=finishSession(session,session,t)
+      await db.revise('sessions',owner.session,session,template)
+    } catch(err) {
+      toast(err.message)
+      saving=false
+      d.querySelector('[data-action="confirm-finish"]').disabled=false
+      return
     }
-    session = finishSession(session, { rpe: session.rpe, stars: session.stars, note: session.note }, t)
-    await db.put('sessions', session)
     stopTimer()
     d.remove()
     toast('本课已保存')

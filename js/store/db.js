@@ -41,6 +41,28 @@ function wrap(idb) {
       await done(tx)
       return obj
     },
+    // Commit a correction and any new plan together. A second tab must not
+    // silently overwrite a newer edit or restore a deleted entry.
+    async revise(name, previous, next, newTemplate = null) {
+      const tx = idb.transaction(newTemplate ? [...new Set([name, 'templates'])] : [name], 'readwrite')
+      const collection = tx.objectStore(name)
+      const read = collection.get(previous.id)
+      let stale = false
+      read.onsuccess = () => {
+        if (!read.result || previous.id !== next.id || read.result.updatedAt !== previous.updatedAt ||
+            read.result.status !== previous.status) {
+          stale = true
+          tx.abort()
+          return
+        }
+        collection.put(next)
+        if (newTemplate) tx.objectStore('templates').add(newTemplate)
+      }
+      try { await done(tx) } catch (err) {
+        if (stale) throw new Error('这条记录已经变化，请刷新后重新查看。')
+        throw err
+      }
+    },
     async delete(name, id) {
       const tx = idb.transaction(name, 'readwrite')
       tx.objectStore(name).delete(id)
