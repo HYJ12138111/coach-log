@@ -9,6 +9,7 @@ export function cleanRep(rep) {
     label: String(rep.label ?? '').trim(),
     distanceM: rep.distanceM == null || rep.distanceM === '' ? null : Number(rep.distanceM),
     ...(Number.isSafeInteger(rep.setNo)&&rep.setNo>0?{setNo:rep.setNo}:{}),
+    ...(['身体练习','力量训练'].includes(rep.exerciseType)?{exerciseType:rep.exerciseType}:{}),
     restSec: Number(rep.restSec) || 0,
     kind: rep.kind === 'check' ? 'check' : 'timed'
   }

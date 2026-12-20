@@ -1,3 +1,4 @@
+import {physicalButtons,openPhysical} from './physical.js'
 import {moves} from '../lib/exercises.js'
 import {esc} from './dom.js'
 import {build,describe,clock} from '../lib/designer.js'
@@ -16,6 +17,7 @@ export function mountBlank(box,session,apply){
     <summary>${hasRows?'拖拽追加训练段':'拖拽编排'}<small>点按添加 · 拖动 ⠿ 排序</small></summary>
     <div class="blank-pad">
       <div class="ds-add ds-line">${['热身','训练','恢复','放松','重复','动作'].map(k=>`<button type="button" data-add="${k}">＋${k}</button>`).join('')}</div>
+      ${physicalButtons()}
       <div id="ds-steps"></div><datalist id="ds-moves"></datalist>
       <div class="ds-line blank-submit"><output class="spacer" aria-live="polite"></output>
         <button class="blue" type="button" data-apply>${hasRows?'追加到本课':'加入本课'}</button></div>
@@ -41,6 +43,12 @@ export function mountBlank(box,session,apply){
     panel.innerHTML=stepCards(draft.steps)||'<div class="blank-drop">把上方训练段拖到这里<br><small>选「重复」可设置趟数和间歇</small></div>'
     preview()
   }
+  for(const b of box.querySelectorAll('[data-physical]'))b.onclick=()=>openPhysical(b.dataset.physical,'加入编排',({steps})=>{
+    const start=draft.steps.length
+    draft.steps.push(...steps)
+    redraw()
+    requestAnimationFrame(()=>panel.querySelector('[data-path="'+start+'"]')?.scrollIntoView({block:'center'}))
+  })
   bindSteps(box,draft,redraw,preview)
   button.onclick=async()=>{
     if(button.disabled)return

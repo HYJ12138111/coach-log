@@ -7,7 +7,7 @@ export const timed=(type,sec)=>({type,unit:'时间',value:clock(sec)})
 export const distance=m=>({type:'训练',unit:'距离',value:m/1000})
 export const movement=()=>({type:'动作',name:'',unit:'次数',value:10,weight:0,sets:3,rest:60})
 export const repeat=(count,parts)=>({type:'重复',count,parts,skip:true})
-export const starter=(sport)=>sport==='力量训练'?[movement()]:[timed('热身',600),repeat(4,[distance(400),timed('恢复',90)]),timed('放松',600)]
+export const starter=(sport)=>sport!=='跑步'?[{...movement(),exerciseType:sport}]:[timed('热身',600),repeat(4,[distance(400),timed('恢复',90)]),timed('放松',600)]
 
 export function fromRows(rows){
   const steps=[]
@@ -35,8 +35,14 @@ export function build(d){
   const reps=[],bars=[]
   let seconds=0,meters=0,partial=false,setNo=0
   const multi=d.steps.filter(s=>s.parts).length>1
+  let lastAction
   function add(s,group){
     const action=s.type==='动作'
+    if(action&&lastAction?.exerciseType&&reps.length){
+      reps.at(-1).restSec=+lastAction.rest
+      seconds+=+lastAction.rest
+    }
+    lastAction=action?s:null
     const n=action?check(s.sets,50):1
     const sec=s.unit==='时间'?parseDuration(s.value):0
     const m=s.unit==='距离'?Math.round(+s.value*1000):0
@@ -62,6 +68,7 @@ export function build(d){
     for(let j=0;j<n;j++){
       if(reps.length>=240)throw Error('单节课最多 240 条记录，请拆分课程')
       reps.push({label,distanceM:m||null,kind:s.type==='训练'||m?'timed':'check',restSec:j<n-1?+s.rest:0,
+        ...(action&&s.exerciseType?{exerciseType:s.exerciseType}:{}),
         ...(group&&multi?{setNo:group}:{})})
       bars.push(action?50:s.type==='训练'?95:s.type==='恢复'?15:42)
     }
@@ -87,6 +94,6 @@ export function describe(steps){
   return steps.map(s=>{
     if(s.parts)return s.count+' × ('+describe(s.parts)+')'+(s.skip&&s.parts.at(-1)?.type==='恢复'?' 末趟不休':'')
     const value=s.unit==='自由'?'自由':s.value+(s.unit==='距离'?'km':s.unit==='次数'?'次':'')
-    return (s.name||s.type)+' '+value+(s.sets?' × '+s.sets+'组'+(+s.weight?' · '+s.weight+'kg':'')+(+s.rest?' · 休'+s.rest+'秒':''):'')+(s.metric&&s.metric!=='不设置'?' '+(s.metric.startsWith('%')?s.metric+' '+s.goal:s.low+'–'+s.high+(s.metric==='配速'?'/km':' bpm')):'')
+    return (s.name||s.type)+(s.side?' 每侧 ':' ')+value+(s.sets?' × '+s.sets+'组'+(+s.weight?' · '+s.weight+'kg':'')+(+s.rest?' · 休'+s.rest+'秒':''):'')+(s.metric&&s.metric!=='不设置'?' '+(s.metric.startsWith('%')?s.metric+' '+s.goal:s.low+'–'+s.high+(s.metric==='配速'?'/km':' bpm')):'')
   }).join(' / ')
 }

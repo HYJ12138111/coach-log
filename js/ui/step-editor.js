@@ -25,7 +25,7 @@ export function stepCards(steps,prefix=''){
     const tools=button('up','↑','上移')+button('down','↓','下移')+button('copy','复制')+
       (prefix?button('out','移出'):!s.parts?button('group','编组'):'')+button('remove','×','删除训练段')
     return `<article class="ds-step ${s.parts?'ds-group':''}" data-path="${path}" data-type="${esc(s.type)}">
-      <div class="ds-line ds-row"><b class="ds-grip" title="拖动排序">⠿</b>${title}<div class="ds-actions">${tools}</div></div>
+      <div class="ds-line ds-row"><b class="ds-grip" title="拖动排序">⠿</b>${s.exerciseType?'<small class="phys-tag">'+esc(s.exerciseType)+'</small>':''}${title}<div class="ds-actions">${tools}</div></div>
       ${s.parts?`<div class="ds-inside">${stepCards(s.parts,path+'.')}</div>
         <div class="ds-line">${button('train','＋ 训练')+button('rest','＋ 恢复')}
         ${s.parts.at(-1)?.type==='恢复'?`<label><input data-key="skip" type="checkbox" ${s.skip?'checked':''}> 末趟跳过恢复</label>`:''}</div>`
@@ -55,9 +55,9 @@ export function bindSteps(dlg,d,redraw,preview){
     else preview()
   }
   panel.oninput=update
-  const train=()=>d.sport==='跑步'?distance(400):movement()
+  const train=()=>d.sport==='跑步'?distance(400):{...movement(),exerciseType:d.sport}
   const recovery=()=>timed('恢复',60)
-  const factories={热身:()=>timed('热身',600),训练:train,恢复:recovery,放松:()=>timed('放松',600),动作:movement,重复:()=>repeat(4,[train(),recovery()])}
+  const factories={热身:()=>timed('热身',600),训练:train,恢复:recovery,放松:()=>timed('放松',600),动作:()=>({...movement(),exerciseType:d.sport==='跑步'?'力量训练':d.sport}),重复:()=>repeat(4,[train(),recovery()])}
   dlg.addEventListener('click',e=>{
     const b=e.target.closest('[data-add],[data-op]')
     if(!b)return

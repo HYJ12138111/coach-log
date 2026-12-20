@@ -202,3 +202,59 @@ body:has(.ds-edit[open]){overflow:hidden}
  .blank-editor .ds-step .ds-counter input{width:45px}
  .blank-editor .ds-counter button{padding-inline:7px}
 }
+
+/* A shared picker for standalone workouts and additions to a running session. */
+.phys-buttons,.phys-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.phys-buttons{margin:13px 0}
+.phys-buttons button,.phys-tabs button,.phys-source button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;color:var(--accent);background:#eef6fa;border:1px solid #cddfe7;font-size:15px;font-weight:600;padding:5px}
+.ds .phys-buttons button{color:#b8e6f4;border-color:#475d7b;background:#203551}
+.ds .phys-buttons button:last-child{color:#f2caff;background:#342c4a;border-color:#5c4977}
+.ds .phys-buttons button:hover{background:#3b4e71}
+.ds .phys-tag{color:#e0beef;font-size:12px}
+.ds .phys-tag+[data-key=name]{flex:1;min-width:105px}
+body:has(.phys-picker[open]){overflow:hidden}
+.phys-picker{margin:auto;width:min(660px,94vw);max-width:none;max-height:none;padding:0;border:0;border-radius:18px;background:#f2f6f8;box-shadow:0 18px 90px #08182f55;color:var(--ink);overscroll-behavior:contain}
+.phys-picker::backdrop{background:#041728b8;backdrop-filter:blur(3px)}
+.phys-picker form{display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:90dvh;grid-template-columns:minmax(0,1fr)}
+.phys-picker header,.phys-picker footer{padding:14px 21px;background:white}
+.phys-picker header{border-bottom:1px solid var(--line);padding-top:8px}
+.phys-picker h2{font-size:20px}
+.phys-picker [data-close]{width:44px;height:44px;font-size:26px;color:var(--muted)}
+.phys-tabs{background:#e8f0f4;border-radius:10px;padding:4px;gap:4px;margin-top:6px}
+.phys-tabs button{border:0;background:transparent;color:var(--muted)}
+.phys-tabs [aria-pressed=true]{background:var(--navy);color:white;box-shadow:0 2px 6px #0a2d421a}
+.phys-body{padding:16px 21px;overflow-y:auto;overscroll-behavior:contain}
+.phys-source{display:flex;align-items:flex-end;gap:10px}
+.phys-source label,.phys-picker fieldset label{display:grid;gap:4px;color:var(--muted);font-size:13px;min-width:0}
+.phys-source button{padding-inline:12px;min-height:46px;flex:none;background:white}
+.phys-source select,.phys-picker input{width:100%;color:var(--ink);font-size:16px}
+.phys-intro{color:var(--muted);font-size:14px;line-height:1.6;margin:12px 0}
+.phys-list{display:grid;gap:10px}
+.phys-list article{padding:13px 15px 15px;background:white;border-radius:12px;border:1px solid var(--line)}
+.phys-name{display:flex;gap:9px;align-items:center}
+.phys-name input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--accent)}
+.phys-name small{margin-left:auto;max-width:45%;font-size:13px;text-align:right}
+.phys-list article>small{display:block;font-size:13px;margin:4px 0 0 29px}
+.phys-picker fieldset{min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border:0;padding:0;margin:11px 0 0}
+.phys-picker fieldset:disabled{display:none}
+.phys-picker fieldset input{padding:4px 6px;min-height:42px;font-variant-numeric:tabular-nums;text-align:center;background:#f8fbfc}
+.phys-picker footer{border-top:1px solid var(--line)}
+.phys-picker footer small{display:block;font-size:12px}
+.phys-picker [role=alert]{color:var(--bad)}
+.phys-pick{margin-top:12px}
+.phys-found{max-height:24dvh;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(212px,100%),1fr));gap:5px;margin-top:8px}
+.phys-found button{text-align:left;background:white;border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:9px;font-size:14px}
+.phys-found button small{display:block}
+.phys-found [aria-pressed=true]{background:#d9edf6;border-color:var(--accent);color:var(--accent)}
+@media(max-width:700px){
+ .phys-picker{width:100%;height:96dvh;margin:auto auto 0;border-radius:16px 16px 0 0}
+ .phys-picker form{height:100%;max-height:none}
+ .phys-picker header,.phys-picker footer,.phys-body{padding:10px 14px}
+ .phys-picker footer{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+ .phys-list article{padding:11px}
+ .phys-picker fieldset{gap:6px}
+ .phys-picker fieldset label{font-size:12px}
+ .phys-picker footer .btn{font-size:14px;padding-inline:12px}
+ .phys-buttons button{font-size:14px;gap:3px}
+ .phys-buttons .ico{display:none}
+}

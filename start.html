@@ -15,7 +15,7 @@
   <main>
     <h1>场边训练记录</h1>
     <p id="status" role="status">正在检查更新，训练记录会保留在当前浏览器。</p>
-    <button id="retry" hidden>重试</button><a id="open" href="./?v=23">直接打开</a>
+    <button id="retry" hidden>重试</button><a id="open" href="./?v=24">直接打开</a>
   </main>
   <script>
   // This distinct path bypasses the old workers' ignoreSearch rule for the home page.
@@ -51,7 +51,7 @@
     sw.addEventListener('message',e=>{
       if(e.source!==sw.controller) return
       currentVersion=Number(e.data?.release)
-      if(currentVersion>=23) go()
+      if(currentVersion>=24) go()
     })
     sw.addEventListener('controllerchange',check)
     check()
@@ -68,7 +68,7 @@
       // The installer calls skipWaiting after the cache is complete. Avoid
       // competing activation messages when the home page already started it.
       const latest=existing.installing || existing.waiting || existing.active
-      if(workerVersion(latest)<23)await sw.register('./sw.js?v=23',{updateViaCache:'none'})
+      if(workerVersion(latest)<24)await sw.register('./sw.js?v=24',{updateViaCache:'none'})
       check()
     }
     update().catch(fail)

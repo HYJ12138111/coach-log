@@ -1,3 +1,4 @@
+import {physicalButtons,openPhysical} from './physical.js'
 import {bindDrag} from './drag.js'
 import {mountBlank,clearDraft} from './blank.js'
 import { restLabel, setHeading } from './sets.js'
@@ -86,11 +87,13 @@ async function renderStart(container, state, student) {
     <section class="hero">
       <div class="kicker">TRAINING　 /　今日训练</div>
       <h1>${esc(student.name)}的训练课</h1>
-      <p>写一段训练内容，自动填写成绩和间歇。</p>
+      <p>文字录入跑课，也可以选一套身体练习或力量训练。</p>
       <div class="record-actions">
       <button class="btn primary" data-action="narrative">${icon('note')} 文字录入</button>
       <button class="btn soft" data-action="blank-start">${icon('plus')} 空白开课</button>
-      <button class="btn soft" data-action="strength">${icon('weight')} 力量跟练</button>
+      <button class="btn soft" data-physical="0">${icon('person')} 身体练习</button>
+      <button class="btn soft" data-physical="1">${icon('weight')} 力量训练</button>
+      <button class="btn soft" data-action="strength">${icon('play')} 3D 跟练</button>
       <button class="btn soft" data-action="history">${icon('calendar')} 训练历史</button>
       </div>
     </section>
@@ -120,15 +123,17 @@ async function renderStart(container, state, student) {
     try { const reps = parseQuickPlan(input.value); out.textContent = `共 ${reps.length} ${reps.some(r=>r.setNo)?'趟':'组'}：${summarizeReps(reps)}` } catch (e) { out.textContent = e.message }
   })
   let starting = false
-  const begin = async (template, extraReps = []) => {
+  const begin = async (template, extraReps = [], course=null) => {
     if (starting) return
     starting = true
     let s = startSession({ student, template, now: now() })
     extraReps.forEach((r, i) => { s = addRep(s, r, i, now()) })
-    await state.db.put('sessions', s)
-    await showView('record')
+    if(course)s={...s,blankTitle:course.title,blankNotes:[course.description]}
+    try{await state.db.put('sessions', s);await showView('record')}finally{starting=false}
   }
   container.addEventListener('click', async (e) => {
+    const physical=e.target.closest('[data-physical]')
+    if(physical)return openPhysical(physical.dataset.physical,'开始记录',course=>begin(null,course.reps,course))
     const t = e.target.closest('[data-start-template]')
     const example=e.target.closest('[data-example]')
     if(example){input.value=example.dataset.example;input.dispatchEvent(new Event('input'));input.focus();return}
@@ -164,7 +169,8 @@ function repRow(r, i, currentIndex) {
       : `<td><input class="time num" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${esc(formatDuration(r.timeSec))}" aria-label="第${i + 1}组用时" placeholder="用时"></td>
          <td><input class="hr hr-end num" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${esc(r.hrEnd)}" aria-label="第${i + 1}组即刻心率" placeholder="即刻"></td>
          <td><input class="hr hr-rec num" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="${esc(r.hrRecover)}" aria-label="第${i + 1}组休息末心率" placeholder="休息末"></td>`
-  const heading=setHeading(ctx.session.reps,i)
+  const heading=r.exerciseType&&r.exerciseType!==ctx.session.reps[i-1]?.exerciseType?
+    '<div class="set-heading phys-heading">'+esc(r.exerciseType)+'</div>':setHeading(ctx.session.reps,i)
   return `${heading?'<tr class="set-divider"><td colspan="7">'+heading+'</td></tr>':''}<tr class="${cls}${r.setNo?' set-rep':''}" data-index="${i}">
     <td class="idx">${!ctx.session.templateId?`<button type="button" class="rep-grip" aria-label="拖动第${i+1}行排序" title="拖动排序，也可以用上下方向键">⠿</button>`:''}<span>${i + 1}</span></td>
     <td><button type="button" class="rep-label">${esc(r.label)}</button> <span class="muted small${bigRest(ctx.session.reps,i)?' set-hint':''}">${esc(restLabel(ctx.session.reps,i))}</span> ${changed}</td>
@@ -217,7 +223,7 @@ function renderSession(kept = captureInputs(ctx.container)) {
   container.innerHTML = `
     <section class="card live">
       <div class="session-head">
-        <div class="session-name"><h2 class="plan-name">${esc(template ? template.name : '新训练课')}</h2>
+        <div class="session-name"><h2 class="plan-name">${esc(template ? template.name : s.blankTitle||'新训练课')}</h2>
         <small>${esc(student.name)} · ${esc(localTime(new Date(s.startedAt)))} 开始 ${template ? ` · 第 ${number} 次` : ' · 练完后命名'}</small></div>
         <b class="num">${complete} / ${active.length} ${active.some(r=>r.setNo)?'趟':'组'}</b>
         <span class="timer num${ctx.timer ? '' : ' idle'}" aria-live="polite">${ctx.timer ? '' : active.length && complete === active.length ? '本课各组已完成' : '填完用时后自动计时'}</span>
@@ -230,10 +236,12 @@ function renderSession(kept = captureInputs(ctx.container)) {
       ${!s.templateId?`<div class="blank-mount"></div>
         ${s.blankNotes?.length?`<details class="ds-reference"><summary>编排时的训练要求</summary><p>${s.blankNotes.map(esc).join('<br>')}</p></details>`:''}
         ${s.reps.length?'<div class="drag-help">按住 ⠿ 拖动记录行排序</div>':''}`:''}
+      ${s.templateId?physicalButtons('追加 '):''}
       <table class="reps${!s.templateId?' movable':''}">
         <thead><tr><th>#</th><th>内容（点按修改）</th><th>用时</th><th>即刻心率</th><th>休息末</th><th>参考</th><th>备注</th></tr></thead>
         <tbody>${s.reps.map((r, i) => repRow(r, i, currentIndex)).join('')}</tbody>
       </table>
+      ${!s.templateId&&s.reps.length?physicalButtons('追加 '):''}
       <div class="row wrap" style="margin-top:12px">
         <button class="btn" type="button" data-action="add-rep">+ 加一组</button>
         <input id="append-text" placeholder="追加，如 200m×2 休60s" autocomplete="off">
@@ -400,7 +408,7 @@ function finishResults(s) {
     <p class="small muted">填秒数或分:秒。间歇指本组结束到下组开始，连续跑填 0，未记录可留空。</p>
     <div class="finish-grid"><small>组次</small><small>实际用时</small><small>组后实际间歇</small></div>
     ${s.reps.map((r,i)=>r.change==='removed'?'':`${setHeading(active,active.indexOf(r))}<div class="finish-grid" data-result-index="${i}">
-      <span>${i+1} · ${esc(r.label)}${bigRest(active,active.indexOf(r))?'<small class="set-hint">大组间歇</small>':''}</span>
+      <span>${i+1} · ${esc(r.label)}${r.exerciseType&&r.kind==='check'?'<small class="set-hint">'+(r.done?'已完成':'未勾选')+'</small>':''}${bigRest(active,active.indexOf(r))?'<small class="set-hint">大组间歇</small>':''}</span>
       <input aria-label="第${i+1}组实际用时" class="finish-time" placeholder="分:秒或秒" maxlength="14" value="${esc(formatDuration(r.timeSec))}">
       ${r===last?'<small>末组无间歇</small>':`<input aria-label="第${i+1}组实际间歇" class="finish-rest" placeholder="计划 ${esc(r.restSec)} 秒" maxlength="14" value="${esc(formatDuration(r.actualRestSec))}">`}
     </div>`).join('')}
@@ -444,7 +452,7 @@ async function finishDialog() {
   const d = el(`<div class="dialog finish-dialog"><form class="card">
     <div class="row"><h2 class="grow">完成本课</h2><button type="button" class="btn ghost small" data-action="close-finish">取消</button></div>
     ${matching.length?`<label>相同内容的计划<select id="finish-existing">${matching.map(t=>`<option value="${esc(t.id)}">计入「${esc(t.name)}」的对比</option>`).join('')}<option value="">另建计划</option></select></label>`:''}
-    ${isNew ? `<div id="finish-new"><label class="row">计划名称 <input id="plan-name" class="grow" value="${esc(summarizeReps(s.reps))}" maxlength="30"></label>
+    ${isNew ? `<div id="finish-new"><label class="row">计划名称 <input id="plan-name" class="grow" value="${esc(s.blankTitle||summarizeReps(s.reps))}" maxlength="80"></label>
       <p class="muted">这节课的内容会存进计划库，下次可直接调出。</p></div>` : ''}
     ${changes.length ? `<p>本课有改动：${changes.map((c) => `<span class="chg">${esc(c)}</span>`).join(' ')}</p>
       <label class="row"><input type="radio" name="save-mode" value="minor" checked style="min-height:auto;width:22px;height:22px"> 保存为本课小改动（计划不变，仍计入「${esc(ctx.template.name)}」的对比）</label>
@@ -576,6 +584,21 @@ function bindSession() {
   c.addEventListener('keydown', onKeydown)
   c.addEventListener('input', (e) => { if (e.target.classList.contains('invalid')) e.target.classList.remove('invalid') })
   c.addEventListener('click', async (e) => {
+    const physical=e.target.closest('[data-physical]')
+    if(physical&&!physical.closest('.blank-mount')){
+      const owner=ctx
+      return openPhysical(physical.dataset.physical,'追加到本课',async course=>{
+        if(owner!==ctx||!c.isConnected)throw Error('当前课已切换，请重新打开')
+        let next=owner.session
+        const start=next.reps.length
+        for(const r of course.reps)next=addRep(next,r,next.reps.length,now())
+        await save({...next,blankNotes:[...(next.blankNotes||[]),course.description]})
+        if(owner===ctx&&c.isConnected){
+          renderSession()
+          requestAnimationFrame(()=>c.querySelector('tr.rep[data-index="'+start+'"]')?.scrollIntoView({block:'center'}))
+        }
+      })
+    }
     const label = e.target.closest('.rep-label')
     if (label) return editDialog(Number(label.closest('tr').dataset.index))
     const rpe = e.target.closest('[data-rpe]')

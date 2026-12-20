@@ -51,19 +51,26 @@ function renderMatch(section,hist,done,templates,sessionId,referenceId){
     ${previous?`<small>前次 ${showTime(prior)}</small><span>${delta(v,prior,rest)}</span>`:''}</div>`
   const totals=actualTimes(current),prior=previous?actualTimes(previous):{}
   const sameWork=previous&&rows.length===old.length&&rows.every((r,i)=>groupMatch(r,old[i]))
+  const checks=rows.filter(r=>r.exerciseType&&r.kind==='check')
+  const resultCell=(r,other)=>{
+    if(r.kind!=='check')return cell(r.timeSec,other?.timeSec,false)
+    const status=x=>x.done?'已完成':'未勾选'
+    return `<div class="match-value"><b>${status(r)}</b>${r.timeSec!=null?'<small>'+showTime(r.timeSec)+'</small>':''}${other?'<small>前次 '+status(other)+'</small>':''}</div>`
+  }
   const avgLabel=t=>t.gapCount?'已填 '+t.restCount+'/'+t.gapCount+' 段':'无组间间歇'
   section.innerHTML=`<div class="row wrap"><h3 class="grow">逐组对比</h3>${editButton(current,'补填或修改')}</div>
     <div class="match-select"><label>查看这次<select id="match-current">${options([...hist].reverse(),current.id)}</select></label>
       ${previous?`<label>与哪次对比<select id="match-prior">${options(choices,previous.id)}</select></label>`:''}</div>
     <p class="small muted">${previous?(samePlan?'按原计划组次和距离匹配，新增或不匹配的组只列本次。':'跨计划对比，按相同的分组顺序和距离匹配。'):'暂无更早的同计划或同分组记录，先展示本次实测。'}</p>
-    <div class="match-line match-head"><span>组次</span><span>完成用时</span><span>组后实际间歇</span></div>
+    ${checks.length?`<p class="set-heading">身体与力量练习 · 已完成 ${checks.filter(r=>r.done).length} / ${checks.length} 组</p>`:''}
+    <div class="match-line match-head"><span>组次</span><span>${checks.length?'完成情况':'完成用时'}</span><span>组后实际间歇</span></div>
     ${rows.map((r,i)=>{
       const j=samePlan?old.findIndex(x=>r.origin!=null&&x.origin===r.origin):i
       const other=groupMatch(r,old[j])?old[j]:null
       const next=rows[i+1],then=old[j+1]
       const sameGap=other&&groupMatch(next,then)&&(!samePlan||(next.origin!=null&&next.origin===then.origin))
       return `${setHeading(rows,i,true)}<div class="match-line"><div>${i+1} · ${esc(r.label)}<small>${r.setNo?esc(restLabel(rows,i)):i===rows.length-1?'末组':'计划休 '+esc(r.restSec)+' 秒'}</small></div>
-        ${cell(r.timeSec,other?.timeSec,false)}${cell(r.gap,sameGap?other.gap:null,true)}</div>`
+        ${resultCell(r,other)}${cell(r.gap,sameGap?other.gap:null,true)}</div>`
     }).join('')}
     <div class="match-line match-total"><span>整课<small>${totals.manual?'手填':'分组合计'}</small></span>
       ${cell(totals.elapsed,sameWork?prior.elapsed:null,false)}<div class="match-value"><small>平均间歇</small><b>${showTime(totals.restAvg)}</b><small>${avgLabel(totals)}</small>
@@ -103,10 +110,14 @@ export async function render(container, state, params = {}) {
   const trend = (label, pick) => [{ label, points: data.rows.map((r, i) => ({ x: i + 1, y: pick(r) })) }]
 
   const recent=data.rows[data.rows.length-1].stats
+  const latest=active(hist.at(-1))
+  const exerciseOnly=latest.some(r=>r.exerciseType)&&latest.every(r=>r.kind==='check')
+  const sets=latest.filter(r=>r.exerciseType)
+  const complete=sets.filter(r=>r.done).length
   container.innerHTML = `
     ${title('COMPARE　 /　'+esc(student.name),'训练对比',picker)}
     <div class="row wrap recent-action"><p class="grow">最近一次　${esc(hist.at(-1).date)}</p>${editButton(hist.at(-1),'编辑本课')}</div>
-    ${stats([['最近均时',dash(recent.avg,formatDuration)],['最近最快组',dash(recent.best,formatDuration)],['后程掉速',dash(recent.fade,signed)],['平均即刻心率',dash(recent.avgHrEnd),recent.avgHrEnd==null?'':'bpm']])}
+    ${exerciseOnly?stats([['最近完成',complete+' / '+sets.length,'组'],['完成率',Math.round(complete/sets.length*100),'%'],['整课用时',showTime(recent.actual.elapsed)],['平均间歇',showTime(recent.actual.restAvg)]]):stats([['最近均时',dash(recent.avg,formatDuration)],['最近最快组',dash(recent.best,formatDuration)],['后程掉速',dash(recent.fade,signed)],['平均即刻心率',dash(recent.avgHrEnd),recent.avgHrEnd==null?'':'bpm']])}
     <section class="card match-panel"></section>
     <section class="card chart">
       <div class="row wrap">
@@ -138,6 +149,12 @@ export async function render(container, state, params = {}) {
       <p class="muted small">统计仅含符合计划的计时组。相同距离至少两组才显示掉速，后半组均时减前半组均时，奇数组略过中间一组。正数表示后程变慢。恢复为即刻心率减休息末心率。</p>
     </section>`
 
+  if(exerciseOnly&&!hist.some(s=>active(s).some(r=>r.kind==='timed'))){
+    container.querySelectorAll('.chart,.chart-grid').forEach(node=>node.remove())
+    const table=container.querySelector('table.data')
+    for(const row of table.rows)for(let i=0;i<6;i++)row.deleteCell(4)
+    table.nextElementSibling.textContent='完成率按已勾选的动作组数计算。未记录的用时和间歇显示为 —。'
+  }
   renderMatch(container.querySelector('.match-panel'),hist,done,templates,params.sessionId,params.referenceId)
   container.querySelector('#compare-plan').addEventListener('change', (e) => showView('compare', { templateId: e.target.value }))
   container.addEventListener('click', (e) => {
