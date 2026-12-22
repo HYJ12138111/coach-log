@@ -1,5 +1,5 @@
 import { addRep, editRep, removeRep, restoreRep, updateRepResult, cleanRep, saveAsNewTemplate } from '../lib/model.js'
-import { formatDuration, optionalTime, localTime, localDate } from '../lib/time.js'
+import { formatDuration, readable, optionalTime, localTime, localDate } from '../lib/time.js'
 import { summarizeReps, parseDistance } from '../lib/quickgen.js'
 import { el, esc } from './dom.js'
 import { icon } from './visual.js'
@@ -32,7 +32,7 @@ export function journal(all,templates,trash) {
         const name=planTitle(templates.get(s.templateId))
         return `<li class="row" data-match="${esc([name,s.date,s.note,summarizeReps(s.reps.filter(kept))].join(' ').toLowerCase())}">
           <div class="grow"><small>${dateTime(s)} · ${count(s)} 组</small><h3>${esc(name)}</h3>
-            <p class="muted small">${esc(s.note||summarizeReps(s.reps.filter(kept)))}</p></div>
+            <p class="muted small">${esc(s.note||readable(summarizeReps(s.reps.filter(kept))))}</p></div>
           ${trash?`<button class="btn small" data-restore="${esc(s.id)}">恢复</button>`:`<div class="journal-actions">${s.templateId&&s.reps.some(isRun)?`<button class="btn small" data-inspect="${esc(s.id)}">分段对比</button>`:''}${editButton(s)}
             <button class="btn ghost small danger" data-trash-session="${esc(s.id)}">删除</button></div>`}
         </li>`
@@ -99,7 +99,7 @@ function repFields(r,i) {
         <label>休息末心率<input name="hrRecover" value="${esc(r.hrRecover)}" inputmode="numeric" maxlength="3"></label>
       </div>
       <label class="row check-result"><input type="checkbox" name="done" ${r.done?'checked':''}> 已完成</label>
-      <details ${r.note?'open':''}><summary>${esc(r.label)} · 休 ${esc(r.restSec)} 秒（计划）· 编辑组内容和备注</summary>
+      <details ${r.note?'open':''}><summary>${esc(readable(r.label))} · 休 ${esc(r.restSec)} 秒（计划）· 编辑组内容和备注</summary>
         <div class="past-grid">
           <label>内容<input name="label" value="${esc(r.label)}" maxlength="60"></label>
           <label>距离（米）<input name="distance" value="${esc(r.distanceM)}" inputmode="numeric"></label>

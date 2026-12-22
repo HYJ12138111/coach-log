@@ -1,10 +1,10 @@
 import { blocks, bigRest, restText } from '../lib/sets.js'
 import { esc } from './dom.js'
-import { formatDuration } from '../lib/time.js'
+import { formatDuration, readable } from '../lib/time.js'
 
 export function restLabel(rows,i){
   const r=rows[i]
-  if(!r.setNo)return '休'+r.restSec+'s'
+  if(!r.setNo)return r.restSec?'休'+restText(r.restSec):''
   if(!rows.slice(i+1).some(r=>r.change!=='removed'))return '末趟'
   return (bigRest(rows,i)?'大组间歇 ':'休 ')+restText(r.restSec)
 }
@@ -31,7 +31,7 @@ export function setPreview(rows){
       const uniform=group.every(r=>r.label===group[0].label)
       const gap=group.slice(0,-1).every(r=>r.restSec===group[0].restSec)?restText(group[0].restSec):'分趟设置'
       return `<div class="set-block">
-        <div class="row wrap"><b class="grow">${setNo?'第 '+esc(setNo)+' 大组':'其他训练'}</b><b>${group.length} × ${uniform?esc(group[0].label):'混合距离'}</b></div>
+        <div class="row wrap"><b class="grow">${setNo?'第 '+esc(setNo)+' 大组':'其他训练'}</b><b>${group.length} × ${uniform?esc(readable(group[0].label)):'混合距离'}</b></div>
         <div class="set-track">${group.map((_,j)=>'<span>'+(start+j+1)+'</span>').join('')}</div>
         ${group.length>1?'<small>组内休 '+esc(gap)+' · '+(group.length-1)+' 次</small>':''}
       </div>

@@ -80,7 +80,7 @@
 @media(max-width:860px){
  .pe-body{grid-template-columns:minmax(0,1fr)}
  .pe-result{position:static;scroll-margin-top:10px}
- .pe-mini{display:flex;flex:1 0 100%;gap:10px;font-size:14px;color:var(--accent);text-align:left;align-items:center;min-height:32px;flex-wrap:wrap}
+ .pe-mini{display:flex;flex:1 0 100%;gap:10px;font-size:14px;color:var(--accent);text-align:left;align-items:center;min-height:40px;flex-wrap:wrap}
  .pe-mini span{color:#935300;font-weight:650}
  .pe-mini:after{content:'查看 ↓';margin-left:auto}
 }
@@ -99,4 +99,18 @@
  .pe-hint{flex:1 0 100%;font-size:13px}
  .pe-actions{flex:1 0 100%}
  .pe-actions .btn{flex:1;padding:0 6px;font-size:14px}
+}
+/* Front page: the same outline inside the start button */
+.recent [data-start-template]{align-items:flex-start}
+.recent [data-start-template] .disc,.recent [data-start-template]>.ico{align-self:center}
+.pe-brief{gap:2px;margin:3px 0}
+.pe-brief .pe-pips{display:none}
+.pe-brief .pe-line>b{font-size:15px}
+.pe-brief .pe-line>span:not(.pe-pips){font-size:13px}
+.home-grid .recent .list{max-height:520px}
+@media(max-width:700px){
+ .recent li{flex-wrap:wrap;gap:0 4px;padding-bottom:6px}
+ .recent [data-start-template]{flex:1 0 100%}
+ .recent .lesson-mini:first-of-type{margin-left:auto}
+ .recent li>.lesson-mini{padding:0 14px}
 }

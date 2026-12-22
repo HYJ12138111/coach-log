@@ -1,6 +1,6 @@
 import { demoLink, moveList } from './move-preview.js'
 import { restText, bigRest } from '../lib/sets.js'
-import { formatDuration } from '../lib/time.js'
+import { formatDuration, readable } from '../lib/time.js'
 import { updateRepResult } from '../lib/model.js'
 import { icon } from './visual.js'
 import { esc } from './dom.js'
@@ -60,12 +60,12 @@ export function createWatch(owner,save,startTimer,stopTimer,redraw) {
       ${mark?'<button data-cancel-watch>取消计时</button>':''}
     </div>
     <div class="watch-controls">
-      <div data-demo-list="${esc(moveList(s.reps))}"><b>${resting?'下一趟 · ':''}${esc(rep.label)}</b><small>${label}</small>${demoLink(rep,'动作演示')}</div>
+      <div data-demo-list="${esc(moveList(s.reps))}"><b>${resting?'下一趟 · ':''}${esc(readable(rep.label))}</b><small>${label}</small>${demoLink(rep,'动作演示')}</div>
       ${check?'':'<output>0:00.00</output>'}
       <button data-split>${icon(running||check?'check':'play')}${check?'完成本组':running?'到线记时':resting?'再次出发':'出发'}</button>
     </div>
     ${target?'<div class="watch-target">'+esc(target)+'</div>':''}
-    ${resting?'':`<div class="watch-next">${pause?'<b>'+esc(pause)+'</b> · ':''}${upcoming?'接着练　'+esc(upcoming.label):'本课最后一项'}</div>`}
+    ${resting?'':`<div class="watch-next">${pause?'<b>'+esc(pause)+'</b> · ':''}${upcoming?'接着练　'+esc(readable(upcoming.label)):'本课最后一项'}</div>`}
     ${cue?'<p class="watch-cue">'+esc(cue)+'</p>':''}
     <div class="watch-note">${!check&&prev?'上趟 '+formatDuration(prev.timeSec)+(prev.actualRestSec!=null?' · 实休 '+formatDuration(prev.actualRestSec):'')+'　':''}${resting?'出发时保存间歇':running?'到线后自动填入用时':check?'':'<button data-manual>手填成绩 '+icon('arrow')+'</button>'}</div>`
     const idle=owner.container.querySelector('.timer.idle')

@@ -51,3 +51,9 @@ export function optionalTime(raw, label, allowZero = false) {
   if (seconds == null) throw new Error(label + '请填秒数或分:秒')
   return seconds
 }
+
+// Designed lessons store durations as 00:25:00. Show them the way a coach says them.
+export function readable(label) {
+  return String(label ?? '').replace(/\b(\d\d):(\d\d):(\d\d)\b/g, (all, h, m, s) =>
+    (+h ? +h + '小时' : '') + (+m ? +m + '分' : '') + (+s ? +s + '秒' : '') || all)
+}

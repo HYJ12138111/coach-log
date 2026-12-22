@@ -2,6 +2,8 @@ import { bindHistory, editButton } from './history.js'
 import { lessonCard, openLesson } from './lesson.js'
 import { localDate, localTime, formatDuration } from '../lib/time.js'
 import { summarizeReps } from '../lib/quickgen.js'
+import { latestPlan } from '../lib/follow.js'
+import { planBrief } from './plan-editor.js'
 import { esc } from './dom.js'
 import { icon } from './visual.js'
 import { showView, toast } from './app.js'
@@ -12,13 +14,13 @@ const km = meters => Number((meters/1000).toFixed(3))
 const completed = s => s.reps.filter(r => r.done && r.change !== 'removed')
 const meters = reps => reps.reduce((n,r) => n + (Number(r.distanceM)||0), 0)
 
-export function dashboard(state, student, mine, templates) {
+export function dashboard(state, student, mine, templates, all = templates) {
   const today = new Date()
   const monday = offset(today, -((today.getDay()+6)%7))
-  const names = new Map(templates.map(t=>[t.id,t.name]))
+  const names = new Map(all.map(t=>[t.id,t.name]))
   const key = 'coach-log:pins:'+student.id
   let pins = new Set()
-  try { pins = new Set(JSON.parse(localStorage.getItem(key)) || []) } catch {}
+  try { pins = new Set((JSON.parse(localStorage.getItem(key)) || []).map(id=>latestPlan(id,all))) } catch {}
   let week = 0, selected = null, onlyPins = false
   if(state.params.day&&mine.some(s=>s.date===state.params.day)){
     selected=state.params.day
@@ -72,12 +74,13 @@ export function dashboard(state, student, mine, templates) {
       (!query||(t.name+' '+summarizeReps(t.reps)+' '+t.reps.map(r=>r.label).join(' ')).toLowerCase().includes(query)))
       .sort((a,b)=>Number(pins.has(b.id))-Number(pins.has(a.id)))
     root.querySelector('.list').innerHTML=matches.map(t=>{
-      const last=mine.find(s=>s.templateId===t.id)
+      const last=mine.find(s=>s.templateId===t.id), old=last?null:mine.find(s=>latestPlan(s.templateId,all)===t.id)
       return `<li>
         <button data-start-template="${esc(t.id)}">
           <span class="disc">${icon(t.reps.some(r=>r.exerciseType)?'weight':'track')}</span><span><strong>${esc(t.name)}</strong>
-          <small>${esc(summarizeReps(t.reps))}${last?' · 上次 '+esc(last.date.slice(5)):''}</small></span>${icon('chevron')}
+          ${planBrief(t.reps)}${last||old?'<small>'+(last?'上次 ':'新版还没练过 · 旧版最近 ')+esc((last||old).date.slice(5))+'</small>':''}</span>${icon('chevron')}
         </button>
+        <button class="lesson-mini" data-edit-plan="${esc(t.id)}">编辑</button>
         <button class="lesson-mini" data-lesson="${esc(t.id)}">教案</button>
         <button class="field-pin" data-pin="${esc(t.id)}" aria-label="收藏 ${esc(t.name)}" aria-pressed="${pins.has(t.id)}">${icon('heart')}</button>
       </li>`
@@ -87,7 +90,7 @@ export function dashboard(state, student, mine, templates) {
   function mount(container) {
     const calendar=container.querySelector('.field-calendar')
     const plans=container.querySelector('.recent')
-    bindHistory(container,state,mine,new Map(templates.map(t=>[t.id,t])))
+    bindHistory(container,state,mine,new Map(all.map(t=>[t.id,t])))
     renderWeek(calendar)
     renderPlans(plans)
     container.addEventListener('click',e=>{
@@ -108,7 +111,13 @@ export function dashboard(state, student, mine, templates) {
       calendar.querySelector(day?'[data-day="'+day+'"]':'[data-week="'+delta+'"]:enabled')?.focus({preventScroll:true})
     })
     plans.querySelector('#field-search')?.addEventListener('input',()=>renderPlans(plans))
-    plans.addEventListener('click',e=>{
+    plans.addEventListener('click',async e=>{
+      const edit=e.target.closest('[data-edit-plan]')
+      if(edit){
+        const {editTemplate}=await import('./library.js')
+        if(container.isConnected)await editTemplate(container,state,templates.find(t=>t.id===edit.dataset.editPlan),templates,()=>showView('record'))
+        return
+      }
       const b=e.target.closest('[data-pin],[data-pins]')
       if(!b)return
       const id=b.dataset.pin
@@ -123,7 +132,7 @@ export function dashboard(state, student, mine, templates) {
     })
   }
   const html=`<section class="hero field-home">
-    ${lessonCard(student,templates,mine)}
+    ${lessonCard(student,templates,mine,all)}
     <div class="field-calendar"></div>
     <div class="field-launch">
       <button data-action="blank-start">${icon('plus')}空白开课</button>

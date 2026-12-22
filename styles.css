@@ -130,7 +130,8 @@ h2>.ico{color:var(--accent);margin-right:5px;transform:translateY(-1px)}
 .reps td.idx{color:var(--accent);font-weight:700;text-align:center;min-width:36px}
 .reps tr.current td{background:#edf7fb}
 .reps tr.current .idx{box-shadow:inset 3px 0 var(--accent)}
-.reps .rep-label{font-size:18px;font-weight:650;min-height:44px}
+.reps .rep-label{font-size:18px;font-weight:650;min-height:44px;text-align:inherit}
+.reps .rep-label~.muted{white-space:nowrap}
 .reps tr.removed .rep-label{text-decoration:line-through;color:var(--muted)}
 .reps input{text-align:center;font-size:19px;font-weight:600;padding:0 6px}
 .reps .hr{width:84px}.reps .time{width:108px;color:var(--accent)}
@@ -389,7 +390,7 @@ h2>.ico{color:var(--accent);margin-right:5px;transform:translateY(-1px)}
  :root{--pad:14px;--gap:14px;--top:60px;--bottom:calc(65px + env(safe-area-inset-bottom))}
  .topbar{gap:10px}
  .brand{margin-right:auto;gap:8px;font-size:20px}.brand small{font-size:8px}
- .student-pick select{font-size:15px;max-width:44vw}
+ .student-pick select{font-size:16px;max-width:44vw}
  .nav{position:fixed;bottom:0;left:0;right:0;height:var(--bottom);padding-bottom:env(safe-area-inset-bottom);margin:0;z-index:24;background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 14px #092e4305}
  .nav button{flex:1;flex-direction:column;gap:3px;font-size:12px;padding:0}
  .nav .ico{display:block;height:22px;width:22px}
@@ -484,12 +485,12 @@ h2>.ico{color:var(--accent);margin-right:5px;transform:translateY(-1px)}
  .st-intro{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;margin-bottom:10px}
  .st-intro>div,#st-audio span{position:absolute;clip:rect(0,0,0,0);overflow:hidden;width:1px;height:1px}
  #st-browse,#st-audio{font-size:13px;min-height:42px;padding:0 9px;gap:4px}
- .st-intro #st-plan{grid-column:1;grid-row:1;width:100%;max-width:none;font-size:15px;padding-left:8px;min-height:44px}
+ .st-intro #st-plan{grid-column:1;grid-row:1;width:100%;max-width:none;font-size:16px;padding-left:8px;min-height:44px}
  #st-audio{width:42px;font-size:16px}
  .st-tip{order:2;margin:10px 0 0;font-size:13px}
  .st-info{order:3}
  #st-filter{gap:6px}
- #st-filter select{padding-left:6px;padding-right:22px;background-position:right 5px center;font-size:15px}
+ #st-filter select{padding-left:6px;padding-right:22px;background-position:right 5px center;font-size:16px}
  .st-pane{grid-template-columns:minmax(0,1fr);gap:10px}
  .st-list button{width:178px;min-height:64px}
  .st-list b{font-size:14px}
@@ -616,7 +617,7 @@ body:has(.correction[open]){overflow:hidden}
  .past-grid{gap:6px}
  .past-grid label{font-size:13px}
  .past-grid input:not([type=checkbox]){padding:0 6px}
- .past-grid input[type=date]{font-size:15px}
+ .past-grid input[type=date]{font-size:16px}
  .past-grid select{padding-left:8px}
  .correction .btn{padding-inline:12px}
 }

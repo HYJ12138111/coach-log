@@ -6,9 +6,10 @@ import { build } from '../lib/designer.js'
 import { esc, el } from './dom.js'
 import { icon } from './visual.js'
 import { refresh, showView, toast } from './app.js'
-import { localDate } from '../lib/time.js'
+import { localDate, readable } from '../lib/time.js'
 import { restText } from '../lib/sets.js'
-import { summarizeReps } from '../lib/quickgen.js'
+import { editPlan, lineText } from '../lib/plan-edit.js'
+import { latestPlan } from '../lib/follow.js'
 
 const today = () => localDate(new Date())
 export const assignment = (student,id) => {
@@ -57,23 +58,26 @@ export function outline(reps) {
       gap?(r.setNo&&after.setNo&&r.setNo!==after.setNo?'大组间歇 ':'换项前休 ')+restText(gap):''].filter(Boolean).join(' · ')
     const complete=rows.slice(i,end+1).filter(x=>x.done).length
     steps.push(`<li class="${complete===count?'finished':''}"><i>${complete===count?'✓':String(steps.length+1).padStart(2,'0')}</i>
-      <div><b>${count>1?count+' × ':''}${demoLink(r,r.label)||esc(r.label)}</b>${meta?'<small>'+esc(meta)+'</small>':''}</div>
+      <div><b>${count>1?count+' × ':''}${demoLink(r,readable(r.label))||esc(readable(r.label))}</b>${meta?'<small>'+esc(meta)+'</small>':''}</div>
       ${complete?'<small>'+complete+'/'+count+'</small>':''}</li>`)
     i=end+1
   }
   return '<ol class="lesson-outline">'+steps.join('')+'</ol>'
 }
 
-export function lessonCard(student,templates,mine) {
+// Sets stay sets, also when strength work follows the running.
+const inWords=reps=>editPlan({reps}).tree.filter(n=>n.name!=='恢复结束').map(lineText).join(' ＋ ')
+
+export function lessonCard(student,templates,mine,all=templates) {
   const plan=student.lessons?.[today()]
   const t=templates.find(x=>x.id===plan?.id)
-  const done=t&&mine.some(s=>s.date===today()&&s.templateId===t.id)
-  const detail=t?(plan.cue||(Array.isArray(plan.rows)?summarizeReps(plan.rows.filter(r=>r&&!r.skip)):t.design?.description)||summarizeReps(t.reps)):
+  const done=t&&mine.some(s=>s.date===today()&&latestPlan(s.templateId,all)===t.id)
+  const detail=t?(plan.cue||(Array.isArray(plan.rows)?inWords(plan.rows.filter(r=>r&&!r.skip)):t.design?.description)||inWords(t.reps)):
     plan?'原计划已归档，请重新选课。':templates.length?'选一份课表，写下今天的要求。':'从已有课程选课，或自己编排。'
   return `<section class="field-sky lesson-card" data-today="${today()}">
     <div class="field-date">${today().slice(5).replace('-',' / ')}　${esc(student.name)} · ${done?'今日已练':plan?.rows?'今日教案 · 已调整':'今日教案'}</div>
     <h1>${t?esc(t.name):'今天练什么？'}</h1>
-    <p>${esc(detail)}</p>
+    <p>${esc(readable(detail))}</p>
     <div class="row">
       ${t?`<button class="btn primary" data-start-template="${esc(t.id)}">${icon('play')} ${done?'再练一次':'开始训练'}</button>`:''}
       ${templates.length?`<button class="btn ${t?'':'primary'}" data-lesson="${esc(t?.id)}">${icon('record')} ${t?'看教案':'安排教案'}</button>`:''}

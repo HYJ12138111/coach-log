@@ -33,6 +33,12 @@ export function planOutline(reps, limit = 6) {
     `<details><summary>还有 ${rest.length} 项</summary>${rest.map((n, i) => row(n, i + limit)).join('')}</details>` : ''}</div>`
 }
 
+// The same lines without links, for use inside a button.
+export function planBrief(reps, limit = 3) {
+  const tree = editPlan({ reps }).tree.filter((n) => n.name !== '恢复结束')
+  return `<span class="pe-outline pe-brief">${(tree.length === limit + 1 ? tree : tree.slice(0, limit)).map((n) => lineHtml(n, null, false)).join('')}${tree.length > limit + 1 ? `<small>还有 ${tree.length - limit} 项</small>` : ''}</span>`
+}
+
 // ---------- buttons change by the amounts a coach would use ----------
 const stepSec = (v) => v < 60 ? 5 : v < 180 ? 15 : v < 300 ? 30 : 60
 const stepDist = (v) => v < 200 ? 50 : v < 1000 ? 100 : v < 3000 ? 200 : v < 10000 ? 500 : 1000

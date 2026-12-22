@@ -128,7 +128,7 @@ export async function render(container, state, params = {}) {
         <button class="btn ghost" type="button" data-action="backup-csv">导出 CSV 表格</button>
       </div>
     </section></div>
-    <div class="release-note">场边训练记录 · v31 <a href="start.html">检查更新</a></div>`
+    <div class="release-note">场边训练记录 · v32 <a href="start.html">检查更新</a></div>`
 
   container.querySelector('[data-owner]')?.addEventListener('change',e=>markSelf(e.target.value))
   container.querySelector('[data-self]')?.addEventListener('click',e=>{

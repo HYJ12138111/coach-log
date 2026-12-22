@@ -14,8 +14,9 @@ import {
   createTemplate, updateRepResult, editRep, addRep, removeRep, restoreRep,
   listChanges, finishSession, saveAsNewTemplate, sessionsFor, sessionNumber, cleanRep
 } from '../lib/model.js'
-import { parseDuration, formatDuration, localTime, optionalTime } from '../lib/time.js'
+import { parseDuration, formatDuration, readable, localTime, optionalTime } from '../lib/time.js'
 import { parseQuickPlan, summarizeReps } from '../lib/quickgen.js'
+import { followPlans } from '../lib/follow.js'
 import { esc, el } from './dom.js'
 import { icon } from './visual.js'
 import { showView, toast, currentStudent } from './app.js'
@@ -85,11 +86,13 @@ function startTimer(index, endAt = null) {
 
 // ---------- start panel ----------
 async function renderStart(container, state, student) {
-  const templates = (await state.db.getAll('templates')).filter((t) => !t.archived)
+  const all = await state.db.getAll('templates')
+  const templates = all.filter((t) => !t.archived)
+  student = followPlans(student, all)
   const mine = (await state.db.sessionsByStudent(student.id)).filter((s) => s.status === 'done')
   const lastUse = (id) => mine.filter((s) => s.templateId === id).map((s) => s.date).sort().pop() || ''
   templates.sort((a, b) => (lastUse(b.id) || b.createdAt).localeCompare(lastUse(a.id) || a.createdAt))
-  const board = dashboard(state,student,mine,templates)
+  const board = dashboard(state,student,mine,templates,all)
   container.innerHTML = `
     ${board.html}
     <div class="home-grid">
@@ -121,6 +124,7 @@ async function renderStart(container, state, student) {
     try{await state.db.put('sessions', s);await showView('record')}finally{starting=false}
   }
   container.addEventListener('click', async (e) => {
+    if(e.target.closest('dialog'))return
     const physical=e.target.closest('[data-physical]')
     if(physical)return openPhysical(physical.dataset.physical,'开始记录',course=>begin(null,course.reps,course))
     const t = e.target.closest('[data-start-template]')
@@ -162,7 +166,7 @@ function repRow(r, i, currentIndex) {
     '<div class="set-heading phys-heading">'+esc(r.exerciseType)+'</div>':setHeading(ctx.session.reps,i)
   return `${heading?'<tr class="set-divider"><td colspan="7">'+heading+'</td></tr>':''}<tr class="${cls}${r.setNo?' set-rep':''}" data-index="${i}">
     <td class="idx">${!ctx.session.templateId?`<button type="button" class="rep-grip" aria-label="拖动第${i+1}行排序" title="拖动排序，也可以用上下方向键">⠿</button>`:''}<span>${i + 1}</span></td>
-    <td><button type="button" class="rep-label">${esc(r.label)}</button> ${demoLink(r)} <span class="muted small${bigRest(ctx.session.reps,i)?' set-hint':''}">${esc(restLabel(ctx.session.reps,i))}</span> ${changed}</td>
+    <td><button type="button" class="rep-label">${esc(readable(r.label))}</button> ${demoLink(r)} <span class="muted small${bigRest(ctx.session.reps,i)?' set-hint':''}">${esc(restLabel(ctx.session.reps,i))}</span> ${changed}</td>
     ${result}
     <td class="ref">${esc(refsFor(r.origin))}</td>
     <td>${r.change === 'removed' ? '' : `<input class="note" value="${esc(r.note)}" placeholder="备注" aria-label="第${i + 1}组备注" maxlength="60">`}</td>
@@ -193,10 +197,19 @@ function captureInputs(container) {
   return { dirty, focus }
 }
 
+// Replacing the page removes the focused field, and the browser reports that as leaving it. It is not.
+let drawing = false
+
 function restoreInputs(container, { dirty, focus }) {
   for (const [key, value, invalid] of dirty) {
     const input = container.querySelector(key)
-    if (input) { input.value = value; input.classList.toggle('invalid', invalid) }
+    if (!input) continue
+    input.value = value
+    input.classList.toggle('invalid', invalid)
+    // A value put back by a redraw fires no change event of its own, so save it when the coach leaves the field.
+    if (!invalid) input.addEventListener('blur', () => {
+      if (!drawing && input.isConnected && input.value !== input.defaultValue && !input.classList.contains('invalid')) input.dispatchEvent(new Event('change', { bubbles: true }))
+    }, { once: true })
   }
   if (focus) container.querySelector(focus)?.focus()
 }
@@ -210,7 +223,7 @@ function renderSession(kept = captureInputs(ctx.container)) {
   ctx.guidance=withTargets(s.reps,template)
   const complete = active.filter(r => r.done).length
   if (ctx.timer && !s.reps.some((r,i) => i > ctx.timer.index && r.change !== 'removed' && !r.done)) stopTimer()
-  container.innerHTML = `
+  const html = `
     <section class="card live">
       <div class="session-head">
         <div class="session-name"><h2 class="plan-name">${esc(template ? template.name : s.blankTitle||'新训练课')}</h2>
@@ -222,7 +235,7 @@ function renderSession(kept = captureInputs(ctx.container)) {
       <div class="field-watch" hidden></div>
       ${active.length&&complete===active.length?`<button class="btn primary field-finish" data-finish-now>核对成绩并完成 ${icon('arrow')}</button>`:''}
       <div class="row wrap live-entry"><button type="button" class="btn small grow adjust-trigger" data-action="adjust">${icon('settings')} 调整本课</button><button class="btn small" type="button" data-action="narrative">${icon('note')} 文字录入</button></div>
-      ${changes.length ? `<details class="changes"><summary>查看与原计划的 ${changes.length} 处差异</summary><p>${changes.map((c) => `<span class="chg">${esc(c)}</span>`).join(' ')}</p></details>` : ''}
+      ${changes.length ? `<details class="changes"><summary>查看与原计划的 ${changes.length} 处差异</summary><p>${changes.map((c) => `<span class="chg">${esc(readable(c))}</span>`).join(' ')}</p></details>` : ''}
       ${active.length?`<details class="ds-reference live-outline" ${ctx.outlineOpen?'open':''}>
         <summary>整堂教案 · ${active.length} 项${template?.design?' · '+esc(template.design.plan)+' 第 '+esc(template.design.week)+' 周':''}</summary>
         ${s.cue?'<p>'+esc(s.cue)+'</p>':''}
@@ -255,6 +268,8 @@ function renderSession(kept = captureInputs(ctx.container)) {
         <button class="btn ghost" type="button" data-action="discard">放弃本课</button>
       </div>
     </section>`
+  drawing = true
+  try { container.innerHTML = html } finally { drawing = false }
   if(!s.templateId){
     mountBlank(container.querySelector('.blank-mount'),s,async (rows,description)=>{
       const owner=ctx
@@ -287,6 +302,7 @@ function focusInRow(index, selector) {
 const ORDER = ['input.time', 'input.hr-end', 'input.hr-rec']
 
 async function onFieldChange(e) {
+  if (drawing) return
   const owner = ctx
   const input = e.target
   const tr = input.closest('tr.rep')
@@ -341,6 +357,8 @@ function onKeydown(e) {
   // after blur's change handler re-renders, move to the next field
   setTimeout(() => {
     if (e.target.classList.contains('invalid')) return
+    const at = document.activeElement
+    if (at && at !== document.body) return // already moved on by the coach
     if (k >= 0 && k < ORDER.length - 1) focusInRow(i, ORDER[k + 1])
     else if (k === ORDER.length - 1) focusInRow(i + 1, 'input.time')
   }, 30)
@@ -367,8 +385,8 @@ function editDialog(index) {
   const r = ctx.session.reps[index]
   const d = el(`<div class="dialog"><form class="card">
     <h2>第${index + 1}组</h2>
-    ${r.original && r.change === 'modified' ? `<p class="muted">计划原为：${esc(r.original.label)} 休${esc(r.original.restSec)}s</p>` : ''}
-    <label class="row">内容 <input id="edit-label" class="grow" value="${esc(r.label)}" maxlength="20"></label>
+    ${r.original && r.change === 'modified' ? `<p class="muted">计划原为：${esc(readable(r.original.label))} 休${esc(r.original.restSec)}s</p>` : ''}
+    <label class="row">内容 <input id="edit-label" class="grow" value="${esc(r.label)}" maxlength="60"></label>
     <label class="row">距离(米) <input id="edit-dist" class="grow" inputmode="numeric" value="${esc(r.distanceM)}" placeholder="可不填"></label>
     <label class="row">组后休息(秒) <input id="edit-rest" class="grow" inputmode="numeric" value="${esc(r.restSec)}"></label>
     <label class="row">记录方式 <select id="edit-kind" class="grow"><option value="timed"${r.kind === 'timed' ? ' selected' : ''}>计时</option><option value="check"${r.kind === 'check' ? ' selected' : ''}>只记完成</option></select></label>
@@ -424,7 +442,7 @@ function finishResults(s) {
     <p class="small muted">填秒数或分:秒。间歇指本组结束到下组开始，连续跑填 0，未记录可留空。</p>
     <div class="finish-grid"><small>组次</small><small>实际用时</small><small>组后实际间歇</small></div>
     ${s.reps.map((r,i)=>r.change==='removed'?'':`${setHeading(active,active.indexOf(r))}<div class="finish-grid" data-result-index="${i}">
-      <span>${i+1} · ${esc(r.label)}${r.exerciseType&&r.kind==='check'?'<small class="set-hint">'+(r.done?'已完成':'未勾选')+'</small>':''}${bigRest(active,active.indexOf(r))?'<small class="set-hint">大组间歇</small>':''}</span>
+      <span>${i+1} · ${esc(readable(r.label))}${r.exerciseType&&r.kind==='check'?'<small class="set-hint">'+(r.done?'已完成':'未勾选')+'</small>':''}${bigRest(active,active.indexOf(r))?'<small class="set-hint">大组间歇</small>':''}</span>
       <input aria-label="第${i+1}组实际用时" class="finish-time" placeholder="分:秒或秒" maxlength="14" value="${esc(formatDuration(r.timeSec))}">
       ${r===last?'<small>末组无间歇</small>':`<input aria-label="第${i+1}组实际间歇" class="finish-rest" placeholder="计划 ${esc(r.restSec)} 秒" maxlength="14" value="${esc(formatDuration(r.actualRestSec))}">`}
       ${lapFields(r)}
@@ -472,7 +490,7 @@ async function finishDialog() {
     ${matching.length?`<label>相同内容的计划<select id="finish-existing">${matching.map(t=>`<option value="${esc(t.id)}">计入「${esc(t.name)}」的对比</option>`).join('')}<option value="">另建计划</option></select></label>`:''}
     ${isNew ? `<div id="finish-new"><label class="row">计划名称 <input id="plan-name" class="grow" value="${esc(s.blankTitle||summarizeReps(s.reps))}" maxlength="80"></label>
       <p class="muted">这节课的内容会存进计划库，下次可直接调出。</p></div>` : ''}
-    ${changes.length ? `<details class="changes"><summary>查看与原计划的 ${changes.length} 处差异</summary><p>${changes.map((c) => `<span class="chg">${esc(c)}</span>`).join(' ')}</p></details>
+    ${changes.length ? `<details class="changes"><summary>查看与原计划的 ${changes.length} 处差异</summary><p>${changes.map((c) => `<span class="chg">${esc(readable(c))}</span>`).join(' ')}</p></details>
       <label class="row"><input type="radio" name="save-mode" value="minor" checked style="min-height:auto;width:22px;height:22px"> 保存为本课小改动（计划不变，仍计入「${esc(ctx.template.name)}」的对比）</label>
       <label class="row"><input type="radio" name="save-mode" value="new" style="min-height:auto;width:22px;height:22px"> 另存为新计划（大改，单独对比）</label>
       <label class="row">新计划名称 <input id="new-plan-name" class="grow" value="${esc(summarizeReps(s.reps.filter((r) => r.change !== 'removed')))}" maxlength="30"></label>` : ''}
@@ -679,7 +697,7 @@ export async function render(container, state, params = {}) {
   if (!session && params.templateId) {
     const template = await state.db.get('templates', params.templateId)
     if (template) {
-      session = assignedSession(student,template,now())
+      session = assignedSession(followPlans(student, await state.db.getAll('templates')),template,now())
       await state.db.put('sessions', session)
     }
   }

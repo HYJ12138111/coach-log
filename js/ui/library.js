@@ -3,12 +3,14 @@ import { editPlan } from '../lib/plan-edit.js'
 import { openPlanEditor, planOutline, rowTotals, saveHint } from './plan-editor.js'
 import { createTemplate, cleanRep } from '../lib/model.js'
 import { parseQuickPlan, summarizeReps } from '../lib/quickgen.js'
+import { readable } from '../lib/time.js'
+import { followPlans, latestPlan } from '../lib/follow.js'
 import { esc, el } from './dom.js'
 import { showView, toast, currentStudent } from './app.js'
 import { renderStrength } from './strength.js'
 import { icon, title } from './visual.js'
 
-function editRows(container, state, template, count) {
+function editRows(container, state, template, count, back) {
   const plan = editPlan({ reps: template.reps })
   openPlanEditor(container, {
     title: '编辑计划', name: template.name, plan,
@@ -29,9 +31,19 @@ function editRows(container, state, template, count) {
       } else await state.db.revise('templates', template, { ...template, name: title, reps, updatedAt: now.toISOString() })
       dlg.close()
       toast(linked ? '已存成新版，原有记录保留在旧版' : '计划已保存')
-      await showView('library')
+      await back()
     }
   })
+}
+
+// One way into the editor, from the library and from the front page.
+export async function editTemplate(container, state, template, all, back) {
+  if (template.design) {
+    const { editCourse } = await import('./designer.js')
+    return editCourse(container, state, { t: template, all }, back)
+  }
+  const count = (await state.db.getAll('sessions')).filter((s) => s.templateId === template.id).length
+  if (container.isConnected && !container.querySelector('.pe[open]')) editRows(container, state, template, count, back)
 }
 
 function planHeading(label, courses) {
@@ -48,7 +60,7 @@ export async function render(container, state, params = {}) {
     if(container.isConnected)await mount(container,state,params)
     return
   }
-  const student = currentStudent()
+  let student = currentStudent()
   const technique = params.guide === 'technique'
   const courses = params.guide === 'courses'
   const tabs = el(`<div class="libtabs" role="group" aria-label="计划库">
@@ -87,13 +99,15 @@ export async function render(container, state, params = {}) {
     return
   }
   const allTemplates = await state.db.getAll('templates')
+  student = followPlans(student, allTemplates)
   const templates = allTemplates.filter(t=>!t.archived)
   const archived = allTemplates.filter(t=>t.archived)
   const sessions = await state.db.getAll('sessions')
   const mine = student ? sessions.filter((s) => s.studentId === student.id && s.status === 'done') : []
   const info = (id) => {
     const list = mine.filter((s) => s.templateId === id).map((s) => s.date).sort()
-    return { count: list.length, last: list[list.length - 1] || '' }
+    const old = list.length ? '' : mine.filter((s) => latestPlan(s.templateId, allTemplates) === id).map((s) => s.date).sort().pop()
+    return { count: list.length, last: list[list.length - 1] || '', old }
   }
   templates.sort((a, b) => (info(b.id).last || b.createdAt).localeCompare(info(a.id).last || a.createdAt))
 
@@ -122,7 +136,7 @@ export async function render(container, state, params = {}) {
           <div class="row"><span class="disc">${icon('track')}</span><h3 class="grow">${esc(t.name)}</h3><b class="set-num">${t.reps.length} ${t.reps.some(r=>r.setNo)?'趟':'组'}</b></div>
           ${planOutline(t.reps)}
           ${t.courseSet ? `<div class="muted small">原课 · ${esc(t.courseSet)}</div>` : ''}
-          <div class="muted small">${student ? esc(student.name)+' · '+(i.count ? `已练 ${i.count} 次 · 最近 ${i.last.slice(5)}` : '还没练过') : '添加学生后即可记录跑课'}</div>
+          <div class="muted small">${student ? esc(student.name)+' · '+(i.count ? `已练 ${i.count} 次 · 最近 ${i.last.slice(5)}` : i.old ? '新版还没练过 · 旧版最近 '+i.old.slice(5) : '还没练过') : '添加学生后即可记录跑课'}</div>
           <div class="row wrap">
             <button class="btn primary small" type="button" data-library-start="${esc(t.id)}">${student?'调出开课':'添加学生'}</button>
             ${student?`<button class="btn small" data-lesson="${esc(t.id)}">教案</button>`:''}
@@ -135,7 +149,7 @@ export async function render(container, state, params = {}) {
     </div><p class="empty" id="no-match" hidden>没有匹配的计划，请换个名称搜索。</p>
     ${archived.length?`<details class="card plan-archive"><summary>已归档 · 已删除计划（${archived.length}）</summary>
       ${archived.map(t=>`<div class="row"><div class="grow"><strong>${esc(t.name)}${t.supersededBy?' · 旧版':''}</strong>
-        <p class="small muted">${esc(summarizeReps(t.reps))}</p></div>
+        <p class="small muted">${esc(readable(summarizeReps(t.reps)))}</p></div>
         <button class="btn small" data-restore-plan="${esc(t.id)}">恢复计划</button></div>`).join('')}</details>`:''}`)
 
   const content = container.querySelector('#new-plan-reps')
@@ -192,12 +206,7 @@ export async function render(container, state, params = {}) {
       return showView('record', { templateId: t.id })
     }
     if (b.dataset.libraryCompare) return showView('compare', { templateId: t.id })
-    if (b.dataset.libraryEdit) {
-      if (!t.design) return editRows(container, state, t, sessions.filter((s) => s.templateId === t.id).length)
-      const { editCourse } = await import('./designer.js')
-      if (container.isConnected) await editCourse(container, state, { t, all: templates }, () => showView('library'))
-      return
-    }
+    if (b.dataset.libraryEdit) return editTemplate(container, state, t, templates, () => showView('library'))
     if (b.dataset.libraryArchive) {
       if (!confirm(`从计划库删除「${t.name}」？所有学生的训练记录都会保留，可在「已归档」恢复计划。`)) return
       try { await state.db.revise('templates',t,{ ...t, archived: true, updatedAt: new Date().toISOString() }) }

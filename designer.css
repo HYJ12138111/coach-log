@@ -9,7 +9,7 @@
  .plan-search .btn{flex:1}
 }
 @media(max-width:380px){.designer-link .ico{display:none}}
-body:has(.ds-page){background:#0a1024}
+html:has(.ds-page),body:has(.ds-page){background:#0a1024}
 body:has(.ds-page) .topbar,body:has(.ds-page) .nav{background:#121a32;color:#f3f7ff}
 body:has(.ds-page) :is(.brand,.nav button,.today){color:#b8c6df}
 body:has(.ds-page) .nav .on{color:#79bfff}
@@ -70,7 +70,7 @@ body:has(.ds-edit[open]){overflow:hidden}
 .ds-source,.ds-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(20px,6vw,90px)}
 .ds-source{margin-bottom:15px}
 .ds-source label,.ds-fields label{display:flex;flex-direction:column;gap:6px;font-size:13px;min-width:0}
-.ds-fields :is(input,select,textarea),.ds-source :is(input,select){color:#fff;width:100%;font-size:14px}
+.ds-fields :is(input,select,textarea),.ds-source :is(input,select){color:#fff;width:100%;font-size:16px}
 .ds-fields{display:flex;flex-direction:column;gap:14px;min-width:0}
 .ds-desc,.ds-desc textarea{flex:1}
 .ds-tools{border-top:1px solid var(--edge);padding:15px 0 3px;margin-top:22px;color:#d4dfef}

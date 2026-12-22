@@ -1,4 +1,4 @@
-import { parseDuration } from './time.js'
+import { parseDuration, readable } from './time.js'
 
 export const sum = values => values.length && values.every(Number.isFinite)
   ? Math.round(values.reduce((a,b)=>a+b,0)*100)/100 : null
@@ -40,7 +40,7 @@ export function analyze(s){
     sets.set(set,(sets.get(set)||0)+1)
     const tag=set?set+'·'+sets.get(set):String(i+1)
     const text=km?(dist===1000?tag+' km':'末段 '+dist+' m'):
-      (set?'第 '+set+' 组第 '+sets.get(set)+' 趟':'第 '+tag+' 趟')+' · '+(dist?dist+' m':'计划 '+r.label)
+      (set?'第 '+set+' 组第 '+sets.get(set)+' 趟':'第 '+tag+' 趟')+' · '+(dist?dist+' m':'计划 '+readable(r.label))
     return {tag,text,dist,set,time:positive(r.timeSec)?r.timeSec:null,
       rest:i<gaps.length && consecutive.has(r) && Number.isFinite(r.actualRestSec) && r.actualRestSec>=0?r.actualRestSec:null}
   })
