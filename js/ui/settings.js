@@ -2,7 +2,7 @@ import { createStudent } from '../lib/model.js'
 import { icon, title } from './visual.js'
 import { buildBackup, validateBackup, mergeBackup, sessionsToCSV, backupFileName } from '../lib/backup.js'
 import { esc, el } from './dom.js'
-import { refresh, showView, toast, setStudent, state as appState } from './app.js'
+import { selfId, markSelf, refresh, showView, toast, setStudent, state as appState } from './app.js'
 
 import { deliverFile } from '../lib/share.js'
 
@@ -86,11 +86,16 @@ function fmtTime(iso) {
 export async function render(container, state, params = {}) {
   const students = state.students
   container.innerHTML = `
-    ${params.needStudent?`<section class="hero">
-      <div class="kicker">TRACK LOG　 /　场边训练记录</div>
-      <h1>开始第一堂训练</h1>
-      <p>先添加一位学生，或直接打开力量训练库跟练。</p>
-      <a href="#strength" class="btn primary">${icon('weight')} 力量训练库 ${icon('arrow')}</a>
+    ${!students.some(s=>!s.archived)?`<section class="field-intro">
+      <div class="field-sky">
+        <div class="field-date">TRACK LOG　 /　场边训练记录</div>
+        <h1>开始第一堂训练</h1>
+        <p>跑步计时 · 体能跟练 · 逐趟对比</p>
+      </div>
+      <div class="row">
+        <button class="btn primary grow" data-self>${icon('person')} 自己训练</button>
+        <a href="#strength" class="btn grow">${icon('play')} 力量训练库</a>
+      </div>
     </section>`:title('SETTINGS','训练设置')}
     <div class="settings-grid">
     <section class="card students">
@@ -99,6 +104,9 @@ export async function render(container, state, params = {}) {
         <input id="new-student" class="grow" name="name" placeholder="输入学生姓名" aria-label="学生姓名" autocomplete="off" maxlength="20">
         <button class="btn primary" type="submit">${icon('plus')}添加学生</button>
       </form>
+      ${students.some(s=>!s.archived)?`<label class="row field-owner">我的自练档案<select class="grow" data-owner>
+        <option value="">选择本人</option>${students.filter(s=>!s.archived).map(s=>`<option value="${esc(s.id)}" ${selfId()===s.id?'selected':''}>${esc(s.name)}</option>`).join('')}
+      </select></label>`:''}
       <ul class="list" id="student-list">
         ${students.map((s) => `
           <li class="row${s.archived ? ' archived' : ''}" data-id="${esc(s.id)}">
@@ -120,14 +128,22 @@ export async function render(container, state, params = {}) {
         <button class="btn ghost" type="button" data-action="backup-csv">导出 CSV 表格</button>
       </div>
     </section></div>
-    <div class="release-note">场边训练记录 · v24 <a href="start.html">检查更新</a></div>`
+    <div class="release-note">场边训练记录 · v25 <a href="start.html">检查更新</a></div>`
 
+  container.querySelector('[data-owner]')?.addEventListener('change',e=>markSelf(e.target.value))
+  container.querySelector('[data-self]')?.addEventListener('click',e=>{
+    e.currentTarget.disabled=true
+    const name=container.querySelector('#new-student')
+    name.value=name.value.trim()||'我'
+    name.form.requestSubmit()
+  })
   container.querySelector('[data-form="add-student"]').addEventListener('submit', async (e) => {
     e.preventDefault()
     const input = container.querySelector('#new-student')
     let s
     try { s = createStudent(input.value, new Date()) } catch { toast('请输入姓名'); return }
     await state.db.put('students', s)
+    if(container.querySelector('[data-self]')?.disabled)markSelf(s.id)
     const first = !state.students.some((x) => !x.archived)
     await refresh()
     toast(`已添加 ${s.name}`)

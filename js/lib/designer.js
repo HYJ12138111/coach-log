@@ -1,4 +1,4 @@
-import {parseDuration} from './time.js'
+import {parseDuration,formatDuration} from './time.js'
 import {blocks} from './sets.js'
 
 export const days=['周一','周二','周三','周四','周五','周六','周日']
@@ -52,12 +52,19 @@ export function build(d){
     if(action&&(!s.name.trim()||!(s.rest>=0&&s.rest<=86400)||!(s.weight>=0&&s.weight<=2000)))throw Error('请核对动作名称、重量和休息')
     const val=m?(m>=1000?m/1000+'km':m+'m'):sec?clock(Math.round(sec)):s.unit==='次数'?s.value+'次':'自由'
     const label=(action?s.name+(s.side?' 每侧':'')+' ':s.type==='训练'?'':s.type+' ')+val+(action&&+s.weight?' · '+s.weight+'kg':'')
+    let target=''
     if(s.metric==='配速'){
       const a=parseDuration(s.low),b=parseDuration(s.high)
       if(!a||!b||a>b)throw Error('请按从快到慢输入配速，例如 3:00 至 3:10')
+      const range=(a,b)=>a===b?a:a+'–'+b
+      const split=pace=>formatDuration(pace*m/1000)
+      target=m?'目标 '+range(split(a),split(b))+(b*m/1000<60?' 秒':'')+' · ':''
+      target+=range(s.low,s.high)+'/km'
       if(m)seconds+=(a+b)*m/2000
     }else if(!sec)partial=true
     if(s.metric==='心率'&&!(+s.low>0&&+s.high<=250&&+s.low<=+s.high))throw Error('请核对心率上下限')
+    if(s.metric==='心率')target='心率 '+s.low+'–'+s.high+' bpm'
+    if(s.metric?.startsWith('%')&&s.goal)target=s.metric+' '+s.goal
     seconds+=sec*n*(s.side?2:1)+(action?(n-1)*s.rest:0)
     meters+=m*n
     if(sec&&s.type==='恢复'&&reps.length){
@@ -67,7 +74,7 @@ export function build(d){
     }
     for(let j=0;j<n;j++){
       if(reps.length>=240)throw Error('单节课最多 240 条记录，请拆分课程')
-      reps.push({label,distanceM:m||null,kind:s.type==='训练'||m?'timed':'check',restSec:j<n-1?+s.rest:0,
+      reps.push({label,...(target?{target}:{}),distanceM:m||null,kind:s.type==='训练'||m?'timed':'check',restSec:j<n-1?+s.rest:0,
         ...(action&&s.exerciseType?{exerciseType:s.exerciseType}:{}),
         ...(group&&multi?{setNo:group}:{})})
       bars.push(action?50:s.type==='训练'?95:s.type==='恢复'?15:42)

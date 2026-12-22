@@ -31,9 +31,29 @@ function isStandalone() {
   return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
 }
 
+export function selfId(){
+  try{return localStorage.getItem('coach-log:self')}catch{return null}
+}
+export function markSelf(id){
+  try{ localStorage.setItem('coach-log:self',id) }catch{toast('本机无法保存自练偏好')}
+  renderTopbar()
+}
+
+let lastPupil
 function renderTopbar() {
   const list = activeStudents()
   const sel = $('#student')
+  const id=selfId()
+  const self=list.find(x=>x.id===id)
+  const mine=self?.id===state.currentStudentId
+  const toggle=$('#field-switch')
+  if(!mine)lastPupil=state.currentStudentId
+  toggle.hidden=!self||list.length<2
+  toggle.textContent=mine?'带课':'自练'
+  toggle.onclick=()=>{
+    const pupil=list.find(x=>x.id===lastPupil&&x.id!==id)||list.find(x=>x.id!==id)
+    if(self&&pupil)setStudent(mine?pupil.id:id)
+  }
   sel.innerHTML = list.length
     ? list.map((s) => `<option value="${esc(s.id)}"${s.id === state.currentStudentId ? ' selected' : ''}>${esc(s.name)}</option>`).join('')
     : '<option value="">未添加学生</option>'
@@ -149,7 +169,13 @@ async function boot() {
   // iPad auto-lock / app switch: blur the field being typed so its change handler saves it
   const flush = () => { const a = document.activeElement; if (a && a !== document.body && typeof a.blur === 'function') a.blur() }
   window.addEventListener('pagehide', flush)
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush() })
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState==='hidden')return flush()
+    const card=$('.lesson-card')
+    if(card&&card.dataset.today!==localDate(new Date())&&!$('dialog[open],.dialog')&&!$('#quick-text')?.value){
+      showView('record')
+    }
+  })
   const route = () => {
     const page=location.hash.slice(1)
     if(page==='design')return showView('library',{designer:true})

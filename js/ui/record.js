@@ -1,3 +1,6 @@
+import { assignment, outline, withTargets } from './lesson.js'
+import { dashboard } from './dashboard.js'
+import { createWatch } from './stopwatch.js'
 import {physicalButtons,openPhysical} from './physical.js'
 import {bindDrag} from './drag.js'
 import {mountBlank,clearDraft} from './blank.js'
@@ -83,29 +86,11 @@ async function renderStart(container, state, student) {
   const mine = (await state.db.sessionsByStudent(student.id)).filter((s) => s.status === 'done')
   const lastUse = (id) => mine.filter((s) => s.templateId === id).map((s) => s.date).sort().pop() || ''
   templates.sort((a, b) => (lastUse(b.id) || b.createdAt).localeCompare(lastUse(a.id) || a.createdAt))
+  const board = dashboard(state,student,mine,templates)
   container.innerHTML = `
-    <section class="hero">
-      <div class="kicker">TRAINING　 /　今日训练</div>
-      <h1>${esc(student.name)}的训练课</h1>
-      <p>文字录入跑课，也可以选一套身体练习或力量训练。</p>
-      <div class="record-actions">
-      <button class="btn primary" data-action="narrative">${icon('note')} 文字录入</button>
-      <button class="btn soft" data-action="blank-start">${icon('plus')} 空白开课</button>
-      <button class="btn soft" data-physical="0">${icon('person')} 身体练习</button>
-      <button class="btn soft" data-physical="1">${icon('weight')} 力量训练</button>
-      <button class="btn soft" data-action="strength">${icon('play')} 3D 跟练</button>
-      <button class="btn soft" data-action="history">${icon('calendar')} 训练历史</button>
-      </div>
-    </section>
+    ${board.html}
     <div class="home-grid">
-      <section class="card recent">
-        <div class="row"><h2 class="grow">常用计划</h2><button class="btn ghost small" data-action="plans">计划库 ${icon('arrow')}</button></div>
-        <ul class="list">
-          ${templates.map((t) => `<li><button type="button" data-start-template="${esc(t.id)}">
-            <span class="disc">${icon('track')}</span><span><strong>${esc(t.name)}</strong><small>${esc(summarizeReps(t.reps))}</small></span>
-            <span class="set-num">${t.reps.length} ${t.reps.some(r=>r.setNo)?'趟':'组'}</span>${icon('chevron')}</button></li>`).join('') || '<li class="empty">还没有计划。用快捷开课记录一次，完成后就能在这里复用。</li>'}
-        </ul>
-      </section>
+      ${board.recent}
       <section class="card quick">
         <h2>${icon('timer')} 快捷开课</h2>
         <label for="quick-text">输入距离、组数和间歇</label>
@@ -116,6 +101,7 @@ async function renderStart(container, state, student) {
       </section>
     </div>`
 
+  board.mount(container)
   const input = container.querySelector('#quick-text')
   input.addEventListener('input', () => {
     const out = container.querySelector('#quick-preview')
@@ -127,6 +113,7 @@ async function renderStart(container, state, student) {
     if (starting) return
     starting = true
     let s = startSession({ student, template, now: now() })
+    if(template)s.cue=assignment(student,template.id)?.cue||''
     extraReps.forEach((r, i) => { s = addRep(s, r, i, now()) })
     if(course)s={...s,blankTitle:course.title,blankNotes:[course.description]}
     try{await state.db.put('sessions', s);await showView('record')}finally{starting=false}
@@ -218,6 +205,7 @@ function renderSession(kept = captureInputs(ctx.container)) {
   const currentIndex = s.reps.findIndex((r) => r.change !== 'removed' && !r.done)
   const changes = s.templateId ? listChanges(s) : []
   const active = s.reps.filter(r => r.change !== 'removed')
+  ctx.guidance=withTargets(s.reps,template)
   const complete = active.filter(r => r.done).length
   if (ctx.timer && !s.reps.some((r,i) => i > ctx.timer.index && r.change !== 'removed' && !r.done)) stopTimer()
   container.innerHTML = `
@@ -226,12 +214,18 @@ function renderSession(kept = captureInputs(ctx.container)) {
         <div class="session-name"><h2 class="plan-name">${esc(template ? template.name : s.blankTitle||'新训练课')}</h2>
         <small>${esc(student.name)} · ${esc(localTime(new Date(s.startedAt)))} 开始 ${template ? ` · 第 ${number} 次` : ' · 练完后命名'}</small></div>
         <b class="num">${complete} / ${active.length} ${active.some(r=>r.setNo)?'趟':'组'}</b>
-        <span class="timer num${ctx.timer ? '' : ' idle'}" aria-live="polite">${ctx.timer ? '' : active.length && complete === active.length ? '本课各组已完成' : '填完用时后自动计时'}</span>
+        <span class="timer num${ctx.timer ? '' : ' idle'}" aria-live="polite">${ctx.timer ? '' : active.length && complete === active.length ? '本课各组已完成' : '完成本组后自动倒计休息'}</span>
       </div>
       <div class="progress"><i style="width:${active.length?complete/active.length*100:0}%"></i></div>
+      <div class="field-watch" hidden></div>
+      ${active.length&&complete===active.length?`<button class="btn primary field-finish" data-finish-now>核对成绩并完成 ${icon('arrow')}</button>`:''}
       ${changes.length ? `<p class="changes">${changes.map((c) => `<span class="chg">${esc(c)}</span>`).join(' ')}</p>` : ''}
-      ${template?.design?`<details class="ds-reference"><summary>本课安排 · ${esc(template.design.plan)} 第 ${esc(template.design.week)} 周</summary>
-        <p>${esc(template.design.description)}</p><p>${esc(template.courseSet)}</p></details>`:''}
+      ${active.length?`<details class="ds-reference live-outline" ${ctx.outlineOpen?'open':''}>
+        <summary>整堂教案 · ${active.length} 项${template?.design?' · '+esc(template.design.plan)+' 第 '+esc(template.design.week)+' 周':''}</summary>
+        ${s.cue?'<p>'+esc(s.cue)+'</p>':''}
+        ${outline(ctx.guidance)}
+        ${template?.design?.description?'<p>'+esc(template.design.description)+'</p>':''}
+        ${template?.courseSet?'<p>'+esc(template.courseSet)+'</p>':''}</details>`:''}
       <div class="row wrap live-entry"><span class="small muted grow">可一次填入整节课的成绩</span><button class="btn small" type="button" data-action="narrative">${icon('note')} 文字录入</button></div>
       ${!s.templateId?`<div class="blank-mount"></div>
         ${s.blankNotes?.length?`<details class="ds-reference"><summary>编排时的训练要求</summary><p>${s.blankNotes.map(esc).join('<br>')}</p></details>`:''}
@@ -278,6 +272,9 @@ function renderSession(kept = captureInputs(ctx.container)) {
   }
   if (ctx.timer) startTimer(ctx.timer.index, ctx.timer.endAt)
   restoreInputs(container, kept)
+  const detail=container.querySelector('.live-outline')
+  if(detail)detail.ontoggle=()=>{if(detail.isConnected)ctx.outlineOpen=detail.open}
+  ctx.watch.mount()
 }
 
 function focusInRow(index, selector) {
@@ -521,6 +518,7 @@ async function finishDialog() {
       d.querySelector('[data-action="confirm-finish"]').disabled=false
       return
     }
+    owner.watch.reset()
     stopTimer()
     d.remove()
     clearDraft(session.id)
@@ -544,6 +542,7 @@ async function moveRow(from,to){
     else delete moved.setNo
     return moved
   })
+  owner.watch.reset()
   if(owner.timer)owner.timer.index=order.indexOf(owner.timer.index)
   const kept=captureInputs(container)
   const remap=key=>key?.replace(/data-index="(\d+)"/,(_,n)=>'data-index="'+order.indexOf(+n)+'"')
@@ -625,12 +624,13 @@ function bindSession() {
       if(invalid){invalid.focus();toast('请先修正标红的输入');return}
       return openNarrative({state:owner.state,student:currentStudent(),session:owner.session,onFill:session=>{
         if(ctx!==owner||!c.isConnected)return
+        owner.watch.reset()
         owner.session=session
         stopTimer()
         renderSession()
       }})
     }
-    if (a === 'finish') {
+    if (a === 'finish'||e.target.closest('[data-finish-now]')) {
       if(c.querySelector('.blank-editor .ds-step')){
         c.querySelector('.blank-editor').open=true
         c.querySelector('.blank-editor').scrollIntoView({block:'start'})
@@ -642,6 +642,7 @@ function bindSession() {
     if (a === 'discard') {
       if (!confirm('放弃本课？已填的数据会删除。')) return
       stopTimer()
+      ctx.watch.reset()
       await ctx.state.db.delete('sessions', ctx.session.id)
       clearDraft(ctx.session.id)
       return showView('record')
@@ -657,6 +658,7 @@ export async function render(container, state, params = {}) {
     const template = await state.db.get('templates', params.templateId)
     if (template) {
       session = startSession({ student, template, now: now() })
+      session.cue=assignment(student,template.id)?.cue||''
       await state.db.put('sessions', session)
     }
   }
@@ -674,6 +676,7 @@ export async function render(container, state, params = {}) {
     history: template ? sessionsFor(all, student.id, template.id) : [],
     number: template ? sessionNumber(all, session) : null
   }
+  ctx.watch=createWatch(ctx,save,startTimer,stopTimer,renderSession)
   renderSession()
   bindSession()
 }

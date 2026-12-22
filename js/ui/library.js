@@ -1,3 +1,4 @@
+import { openLesson } from './lesson.js'
 import { setPreview } from './sets.js'
 import { createTemplate, cleanRep } from '../lib/model.js'
 import { parseQuickPlan, summarizeReps } from '../lib/quickgen.js'
@@ -139,6 +140,7 @@ export async function render(container, state, params = {}) {
           <div class="muted small">${student ? esc(student.name)+' · '+(i.count ? `已练 ${i.count} 次 · 最近 ${i.last.slice(5)}` : '还没练过') : '添加学生后即可记录跑课'}</div>
           <div class="row wrap">
             <button class="btn primary small" type="button" data-library-start="${esc(t.id)}">${student?'调出开课':'添加学生'}</button>
+            ${student?`<button class="btn small" data-lesson="${esc(t.id)}">教案</button>`:''}
             <button class="btn small" type="button" data-library-compare="${esc(t.id)}"${i.count ? '' : ' disabled'}>对比</button>
             <button class="btn small ghost" type="button" data-library-edit="${esc(t.id)}">编辑</button>
             <button class="btn small ghost" type="button" data-library-archive="${esc(t.id)}">删除</button>
@@ -185,6 +187,7 @@ export async function render(container, state, params = {}) {
   container.addEventListener('click', async (e) => {
     const b = e.target.closest('button')
     if (!b) return
+    if (b.dataset.lesson) return openLesson(state,student,templates,b.dataset.lesson)
     if (b.dataset.restorePlan) {
       const old = archived.find(t=>t.id===b.dataset.restorePlan)
       try { await state.db.revise('templates',old,{...old,archived:false,updatedAt:new Date().toISOString()}) }
