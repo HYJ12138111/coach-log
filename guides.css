@@ -1,6 +1,6 @@
 /* The host owns navigation, type, spacing, form controls and cards. */
 .run-guide{
-  --acc:#086c73;--soft:#f2f7fa;--chip:#eaf2f6;
+  --acc:#135cca;--soft:#f2f7fa;--chip:#eaf2f6;
   line-height:1.6;min-width:0
 }
 .run-guide *{min-width:0}
@@ -108,7 +108,7 @@ body:has(.run-guide dialog[open]){overflow:hidden}
 .run-guide .modal h4{font-size:15px;color:var(--acc);margin:18px 0 5px}
 .run-guide .modal ul{margin:0;padding-left:20px}
 .run-guide .modal li{margin-block:3px}
-.run-guide .box,.run-guide .modal .how{padding:10px 14px;background:#e9f6f4;border-left:3px solid var(--acc);border-radius:5px}
+.run-guide .box,.run-guide .modal .how{padding:10px 14px;background:#eaf3ff;border-left:3px solid var(--acc);border-radius:5px}
 .run-guide .modal .how{background:var(--soft);border-color:var(--accent);padding-left:32px}
 .run-guide .close{position:sticky;float:right;margin-left:-40px;top:12px;background:var(--chip);color:var(--ink);border-radius:50%;width:40px;height:40px;font-size:24px;line-height:1}
 @media(max-width:950px){
@@ -211,16 +211,16 @@ body:has(.run-guide dialog[open]){overflow:hidden}
 .run-guide .pace-extra[open]>summary:after{transform:rotate(225deg)}
 .curve-view{font-size:14px;color:var(--acc);margin-bottom:10px}
 .curve-view svg{display:block;max-width:360px;margin:auto;fill:var(--muted);font-size:11px;text-anchor:middle}
-.race-levels,.split-board{border-radius:12px;background:#eaf6f3;margin:0 0 16px;padding:15px}
-.race-levels h3{color:#065853}
+.race-levels,.split-board{border-radius:12px;background:#eef5ff;margin:0 0 16px;padding:15px}
+.race-levels h3{color:#164992}
 .race-line{display:grid;grid-template-columns:57px 1fr 75px 55px;align-items:center;gap:8px;font-size:14px;min-height:30px}
 .race-line b,.race-line span:last-child{text-align:right}
-.race-line i{display:block;height:7px;border-radius:5px;background:#cfe6e3}
+.race-line i{display:block;height:7px;border-radius:5px;background:#cddff6}
 .race-line i i{background:var(--acc)}
 .race-bands{margin:10px 0 6px}
-.race-bands button{display:flex;justify-content:space-between;align-items:center;width:100%;border-top:1px solid #c7e6dd;gap:4px;min-height:44px;border-radius:0;text-align:left;font-size:14px}
-.race-bands b{color:#065853;text-align:right}
-.race-bands button:active{background:#d6eee7}
+.race-bands button{display:flex;justify-content:space-between;align-items:center;width:100%;border-top:1px solid #c7dbf6;gap:4px;min-height:44px;border-radius:0;text-align:left;font-size:14px}
+.race-bands b{color:#164992;text-align:right}
+.race-bands button:active{background:#d6eaff}
 .split-board{background:var(--soft);font-weight:600;color:var(--navy)}
 .split-board select{min-height:42px}
 .split-times{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:6px;margin-top:10px}

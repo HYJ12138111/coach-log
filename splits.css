@@ -8,23 +8,23 @@
 .sp-top{justify-content:space-between}
 .sp-top h2{font-size:20px}
 .sp-top h3{font-size:17px}
-.sp-tabs{border-radius:11px;background:#e7efec;padding:4px;gap:2px}
+.sp-tabs{border-radius:11px;background:#e6effc;padding:4px;gap:2px}
 .sp-tabs button,.sp-dates button{padding:6px 13px;border-radius:8px;min-height:37px;font-size:14px;font-weight:650}
-.sp-tabs button[aria-pressed=true]{background:var(--navy);color:var(--lime)}
+.sp-tabs button[aria-pressed=true]{background:var(--navy);color:var(--sky)}
 .sp-pickers label{flex:1 1 180px;font-size:13px;color:var(--muted);min-width:0}
 .splits select{min-height:40px;font-size:14px;max-width:100%;color:var(--ink);font-weight:600}
 .sp-pickers select{display:block;width:100%;margin-top:4px}
 .sp-pickers{align-items:end}
 .sp-dates{max-height:176px;overflow:auto;padding-block:3px}
 .sp-dates button{border:1px solid var(--line);font-size:13px;font-weight:550}
-.sp-dates button[aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:#7abaac}
+.sp-dates button[aria-pressed=true]{color:var(--accent);background:var(--tint);border-color:#79adf4}
 .sp-dates button:disabled[aria-pressed=false]{opacity:.52}
 .splits>small{display:block;margin-top:5px;font-size:13px}
-.sp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px 8px;background:#f1f7f4;padding:16px;border-radius:14px}
+.sp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px 8px;background:#f1f6ff;padding:16px;border-radius:14px}
 .sp-stats strong{display:block;font-size:clamp(19px,2.4vw,27px);letter-spacing:-.035em;color:var(--navy)}
 .sp-stats small{font-size:13px}
 .sp-key,.sp-read{gap:5px 18px;color:var(--muted);font-size:14px}
-.sp-read{background:#edf6f2;border-radius:11px;padding:12px;font-weight:650;justify-content:space-between}
+.sp-read{background:#eaf3ff;border-radius:11px;padding:12px;font-weight:650;justify-content:space-between}
 .sp-plot,.sp-scroll{overflow-x:auto;max-width:100%;margin-top:6px}
 .sp-plot svg{display:block;font-size:12px;fill:var(--muted)}
 .sp-plot .sp-val{font-size:13px;fill:var(--ink);font-weight:700;paint-order:stroke;stroke:white;stroke-width:4;stroke-linejoin:round}
@@ -33,12 +33,12 @@
 .sp-note{font-size:15px;line-height:1.65}
 .splits table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap;text-align:center}
 .splits th,.splits td{border-bottom:1px solid var(--line);padding:10px 7px}
-.splits th,.splits :is(td,th):first-child{background:#f5f8f7}
+.splits th,.splits :is(td,th):first-child{background:#f5f8ff}
 .splits :is(td,th):first-child{position:sticky;left:0;text-align:left}
 .splits [data-row]{cursor:pointer}
 .splits [data-track]{color:var(--accent);text-decoration:underline;text-underline-offset:3px;min-height:30px;text-align:left}
-.sp-best{color:#006454;background:#def2e7;font-weight:700}
-.sp-current td{box-shadow:inset 0 1px #82bca6,inset 0 -1px #82bca6}
+.sp-best{color:#114fa7;background:#ddecff;font-weight:700}
+.sp-current td{box-shadow:inset 0 1px #84b7f4,inset 0 -1px #84b7f4}
 @media(max-width:700px){
  .card.splits,.card.sp-preview{padding:14px}
  .sp-stats{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}

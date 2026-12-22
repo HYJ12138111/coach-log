@@ -30,8 +30,8 @@ function chart(points){
   const coords=points.map(p=>[23+233*(p.speed-points[0].speed)/(points.at(-1).speed-points[0].speed),98-75*p.value/max])
   return `<svg viewBox="0 0 280 123" role="img" aria-label="乳酸随跑速变化，横轴为速度，纵轴为血乳酸浓度">
     <path d="M18 12V98H262" stroke="#8ba8bb" fill="none"/>
-    <polyline points="${coords.join(' ')}" fill="none" stroke="#0d787a" stroke-width="2"/>
-    ${coords.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="3" fill="#0d787a"/><text x="${x}" y="${y-7}">${points[i].value}</text>`).join('')}
+    <polyline points="${coords.join(' ')}" fill="none" stroke="#1869ce" stroke-width="2"/>
+    ${coords.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="3" fill="#1869ce"/><text x="${x}" y="${y-7}">${points[i].value}</text>`).join('')}
     <text x="25" y="114">${points[0].speed.toFixed(1)}</text><text x="140" y="114">速度 (m/s)</text><text x="252" y="114">${points.at(-1).speed.toFixed(1)}</text>
   </svg>`
 }

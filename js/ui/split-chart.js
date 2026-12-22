@@ -1,6 +1,6 @@
 import { esc } from './dom.js'
 
-const colors=['#62758a','#8450a3','#b74518','#006b5c']
+const colors=['#62758a','#8450a3','#b74518','#135cca']
 export function color(i,n){return colors[i+4-n]}
 const dash=['3 5','8 4','7 3 2 3','none']
 export function clock(value){
@@ -29,9 +29,9 @@ export function plot(box,lines,labels,pick){
   let grid='',marks='',hits=''
   for(let i=0;i<=Math.round((end-start)/step);i++){
     const t=start+i*step,y=Y(t)
-    grid+='<path d="M'+(left-4)+' '+y+'H'+(W-right+5)+'" stroke="#dce8e3"/><text x="'+(left-13)+'" y="'+(y+4)+'" text-anchor="end">'+clock(t)+'</text>'
+    grid+='<path d="M'+(left-4)+' '+y+'H'+(W-right+5)+'" stroke="#dce6f7"/><text x="'+(left-13)+'" y="'+(y+4)+'" text-anchor="end">'+clock(t)+'</text>'
   }
-  grid+='<path d="M'+X(pick)+' 9V187" stroke="#80b2a2" stroke-dasharray="3 3"/>'
+  grid+='<path d="M'+X(pick)+' 9V187" stroke="#78a7e6" stroke-dasharray="3 3"/>'
   lines.forEach(({values},i)=>{
     const c=color(i,lines.length)
     let path='',dots=''
