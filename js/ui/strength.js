@@ -51,10 +51,12 @@ const kitCount=Object.values(moves).filter(m=>m.kit).length
 const refCount=Object.values(moves).filter(m=>m.reference).length
 const valuesFor=(m,k)=>k==='group'?m.groups:k==='equipment'?m.tools:[m[k]]
 const total=Object.keys(moves).length
-export function renderStrength(root,student) {
+export function renderStrength(root,student,previewMove=null) {
   const key=student||'guest'
-  const s=sessions.get(key)||{index:fieldStart,lists:plans.map((_,i)=>newPlan(i)),pos:0,swap:15,gap:120,sound:true,mode:'ready',paused:false}
-  sessions.set(key,s)
+  // Plan previews share the library player but have no timer or stored progress.
+  const s=previewMove?{index:catalog,pos:0,mode:'ready',lists:{[catalog]:[{...previewMove,done:0,right:false}]}}:
+    sessions.get(key)||{index:fieldStart,lists:plans.map((_,i)=>newPlan(i)),pos:0,swap:15,gap:120,sound:true,mode:'ready',paused:false}
+  if(!previewMove)sessions.set(key,s)
   const $=sel=>root.querySelector(sel)
   const list=()=>s.lists[s.index], current=()=>list()[s.pos]
   const next=()=>s.index===catalog?-1:list().findIndex((m,j)=>j>s.pos&&m.done<m.sets)
@@ -82,7 +84,8 @@ export function renderStrength(root,student) {
     } catch {}
     stayAwake()
   }
-  root.insertAdjacentHTML('beforeend',`
+  if(previewMove)root.insertAdjacentHTML('beforeend','<section class="st"><div class="st-pane"></div></section>')
+  else root.insertAdjacentHTML('beforeend',`
     <section class="st">
       <div class="st-intro"><div><div class="kicker">STRENGTH　 /　中长跑</div><h1>力量训练库</h1></div>
       <button class="btn small" id="st-browse">全部 ${total} 项</button>
@@ -139,8 +142,10 @@ export function renderStrength(root,student) {
     $('#st-audio').innerHTML=icon(s.sound?'audio':'mute')+'<span>'+(s.sound?'提示音 开':'提示音 关')+'</span>'
     $('#st-audio').setAttribute('aria-label',s.sound?'关闭提示音':'开启提示音')
   }
-  sound()
-  $('#st-audio').onclick=()=>{s.sound=!s.sound;sound();if(s.sound){unlock();beep()}}
+  if(!previewMove){
+    sound()
+    $('#st-audio').onclick=()=>{s.sound=!s.sound;sound();if(s.sound){unlock();beep()}}
+  }
   const filters=Object.keys(facets)
   s.methods??=new Set()
   function matches(m){
@@ -209,26 +214,28 @@ export function renderStrength(root,student) {
     if(first>=0&&!matches(current())){s.pos=first;preview=0}
     render()
   }
-  for(const b of root.querySelectorAll('[data-field]'))b.onclick=()=>{
-    if(+b.dataset.field!==s.index)choose(+b.dataset.field,0)
-  }
-  $('#st-kit').onclick=()=>{s.kitOnly=!s.kitOnly;filter()}
-  $('#st-ref').onclick=()=>{s.refOnly=!s.refOnly;filter()}
-  for(const b of root.querySelectorAll('[data-method]'))b.onclick=()=>{
-    const tag=b.dataset.method
-    if(s.methods.has(tag))s.methods.delete(tag)
-    else s.methods.add(tag)
-    filter()
-  }
-  $('#st-plan').onchange=e=>choose(+e.target.value,0)
-  $('#st-browse').onclick=()=>s.index===catalog?choose(...(s.previous||[0,0])):choose(catalog,0)
-  $('#st-pick').onchange=e=>choose(catalog,+e.target.value)
-  $('#st-clear').onclick=()=>{clearFilters();filter()}
-  $('#st-search').oninput=filter
-  for(const k of filters)$('#st-'+k).onchange=filter
-  $('.st-list').onclick=e=>{
-    const b=e.target.closest('[data-move]')
-    if(b&&+b.dataset.move!==s.pos)choose(s.index,+b.dataset.move)
+  if(!previewMove){
+    for(const b of root.querySelectorAll('[data-field]'))b.onclick=()=>{
+      if(+b.dataset.field!==s.index)choose(+b.dataset.field,0)
+    }
+    $('#st-kit').onclick=()=>{s.kitOnly=!s.kitOnly;filter()}
+    $('#st-ref').onclick=()=>{s.refOnly=!s.refOnly;filter()}
+    for(const b of root.querySelectorAll('[data-method]'))b.onclick=()=>{
+      const tag=b.dataset.method
+      if(s.methods.has(tag))s.methods.delete(tag)
+      else s.methods.add(tag)
+      filter()
+    }
+    $('#st-plan').onchange=e=>choose(+e.target.value,0)
+    $('#st-browse').onclick=()=>s.index===catalog?choose(...(s.previous||[0,0])):choose(catalog,0)
+    $('#st-pick').onchange=e=>choose(catalog,+e.target.value)
+    $('#st-clear').onclick=()=>{clearFilters();filter()}
+    $('#st-search').oninput=filter
+    for(const k of filters)$('#st-'+k).onchange=filter
+    $('.st-list').onclick=e=>{
+      const b=e.target.closest('[data-move]')
+      if(b&&+b.dataset.move!==s.pos)choose(s.index,+b.dataset.move)
+    }
   }
   // A plan slot keeps its own versions. Switching never resets another movement's work.
   function guidance(m){
@@ -272,7 +279,7 @@ export function renderStrength(root,student) {
     const m=current()
     display?.dispose()
     lastDraw=lastLabel=''
-    menu()
+    if(!previewMove)menu()
     const num=(k,n,v,max,min=0)=>`<label>${n}<input type="number" inputmode="numeric" min="${min}" max="${max}" data-val="${k}" value="${v}"></label>`
     $('.st-pane').innerHTML=`
       <div class="st-stage">
@@ -288,7 +295,7 @@ export function renderStrength(root,student) {
         <div class="st-phases" role="group" aria-label="点选动作阶段，暂停查看发力细节"></div>
         <div class="st-scrub"><button id="st-play"></button><input aria-label="演示进度" type="range" min="0" max="1000" value="0"><button id="st-speed">${speed}×</button></div>
       </div>
-      <div class="st-desk">
+      ${previewMove?'':`<div class="st-desk">
         <div class="st-clock">
           <span id="st-status" role="status"></span>
           <div class="st-dial">
@@ -309,14 +316,14 @@ export function renderStrength(root,student) {
           ${num('rest','组间秒数',m.rest,600)}${m.side?num('swap','换边秒数',s.swap,300):''}
           ${s.index!==catalog?num('gap','动作间秒数',s.gap,600):''}
         </div></details>
-      </div>
+      </div>`}
       <section class="st-cues"><div class="st-cue-head"><h3>动作要领</h3>
         ${m.demo?`<a class="btn soft small" href="${m.demo[1]}" target="_blank" rel="noopener noreferrer" aria-label="查看${m.name}真人视频，在新窗口打开">视频 · ${m.demo[0]} ↗</a>`:''}</div>
         ${muscleGuide(m.coach)}
         <div class="st-steps">${m.phases.map(([label],i)=>`<div><b>${label}</b>${m.coach.cues[i]}</div>`).join('')}</div>
         ${s.index===catalog?`<div class="st-tags">${[...new Set([...m.methods,...m.groups,...m.tools])].map(tag=>`<span>${tag}</span>`).join('')}</div>
           ${m.reference?`<small>进阶动作库 · ${m.reference} / ${m.en}</small>`:''}`:''}
-        <ol>${m.notes.map(n=>`<li>${n}</li>`).join('')}</ol><p>${m.avoid}</p>${guidance(m)}</section>`
+        <ol>${m.notes.map(n=>`<li>${n}</li>`).join('')}</ol><p>${m.avoid}</p>${previewMove?'':guidance(m)}</section>`
     display=viewer($('.st-stage'),cameraState,()=>{lastDraw='';paint()})
     for(const b of root.querySelectorAll('[data-variant]'))b.onclick=()=>changeVariant(b.dataset.variant)
     $('#st-play').onclick=()=>{demo=!demo;controls()}
@@ -330,6 +337,7 @@ export function renderStrength(root,student) {
       $('.st-phases button[data-phase="'+i+'"]').focus({preventScroll:true})
     }
     $('.st-scrub input').oninput=e=>{preview=m.sec*e.target.value/1000;demo=false;controls()}
+    if(previewMove)return controls()
     $('#st-edit').onchange=e=>{
       const k=e.target.dataset.val
       if(!k)return
@@ -361,25 +369,27 @@ export function renderStrength(root,student) {
     lastDraw='';controls()
   }
   function controls(){
-    $('#st-kit').disabled=$('#st-ref').disabled=timing()
-    for(const b of root.querySelectorAll('[data-method]'))b.disabled=timing()||(!s.methods.has(b.dataset.method)&&b.querySelector('span').textContent==='0')
-    for(const el of root.querySelectorAll('#st-filter > *'))el.disabled=timing()||$('.st-pane').hidden&&el.id==='st-pick'
     const m=current(), finished=m.done===m.sets
-    for(const b of root.querySelectorAll('[data-variant]')){
-      const locked=s.index!==catalog&&(m.done>0||m.right)&&!list().some(x=>x.id===b.dataset.variant)
-      b.disabled=timing()||locked
-      if(locked)$('.st-path small').textContent='已记录的组数会保留。若要替换动作，请先重置本项。'
-    }
-    $('#st-main').textContent=timing()?(s.paused?'继续':'暂停'):finished?(next()>=0?'下一动作':'再练一次'):m.right?'开始右侧':m.done?'开始下一组':'开始跟练'
-    $('#st-main').insertAdjacentHTML('afterbegin',icon(timing()&&!s.paused?'pause':finished?'arrow':'play'))
     $('#st-play').innerHTML=icon(demo?'pause':'play')+(demo?'暂停演示':'播放演示')
-    $('.st').classList.toggle('is-timing',timing())
-    for(const el of root.querySelectorAll('.st-scrub > *'))el.disabled=timing()
-    $('#st-add').hidden=$('#st-skip').hidden=!resting()
-    $('#st-edit').hidden=timing()
-    $('.st-clock').classList.toggle('is-rest',resting())
-    $('.st-desc').textContent=dose(m)+' · '+(m.sets>1?'组间 '+m.rest+' 秒':'单组')+(m.side?' · 换边 '+s.swap+' 秒':'')+(next()>=0?' · 动作间 '+s.gap+' 秒':'')
-    $('.st-phases').innerHTML=m.phases.map(([n,d],i)=>`<button type="button" data-phase="${i}" ${timing()?'disabled':''}>${n} <b>${m.hold?m.reps:d}s</b></button>`).join('')
+    if(!previewMove){
+      $('#st-kit').disabled=$('#st-ref').disabled=timing()
+      for(const b of root.querySelectorAll('[data-method]'))b.disabled=timing()||(!s.methods.has(b.dataset.method)&&b.querySelector('span').textContent==='0')
+      for(const el of root.querySelectorAll('#st-filter > *'))el.disabled=timing()||$('.st-pane').hidden&&el.id==='st-pick'
+      for(const b of root.querySelectorAll('[data-variant]')){
+        const locked=s.index!==catalog&&(m.done>0||m.right)&&!list().some(x=>x.id===b.dataset.variant)
+        b.disabled=timing()||locked
+        if(locked)$('.st-path small').textContent='已记录的组数会保留。若要替换动作，请先重置本项。'
+      }
+      $('#st-main').textContent=timing()?(s.paused?'继续':'暂停'):finished?(next()>=0?'下一动作':'再练一次'):m.right?'开始右侧':m.done?'开始下一组':'开始跟练'
+      $('#st-main').insertAdjacentHTML('afterbegin',icon(timing()&&!s.paused?'pause':finished?'arrow':'play'))
+      $('.st').classList.toggle('is-timing',timing())
+      for(const el of root.querySelectorAll('.st-scrub > *'))el.disabled=timing()
+      $('#st-add').hidden=$('#st-skip').hidden=!resting()
+      $('#st-edit').hidden=timing()
+      $('.st-clock').classList.toggle('is-rest',resting())
+      $('.st-desc').textContent=dose(m)+' · '+(m.sets>1?'组间 '+m.rest+' 秒':'单组')+(m.side?' · 换边 '+s.swap+' 秒':'')+(next()>=0?' · 动作间 '+s.gap+' 秒':'')
+    }
+    $('.st-phases').innerHTML=m.phases.map(([n,d],i)=>`<button type="button" data-phase="${i}" ${timing()?'disabled':''}>${n} <b>${m.hold&&previewMove?'':(m.hold?m.reps:d)+'s'}</b></button>`).join('')
     lastLabel=''
     paint()
   }
@@ -421,7 +431,7 @@ export function renderStrength(root,student) {
       })
       $('.st-force b').textContent=r?'间歇':'发力'
       $('.st-force span').textContent=r?'放松呼吸，准备下一个动作阶段':m.coach.cues[frame.i]
-      $('#st-status').textContent=(s.paused?'已暂停 · ':'')+(timing()?s.mode:done?'动作完成':'准备跟练')+(m.side&&!done&&!r?(m.right?' · 右侧':' · 左侧'):'')
+      if(!previewMove)$('#st-status').textContent=(s.paused?'已暂停 · ':'')+(timing()?s.mode:done?'动作完成':'准备跟练')+(m.side&&!done&&!r?(m.right?' · 右侧':' · 左侧'):'')
     }
     const drawKey=m.id+'-'+(m.hold&&cue==='保持'&&m.id!=='ref_suitcase'?'hold':Math.round(t*30))+(m.right?'r':'l')
     if(drawKey!==lastDraw){
@@ -430,6 +440,7 @@ export function renderStrength(root,student) {
     }
     $('#st-time').textContent=wall?'入位示意':m.hold?m.reps+'s 保持':m.sec+'s / 次'
     $('.st-scrub input').value=Math.round(t/m.sec*1000)
+    if(previewMove)return
     $('#st-digits').textContent=mmss(Math.ceil(left))
     $('.st-arc').style.strokeDashoffset=timing()?659.735*(1-left/s.total):0
     const count='第 '+Math.min(m.done+1,m.sets)+' / '+m.sets+' 组'

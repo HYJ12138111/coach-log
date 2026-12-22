@@ -1,3 +1,4 @@
+import {demoLink,resolveMove} from './move-preview.js'
 import {bindDrag} from './drag.js'
 import {movement,repeat,distance,timed} from '../lib/designer.js'
 import {esc} from './dom.js'
@@ -25,7 +26,7 @@ export function stepCards(steps,prefix=''){
     const tools=button('up','↑','上移')+button('down','↓','下移')+button('copy','复制')+
       (prefix?button('out','移出'):!s.parts?button('group','编组'):'')+button('remove','×','删除训练段')
     return `<article class="ds-step ${s.parts?'ds-group':''}" data-path="${path}" data-type="${esc(s.type)}">
-      <div class="ds-line ds-row"><b class="ds-grip" title="拖动排序">⠿</b>${s.exerciseType?'<small class="phys-tag">'+esc(s.exerciseType)+'</small>':''}${title}<div class="ds-actions">${tools}</div></div>
+      <div class="ds-line ds-row"><b class="ds-grip" title="拖动排序">⠿</b>${s.exerciseType?'<small class="phys-tag">'+esc(s.exerciseType)+'</small>':''}${title}${s.type==='动作'?'<span class="move-slot">'+demoLink(s,'动作演示')+'</span>':''}<div class="ds-actions">${tools}</div></div>
       ${s.parts?`<div class="ds-inside">${stepCards(s.parts,path+'.')}</div>
         <div class="ds-line">${button('train','＋ 训练')+button('rest','＋ 恢复')}
         ${s.parts.at(-1)?.type==='恢复'?`<label><input data-key="skip" type="checkbox" ${s.skip?'checked':''}> 末趟跳过恢复</label>`:''}</div>`
@@ -45,6 +46,12 @@ export function bindSteps(dlg,d,redraw,preview){
     if(!k)return
     const {item}=row(e.target)
     item[k]=e.target.type==='checkbox'?e.target.checked:e.target.value
+    if(k==='name'){
+      const move=resolveMove(item)
+      if(move)item.moveId=move.id
+      else delete item.moveId
+      e.target.closest('[data-path]').querySelector('.move-slot').innerHTML=demoLink(item,'动作演示')
+    }
     if(k==='metric'){
       if(item.metric.startsWith('%'))item.goal=zones[1]
       else if(item.metric==='配速'){item.low='4:00';item.high='4:20'}

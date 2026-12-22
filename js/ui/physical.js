@@ -1,3 +1,4 @@
+import {demoLink} from './move-preview.js'
 import {moves,plans} from '../lib/exercises.js'
 import {build,clock,describe} from '../lib/designer.js'
 import {el,esc} from './dom.js'
@@ -71,7 +72,7 @@ export function openPhysical(index,submit,accept){
       const m=moves[s.moveId]
       const field=(k,label,value,min,max,step=1)=>`<label>${label}<input type="number" inputmode="${step===1?'numeric':'decimal'}" data-prop="${k}" min="${min}" max="${max}" step="${step}" required value="${esc(value)}"></label>`
       return `<article data-ex="${i}"><label class="phys-name"><input type="checkbox" ${s.omit?'':'checked'}><b>${esc(s.name)}</b><small>${esc(m.gear)}</small></label>
-        <small>${esc(m.target)}</small>
+        <div class="row wrap"><small class="grow">${esc(m.target)}</small>${demoLink(s)}</div>
         <fieldset ${s.omit?'disabled':''}>${field('sets','组数',s.sets,1,50)}
         ${field('value',(s.side?'每侧':'')+(m.hold?'秒数':'次数'),m.hold?s.seconds??m.reps:s.value,1,m.hold?3600:999)}
         ${field('weight','负重 kg',s.weight,0,2000,0.1)}

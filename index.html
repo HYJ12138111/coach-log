@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="app-version" content="27">
+  <meta name="app-version" content="28">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -12,11 +12,11 @@
   <link rel="apple-touch-icon" href="icons/lanes-180.png">
   <link rel="icon" href="icons/lanes.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=27">
-  <link rel="stylesheet" href="guides.css?v=27">
-  <link rel="stylesheet" href="designer.css?v=27">
-  <link rel="stylesheet" href="field.css?v=27">
-  <link rel="stylesheet" href="splits.css?v=27">
+  <link rel="stylesheet" href="styles.css?v=28">
+  <link rel="stylesheet" href="guides.css?v=28">
+  <link rel="stylesheet" href="designer.css?v=28">
+  <link rel="stylesheet" href="field.css?v=28">
+  <link rel="stylesheet" href="splits.css?v=28">
   <title>场边训练记录</title>
 </head>
 <body>
@@ -52,8 +52,8 @@
       sw.addEventListener('controllerchange', check)
       // Prioritize loading the interactive page over the full offline download.
       window.addEventListener('load', () => {
-        const register=()=>sw.register('./sw.js?v=27', {updateViaCache:'none'}).then(check).catch(()=>{})
-        if(sw.controller && !sw.controller.scriptURL.endsWith('sw.js?v=27')){
+        const register=()=>sw.register('./sw.js?v=28', {updateViaCache:'none'}).then(check).catch(()=>{})
+        if(sw.controller && !sw.controller.scriptURL.endsWith('sw.js?v=28')){
           // A quick transition to start.html lets that page own the upgrade.
           // Do not race its navigation with a second install from this tab.
           const timer=setTimeout(register,650)
@@ -64,61 +64,62 @@
   </script>
   <script type="importmap">
     {"imports":{
-      "./js/ui/dom.js":"./js/ui/dom.js?v=27",
-      "./js/ui/visual.js":"./js/ui/visual.js?v=27",
-      "./js/lib/backup.js":"./js/lib/backup.js?v=27",
-      "./js/lib/chart.js":"./js/lib/chart.js?v=27",
-      "./js/lib/ids.js":"./js/lib/ids.js?v=27",
-      "./js/lib/model.js":"./js/lib/model.js?v=27",
-      "./js/lib/quickgen.js":"./js/lib/quickgen.js?v=27",
-      "./js/lib/share.js":"./js/lib/share.js?v=27",
-      "./js/lib/stats.js":"./js/lib/stats.js?v=27",
-      "./js/lib/time.js":"./js/lib/time.js?v=27",
-      "./js/store/db.js":"./js/store/db.js?v=27",
-      "./js/ui/app.js":"./js/ui/app.js?v=27",
-      "./js/ui/compare.js":"./js/ui/compare.js?v=27",
-      "./js/lib/splits.js":"./js/lib/splits.js?v=27",
-      "./js/ui/laps.js":"./js/ui/laps.js?v=27",
-      "./js/ui/split-chart.js":"./js/ui/split-chart.js?v=27",
-      "./js/ui/splits.js":"./js/ui/splits.js?v=27",
-      "./js/ui/history.js":"./js/ui/history.js?v=27",
-      "./js/ui/overview.js":"./js/ui/overview.js?v=27",
-      "./js/lib/narrative.js":"./js/lib/narrative.js?v=27",
-      "./js/ui/narrative.js":"./js/ui/narrative.js?v=27",
-      "./js/lib/sets.js":"./js/lib/sets.js?v=27",
-      "./js/ui/sets.js":"./js/ui/sets.js?v=27",
-      "./js/lib/designer.js":"./js/lib/designer.js?v=27",
-      "./js/lib/plans.js":"./js/lib/plans.js?v=27",
-      "./js/ui/designer.js":"./js/ui/designer.js?v=27",
-      "./js/ui/step-editor.js":"./js/ui/step-editor.js?v=27",
-      "./js/ui/blank.js":"./js/ui/blank.js?v=27",
-      "./js/ui/drag.js":"./js/ui/drag.js?v=27",
-      "./js/ui/physical.js":"./js/ui/physical.js?v=27",
-      "./js/ui/lesson.js":"./js/ui/lesson.js?v=27",
-      "./js/ui/dashboard.js":"./js/ui/dashboard.js?v=27",
-      "./js/ui/stopwatch.js":"./js/ui/stopwatch.js?v=27",
-      "./js/ui/record.js":"./js/ui/record.js?v=27",
-      "./js/ui/guides.js":"./js/ui/guides.js?v=27",
-      "./js/lib/pacing.js":"./js/lib/pacing.js?v=27",
-      "./js/ui/pacing.js":"./js/ui/pacing.js?v=27",
-      "./js/ui/courses.js":"./js/ui/courses.js?v=27",
-      "./js/ui/drill-player.js":"./js/ui/drill-player.js?v=27",
-      "./js/lib/drills.js":"./js/lib/drills.js?v=27",
-      "./js/ui/technique.js":"./js/ui/technique.js?v=27",
-      "./js/ui/library.js":"./js/ui/library.js?v=27",
-      "./js/ui/settings.js":"./js/ui/settings.js?v=27",
-      "./js/lib/exercises.js":"./js/lib/exercises.js?v=27",
-      "./js/lib/catalog.js":"./js/lib/catalog.js?v=27",
-      "./js/lib/motion.js":"./js/lib/motion.js?v=27",
-      "./js/ui/muscles.js":"./js/ui/muscles.js?v=27",
-      "./js/lib/athlete.js":"./js/lib/athlete.js?v=27",
-      "./js/lib/coaching.js":"./js/lib/coaching.js?v=27",
-      "./js/lib/mesh.js":"./js/lib/mesh.js?v=27",
-      "./js/lib/rig3d.js":"./js/lib/rig3d.js?v=27",
-      "./js/lib/model3d.js":"./js/lib/model3d.js?v=27",
-      "./js/ui/view3d.js":"./js/ui/view3d.js?v=27",
-      "./js/lib/pose.js":"./js/lib/pose.js?v=27",
-      "./js/ui/strength.js":"./js/ui/strength.js?v=27"
+      "./js/ui/dom.js":"./js/ui/dom.js?v=28",
+      "./js/ui/visual.js":"./js/ui/visual.js?v=28",
+      "./js/lib/backup.js":"./js/lib/backup.js?v=28",
+      "./js/lib/chart.js":"./js/lib/chart.js?v=28",
+      "./js/lib/ids.js":"./js/lib/ids.js?v=28",
+      "./js/lib/model.js":"./js/lib/model.js?v=28",
+      "./js/lib/quickgen.js":"./js/lib/quickgen.js?v=28",
+      "./js/lib/share.js":"./js/lib/share.js?v=28",
+      "./js/lib/stats.js":"./js/lib/stats.js?v=28",
+      "./js/lib/time.js":"./js/lib/time.js?v=28",
+      "./js/store/db.js":"./js/store/db.js?v=28",
+      "./js/ui/app.js":"./js/ui/app.js?v=28",
+      "./js/ui/compare.js":"./js/ui/compare.js?v=28",
+      "./js/ui/move-preview.js":"./js/ui/move-preview.js?v=28",
+      "./js/lib/splits.js":"./js/lib/splits.js?v=28",
+      "./js/ui/laps.js":"./js/ui/laps.js?v=28",
+      "./js/ui/split-chart.js":"./js/ui/split-chart.js?v=28",
+      "./js/ui/splits.js":"./js/ui/splits.js?v=28",
+      "./js/ui/history.js":"./js/ui/history.js?v=28",
+      "./js/ui/overview.js":"./js/ui/overview.js?v=28",
+      "./js/lib/narrative.js":"./js/lib/narrative.js?v=28",
+      "./js/ui/narrative.js":"./js/ui/narrative.js?v=28",
+      "./js/lib/sets.js":"./js/lib/sets.js?v=28",
+      "./js/ui/sets.js":"./js/ui/sets.js?v=28",
+      "./js/lib/designer.js":"./js/lib/designer.js?v=28",
+      "./js/lib/plans.js":"./js/lib/plans.js?v=28",
+      "./js/ui/designer.js":"./js/ui/designer.js?v=28",
+      "./js/ui/step-editor.js":"./js/ui/step-editor.js?v=28",
+      "./js/ui/blank.js":"./js/ui/blank.js?v=28",
+      "./js/ui/drag.js":"./js/ui/drag.js?v=28",
+      "./js/ui/physical.js":"./js/ui/physical.js?v=28",
+      "./js/ui/lesson.js":"./js/ui/lesson.js?v=28",
+      "./js/ui/dashboard.js":"./js/ui/dashboard.js?v=28",
+      "./js/ui/stopwatch.js":"./js/ui/stopwatch.js?v=28",
+      "./js/ui/record.js":"./js/ui/record.js?v=28",
+      "./js/ui/guides.js":"./js/ui/guides.js?v=28",
+      "./js/lib/pacing.js":"./js/lib/pacing.js?v=28",
+      "./js/ui/pacing.js":"./js/ui/pacing.js?v=28",
+      "./js/ui/courses.js":"./js/ui/courses.js?v=28",
+      "./js/ui/drill-player.js":"./js/ui/drill-player.js?v=28",
+      "./js/lib/drills.js":"./js/lib/drills.js?v=28",
+      "./js/ui/technique.js":"./js/ui/technique.js?v=28",
+      "./js/ui/library.js":"./js/ui/library.js?v=28",
+      "./js/ui/settings.js":"./js/ui/settings.js?v=28",
+      "./js/lib/exercises.js":"./js/lib/exercises.js?v=28",
+      "./js/lib/catalog.js":"./js/lib/catalog.js?v=28",
+      "./js/lib/motion.js":"./js/lib/motion.js?v=28",
+      "./js/ui/muscles.js":"./js/ui/muscles.js?v=28",
+      "./js/lib/athlete.js":"./js/lib/athlete.js?v=28",
+      "./js/lib/coaching.js":"./js/lib/coaching.js?v=28",
+      "./js/lib/mesh.js":"./js/lib/mesh.js?v=28",
+      "./js/lib/rig3d.js":"./js/lib/rig3d.js?v=28",
+      "./js/lib/model3d.js":"./js/lib/model3d.js?v=28",
+      "./js/ui/view3d.js":"./js/ui/view3d.js?v=28",
+      "./js/lib/pose.js":"./js/lib/pose.js?v=28",
+      "./js/ui/strength.js":"./js/ui/strength.js?v=28"
     }}
   </script>
   <script type="module">import './js/ui/app.js'</script>

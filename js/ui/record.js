@@ -1,3 +1,4 @@
+import { demoLink } from './move-preview.js'
 import { lapFields, lapResult } from './laps.js'
 import { assignment, outline, withTargets } from './lesson.js'
 import { dashboard } from './dashboard.js'
@@ -161,7 +162,7 @@ function repRow(r, i, currentIndex) {
     '<div class="set-heading phys-heading">'+esc(r.exerciseType)+'</div>':setHeading(ctx.session.reps,i)
   return `${heading?'<tr class="set-divider"><td colspan="7">'+heading+'</td></tr>':''}<tr class="${cls}${r.setNo?' set-rep':''}" data-index="${i}">
     <td class="idx">${!ctx.session.templateId?`<button type="button" class="rep-grip" aria-label="拖动第${i+1}行排序" title="拖动排序，也可以用上下方向键">⠿</button>`:''}<span>${i + 1}</span></td>
-    <td><button type="button" class="rep-label">${esc(r.label)}</button> <span class="muted small${bigRest(ctx.session.reps,i)?' set-hint':''}">${esc(restLabel(ctx.session.reps,i))}</span> ${changed}</td>
+    <td><button type="button" class="rep-label">${esc(r.label)}</button> ${demoLink(r)} <span class="muted small${bigRest(ctx.session.reps,i)?' set-hint':''}">${esc(restLabel(ctx.session.reps,i))}</span> ${changed}</td>
     ${result}
     <td class="ref">${esc(refsFor(r.origin))}</td>
     <td>${r.change === 'removed' ? '' : `<input class="note" value="${esc(r.note)}" placeholder="备注" aria-label="第${i + 1}组备注" maxlength="60">`}</td>

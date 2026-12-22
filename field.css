@@ -192,3 +192,42 @@ body:has(.live) #banners{display:none}
 .lesson-card h1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .field-sky .row .btn{margin-left:0}
 @media(min-width:701px) and (max-width:760px){.nav button{padding-inline:4px}.topbar{gap:6px}.student-pick select{max-width:92px}}
+
+/* The plan stays mounted while the library shows one of its exercises. */
+.move-link,.ds .move-link,.phys-picker .move-link{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;vertical-align:middle;
+ font-size:14px;font-weight:650;min-height:35px;max-width:100%;padding:5px 10px;margin:2px 0;
+ border:1px solid #b9ded0;border-radius:9px;background:#e9f6f1;color:#006559;line-height:1.4;text-align:left
+}
+.move-link .ico{width:16px;height:16px}
+.move-link:hover{background:#d6f1e5}
+.ds .move-link,.live-outline .move-link{color:#b7f4df;background:#133837;border-color:#2c6261}
+.ds .move-course{margin:-2px 0 10px}
+.ds .move-course button{width:100%;font-size:13px;padding:5px 3px}
+.move-slot:empty{display:none}
+.lesson-outline .move-link{font-size:inherit}
+.reps .move-link{padding:4px 7px;font-size:13px}
+body:has(.move-preview[open]){overflow:hidden}
+dialog.move-preview{
+ width:min(720px,96vw);max-width:none;max-height:92vh;max-height:92dvh;margin:auto;padding:0;
+ border:none;border-radius:20px;box-shadow:0 20px 60px #05292938;color:var(--ink);background:var(--bg);
+ overscroll-behavior:contain;overflow:hidden
+}
+.move-preview[open]{display:flex;flex-direction:column}
+.move-preview::backdrop{background:#021c24ab;backdrop-filter:blur(4px)}
+.move-preview>header{background:var(--navy);color:white;display:flex;justify-content:space-between;align-items:center;padding:10px 18px}
+.move-preview>header button{background:var(--lime);color:var(--navy);border:0;min-height:38px}
+.move-preview>nav{display:flex;position:relative;gap:6px;overflow-x:auto;flex:none;padding:10px 12px 0;scrollbar-width:thin}
+.move-preview>nav button{font-size:14px;font-weight:650;padding:8px 12px;white-space:nowrap;flex:none;background:white;border:1px solid var(--line)}
+.move-preview>nav [aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:white}
+.move-body{padding:10px;overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.move-preview .st-pane{grid-template-columns:minmax(0,1fr);gap:10px}
+.move-preview .st-title h2{font-family:inherit;font-weight:750}
+.move-preview .st-cues ol{grid-template-columns:1fr;gap:8px}
+.move-preview .st-art:not(.st-large) :is(svg,canvas){height:clamp(190px,31vh,340px)}
+@media(max-width:480px){
+ dialog.move-preview{width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:94dvh}
+ .move-preview>header{padding:9px 14px}
+ .move-body{padding:8px 7px max(10px,env(safe-area-inset-bottom))}
+ .move-preview .st-orbit button{padding-inline:6px}
+}

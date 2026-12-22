@@ -1,3 +1,4 @@
+import { demoLink } from './move-preview.js'
 import { build } from '../lib/designer.js'
 import { esc, el } from './dom.js'
 import { icon } from './visual.js'
@@ -45,7 +46,7 @@ export function outline(reps) {
       gap?(r.setNo&&after.setNo&&r.setNo!==after.setNo?'大组间歇 ':'换项前休 ')+restText(gap):''].filter(Boolean).join(' · ')
     const complete=rows.slice(i,end+1).filter(x=>x.done).length
     steps.push(`<li class="${complete===count?'finished':''}"><i>${complete===count?'✓':String(steps.length+1).padStart(2,'0')}</i>
-      <div><b>${count>1?count+' × ':''}${esc(r.label)}</b>${meta?'<small>'+esc(meta)+'</small>':''}</div>
+      <div><b>${count>1?count+' × ':''}${demoLink(r,r.label)||esc(r.label)}</b>${meta?'<small>'+esc(meta)+'</small>':''}</div>
       ${complete?'<small>'+complete+'/'+count+'</small>':''}</li>`)
     i=end+1
   }

@@ -1,3 +1,4 @@
+import { demoLink, moveList } from './move-preview.js'
 import { restText, bigRest } from '../lib/sets.js'
 import { formatDuration } from '../lib/time.js'
 import { updateRepResult } from '../lib/model.js'
@@ -59,7 +60,7 @@ export function createWatch(owner,save,startTimer,stopTimer,redraw) {
       ${mark?'<button data-cancel-watch>取消计时</button>':''}
     </div>
     <div class="watch-controls">
-      <div><b>${resting?'下一趟 · ':''}${esc(rep.label)}</b><small>${label}</small></div>
+      <div data-demo-list="${esc(moveList(s.reps))}"><b>${resting?'下一趟 · ':''}${esc(rep.label)}</b><small>${label}</small>${demoLink(rep,'动作演示')}</div>
       ${check?'':'<output>0:00.00</output>'}
       <button data-split>${icon(running||check?'check':'play')}${check?'完成本组':running?'到线记时':resting?'再次出发':'出发'}</button>
     </div>

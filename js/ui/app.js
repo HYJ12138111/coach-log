@@ -1,3 +1,4 @@
+import { bindMovePreviews } from './move-preview.js'
 import { openDB, requestPersist } from '../store/db.js'
 import { localDate } from '../lib/time.js'
 import { esc, WEEKDAYS } from './dom.js'
@@ -101,6 +102,7 @@ export async function refresh() {
 }
 
 export async function showView(name, params = {}) {
+  document.querySelector('.move-preview[open]')?.close()
   const needsStudent = name === 'record' && !currentStudent()
   const libraryPage = params.designer ? 'design' : params.strength ? 'strength' : params.pace ? 'pace' : params.guide || 'library'
   const hash = name === 'record' ? '' : '#' + (name === 'library' ? libraryPage : name)
@@ -140,6 +142,7 @@ export async function setStudent(id) {
 }
 
 async function boot() {
+  bindMovePreviews()
   for (const b of document.querySelectorAll('.nav button')) b.insertAdjacentHTML('afterbegin',icon(b.dataset.view))
   try { state.currentStudentId = localStorage.getItem(STUDENT_KEY) } catch {}
   try {

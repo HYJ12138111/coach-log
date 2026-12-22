@@ -5,6 +5,7 @@ import {createTemplate} from '../lib/model.js'
 import {readyPlans,planLessons,weeklyKm} from '../lib/plans.js'
 import {parseNarrative} from '../lib/narrative.js'
 import {courseChoices} from './courses.js'
+import {courseDemo} from './move-preview.js'
 import {moves,plans} from '../lib/exercises.js'
 import {icon} from './visual.js'
 import {esc,el} from './dom.js'
@@ -56,7 +57,7 @@ export async function mount(root,state,params){
        <b>${esc(t.name)}</b>${types.filter(type=>type!==t.design.sport&&t.reps.some(r=>r.exerciseType===type)).map(type=>'<small class="phys-tag">＋ '+type+'</small>').join('')}<small>${display('time',t.stats.time)}${t.stats.partial?' +':''}</small>
        <small>${t.design.sport==='跑步'?(t.stats.km?display('km',t.stats.km):'按时间'): (Number(t.design.estimate?.sets)||t.stats.reps.length)+' 组'}</small>
        ${t.stats.load!=null?'<small>'+display('load',t.stats.load)+'</small>':''}
-       <p>${esc(t.design.description===t.name?describe(t.design.steps):t.design.description)}</p>${bars(t.stats.bars)}</button>`).join('')}
+       <p>${esc(t.design.description===t.name?describe(t.design.steps):t.design.description)}</p>${bars(t.stats.bars)}</button>${courseDemo(t.reps)}`).join('')}
        ${col.length?'':`<button class="ds-empty" data-day="${i}">＋ 添加</button>`}</section>`).join('')}
        <aside><header>周统计</header>${['time','km','load'].map(k=>`<div>${metrics[k]}<b>${display(k,total(list,k))}</b></div>`).join('')}</aside></div>
       <div class="ds-note">${list.length?'点开课程可编辑、复制或开课。＋ 表示只统计已知时长，距离和负荷仅合计已填写或已导入的数值。':'点击任一天的 ＋ 安排训练，或从「现成计划」加入一份排好的课表。也可以用「导入课表」打开本机文件。'}</div>`
