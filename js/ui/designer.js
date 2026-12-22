@@ -1,4 +1,7 @@
-import {types,planType,preset,physicalButtons,openPhysical} from './physical.js'
+import {types,planType,preset} from './physical.js'
+import {editPlan,fmtSec} from '../lib/plan-edit.js'
+import {openPlanEditor,saveHint} from './plan-editor.js'
+import {summarizeReps} from '../lib/quickgen.js'
 import {build,clock,days,starter,describe,fromRows} from '../lib/designer.js'
 import {validateBackup,mergeBackup} from '../lib/backup.js'
 import {createTemplate} from '../lib/model.js'
@@ -6,11 +9,10 @@ import {readyPlans,planLessons,weeklyKm} from '../lib/plans.js'
 import {parseNarrative} from '../lib/narrative.js'
 import {courseChoices} from './courses.js'
 import {courseDemo} from './move-preview.js'
-import {moves,plans} from '../lib/exercises.js'
+import {plans} from '../lib/exercises.js'
 import {icon} from './visual.js'
 import {esc,el} from './dom.js'
 import {showView,toast,currentStudent} from './app.js'
-import {stepCards,bindSteps} from './step-editor.js'
 
 const opts=(list,value)=>list.map(x=>`<option ${x===value?'selected':''}>${esc(x)}</option>`).join('')
 const metrics={load:'训练负荷',time:'运动时间',km:'运动距离'}
@@ -63,7 +65,7 @@ export async function mount(root,state,params){
       <div class="ds-note">${list.length?'点开课程可编辑、复制或开课。＋ 表示只统计已知时长，距离和负荷仅合计已填写或已导入的数值。':'点击任一天的 ＋ 安排训练，或从「现成计划」加入一份排好的课表。也可以用「导入课表」打开本机文件。'}</div>`
   }
   draw()
-  const open=(day,t=null)=>editor(root,state,{plan,week,day,t,all})
+  const open=(day,t=null)=>editCourse(root,state,{plan,week,day,t,all}).catch(err=>toast(err.message))
   box.onchange=async e=>{
     if(e.target.id==='ds-plan'){plan=e.target.value;week=Math.min(...items.filter(t=>t.design.plan===plan).map(t=>t.design.week));if(!Number.isFinite(week))week=1;draw();return}
     if(e.target.id!=='ds-file'||!e.target.files.length)return
@@ -196,141 +198,93 @@ function openReady(root,state){
   draw().then(()=>dlg.showModal()).catch(err=>{dlg.remove();toast(err.message)})
 }
 
-function editor(root,state,{plan,week,day,t,all}){
+const COURSE_BACK=(plan,week)=>showView('library',{designer:true,plan,week})
+export async function editCourse(root,state,{plan,week,day,t,all},back=COURSE_BACK){
   const d=structuredClone(t?.design||{plan,week,day,sport:'跑步',description:'',steps:starter('跑步')})
   const saved=all.filter(x=>x.design||x.reps.length&&x.reps.every(r=>r.distanceM>0))
-  const dlg=el(`<dialog class="ds ds-edit" aria-label="训练课程"><form>
-    <header class="ds-line"><h2 class="spacer">训练课程</h2><button type="button" id="ds-close" aria-label="关闭">×</button></header>
-    <div class="ds-scroll">
-    <div class="ds-line ds-source"><label>从课程库选择<select id="ds-library">
-      <option value="">自主编排</option>
+  const count=t?(await state.db.getAll('sessions')).filter(s=>s.templateId===t.id).length:0
+  if(!root.isConnected||root.querySelector('.pe[open]'))return
+  const model=editPlan({steps:d.steps})
+  // The coach's own load and estimate describe the old content. Drop them once it changes.
+  let loadTouched=false
+  const settings=`<label>从课程库带入内容<select id="ds-library">
+      <option value="">不带入</option>
       <optgroup label="我的计划">${saved.map((x,i)=>`<option value="t${i}">${esc(x.name)}</option>`).join('')}</optgroup>
       <optgroup label="中长跑课程 · 带入要求，自定分段">${courseChoices.map((x,i)=>`<option value="r${i}">${esc(x.n)}</option>`).join('')}</optgroup>
       ${types.map(type=>`<optgroup label="${type}">${plans.map(([n],i)=>n==='全部动作'||planType(i)!==type?'':`<option value="s${i}">${esc(n)}</option>`).join('')}</optgroup>`).join('')}
     </select></label>
-    <label>计划负荷 TL（选填）<input id="ds-load" type="number" min="0" max="9999" placeholder="未设置" value="${esc(d.load)}"></label></div>
-    <div class="ds-main">
-      <div class="ds-fields">
-        <label>训练类型（必选）<select id="ds-sport">${opts(['跑步',...types],d.sport)}</select></label>
-        <label>训练课程名称<input required maxlength="60" id="ds-name" value="${esc(t?.name||'跑步')}"></label>
-        <div class="ds-line"><label class="spacer">第几周<input required id="ds-week" type="number" min="1" max="52" value="${esc(d.week)}"></label>
-        <label class="spacer">训练日<select id="ds-day">${opts(days,days[d.day])}</select></label></div>
-      </div>
-      <div class="ds-fields"><label>训练计划<input required maxlength="40" id="ds-title" value="${esc(d.plan)}"></label>
-      <label class="ds-desc">描述<textarea maxlength="300" placeholder="训练目的、技术要求或教练安排">${esc(d.description)}</textarea></label></div>
-    </div>
-    ${physicalButtons()}
-    <div class="ds-tools ds-line"><span class="spacer">拖动 ⠿ 排序或编组，也可以点 ↑ ↓ 调整</span>
-    <button type="button" id="ds-text">文字录入</button></div>
-    <div id="ds-input" hidden><textarea placeholder="例如 8 个 300 米，分两大组，组内休 45 秒，大组间休 3 分"></textarea><button type="button" id="ds-parse">替换训练段</button></div>
-    <div id="ds-steps"></div><div class="ds-line ds-add"></div>
-    <datalist id="ds-moves">${Object.values(moves).map(m=>`<option value="${esc(m.name)}"></option>`).join('')}</datalist>
-    </div>
-    <footer><div role="alert"></div><div class="ds-line"><output class="spacer"></output>
-    ${t?'<button type="button" id="ds-copy">另存副本</button><button type="button" id="ds-start">保存并开课</button>':''}
-    <button class="blue" type="submit">保存课程</button></div></footer>
-    </form></dialog>`)
-  root.append(dlg)
-  const $=s=>dlg.querySelector(s),error=$('[role=alert]'),name=$('#ds-name')
-  let changed=false
-  const old=JSON.stringify(d.steps)
-  let oldLoad=d.load
-  function changedSteps(){
-    if(oldLoad!=null&&$('#ds-load').value===String(oldLoad)&&JSON.stringify(d.steps)!==old){$('#ds-load').value='';oldLoad=null}
-  }
-  $('#ds-library').onchange=e=>{
-    const v=e.target.value
-    if(!v)return
-    const i=+v.slice(1)
-    e.target.value=''
-    if((t||JSON.stringify(d.steps)!==old)&&!confirm('带入课程内容并替换当前训练段？'))return
-    let sport='跑步',steps,title,description
-    if(v[0]==='s'){
-      sport=planType(i)
-      title=plans[i][0];description=plans[i][2];steps=preset(i)
-    }else if(v[0]==='r'){
-      const c=courseChoices[i]
-      title=c.n;description=c.set;steps=[{type:'训练',unit:'自由',value:''}]
-    }else{
-      const x=saved[i]
-      title=x.name;description=x.design?.description||x.courseSet||''
-      sport=x.design?.sport||sport
-      steps=x.design?structuredClone(x.design.steps):fromRows(x.reps)
-    }
-    name.value=title;$('.ds-desc textarea').value=description
-    $('#ds-sport').value=sport;$('#ds-input').hidden=true
-    d.sport=sport;d.steps=steps;dirty();redraw()
-  }
-  function preview(){
-    try{
-      changedSteps()
-      d.load=$('#ds-load').value
-      const info=build(JSON.stringify(d.steps)===old?d:{...d,estimate:null})
-      $('output').textContent=(info.partial?'已知时长 ':'预估 ')+clock(info.time)+(info.km?' · '+display('km',info.km):'')+(info.load!=null?' · '+info.load+' TL':'')
-      error.textContent=''
-    }catch(err){$('output').textContent='';error.textContent=err.message}
-  }
-  function redraw(){
-    $('#ds-text').hidden=d.sport!=='跑步'
-    $('#ds-steps').innerHTML=stepCards(d.steps)
-    $('.ds-add').innerHTML=(d.sport==='跑步'?['热身','训练','恢复','放松','重复']:['动作','恢复','重复']).map(k=>`<button type="button" data-add="${k}">＋ ${k}</button>`).join('')
-    preview()
-  }
-  const dirty=()=>{changed=true}
-  for(const b of dlg.querySelectorAll('[data-physical]'))b.onclick=()=>{
-    const empty=d.steps.length===0||(d.steps.length===1&&d.steps[0].type==='动作'&&!d.steps[0].name.trim())
-    openPhysical(b.dataset.physical,empty?'加入课程':'追加到课程',course=>{
-      const start=empty?0:d.steps.length
-      if(empty){
-        if(name.value===d.sport)name.value=course.title
-        d.sport=course.sport;$('#ds-sport').value=d.sport
-        d.steps=[]
-      }
-      d.steps.push(...course.steps)
-      dirty();redraw()
-      requestAnimationFrame(()=>$('#ds-steps').querySelector('[data-path="'+start+'"]')?.scrollIntoView({block:'center'}))
-    })
-  }
-  bindSteps(dlg,d,()=>{dirty();redraw()},()=>{dirty();preview()})
-  dlg.addEventListener('input',dirty)
-  $('#ds-load').oninput=()=>{oldLoad=null;preview()}
-  $('#ds-sport').onchange=e=>{
-    const placeholder=d.steps.length===1&&d.steps[0].type==='动作'&&!d.steps[0].name.trim()
-    if(!placeholder&&(t||JSON.stringify(d.steps)!==old)&&!confirm('切换类型会重置当前训练段，继续吗？')){e.target.value=d.sport;return}
-    if(name.value===d.sport)name.value=e.target.value
-    d.sport=e.target.value;d.steps=starter(d.sport);$('#ds-input').hidden=true;redraw()
-  }
-  $('#ds-text').onclick=()=>{$('#ds-input').hidden=!$('#ds-input').hidden}
-  $('#ds-parse').onclick=()=>{
-    try{
-      const parsed=parseNarrative($('#ds-input textarea').value)
+    <label>训练类型<select id="ds-sport">${opts(['跑步',...types],d.sport)}</select></label>
+    <label>所属训练计划<input maxlength="40" id="ds-title" value="${esc(d.plan)}"></label>
+    <label>第几周<input id="ds-week" type="number" inputmode="numeric" min="1" max="52" value="${esc(d.week)}"></label>
+    <label>训练日<select id="ds-day">${opts(days,days[d.day])}</select></label>
+    <label>计划负荷 TL（选填）<input id="ds-load" type="number" inputmode="numeric" min="0" max="9999" placeholder="未设置" value="${esc(d.load)}"></label>
+    <label class="wide">描述<textarea id="ds-desc" maxlength="300" placeholder="训练目的、技术要求或教练安排">${esc(d.description)}</textarea></label>`
+  const draft=steps=>({...d,steps,load:!loadTouched&&t&&model.changed()?'':dlgValue('#ds-load'),estimate:model.changed()?null:d.estimate})
+  let dlg
+  const dlgValue=q=>dlg?.querySelector(q).value??d.load
+  openPlanEditor(root,{
+    title:t?'编辑课程':'新建课程',name:t?.name||'跑步',nameMax:60,plan:model,fresh:!t,settings,running:d.sport==='跑步',
+    settingsLabel:x=>'第 '+x.querySelector('#ds-week').value+' 周 '+x.querySelector('#ds-day').value+' · '+x.querySelector('#ds-title').value,
+    exerciseType:()=>d.sport==='跑步'?'力量训练':d.sport,
+    actions:t?[{key:'copy',label:'另存副本'},{key:'start',label:'保存并开课'}]:[],
+    stats:steps=>{
+      if(t&&!loadTouched&&dlg)dlg.querySelector('#ds-load').value=model.changed()?'':d.load??''
+      const info=build(draft(steps))
+      return [(info.partial?'已知时长 ':'约 ')+fmtSec(Math.round(info.time/60)*60||info.time),info.km?Math.round(info.km*100)/100+' 公里':'',info.load!=null?info.load+' TL':''].filter(Boolean).join(' · ')
+    },
+    hint:(changed,name)=>t?saveHint(count,changed,name!==t.name):'',
+    getText:()=>{try{return summarizeReps(build({steps:model.result()}).reps.filter(r=>r.distanceM))}catch{return ''}},
+    readText:text=>{
+      const parsed=parseNarrative(text)
       if(!parsed.planOnly)throw Error('这里只设计计划，实跑成绩请在记录页填写')
-      const steps=fromRows(parsed.rows)
+      const steps=fromRows(parsed.rows),now=model.result()
       const keep=s=>['热身','放松','动作'].includes(s.type)||s.parts?.some(x=>x.type==='动作')
-      if(!confirm('替换跑步训练段，保留热身、放松和身体练习、力量动作？'))return
-      const at=d.steps.findIndex(s=>!keep(s))
-      const before=at<0?d.steps.filter(s=>s.type==='热身'):d.steps.slice(0,at)
-      d.steps=[...before,...steps,...d.steps.filter(s=>keep(s)&&!before.includes(s))]
-      dirty();redraw();$('#ds-input').hidden=true
-    }catch(err){error.textContent=err.message}
-  }
-  const close=()=>{if(!changed||confirm('放弃未保存的编辑？'))dlg.close()}
-  $('#ds-close').onclick=close
-  dlg.oncancel=e=>{e.preventDefault();close()}
-  dlg.onclose=()=>dlg.remove()
-  let saving=false
-  async function save(copy,start){
-    if(saving||!$('form').reportValidity())return
-    saving=true
-    try{
-      d.load=$('#ds-load').value;d.day=$('#ds-day').selectedIndex;d.week=+$('#ds-week').value;d.plan=$('#ds-title').value.trim();d.description=$('.ds-desc textarea').value.trim()
-      if(!d.plan)throw Error('请填写训练计划名称')
-      const revised=JSON.stringify(d.steps)!==old
-      if(revised)delete d.estimate
-      const now=new Date(),{reps}=build(d)
-      const next={...createTemplate(name.value,reps,now),design:d,courseSet:describe(d.steps)}
+      const at=now.findIndex(s=>!keep(s))
+      const before=at<0?now.filter(s=>s.type==='热身'):now.slice(0,at)
+      return [...before,...steps,...now.filter(s=>keep(s)&&!before.includes(s))]
+    },
+    addSteps:course=>course.steps,
+    bind:({dlg:box,plan:m,draw,refresh,setRunning,touch})=>{
+      dlg=box
+      const $=q=>box.querySelector(q),name=$('#pe-name')
+      const sport=v=>{if(name.value===d.sport)name.value=v;d.sport=v;$('#ds-sport').value=v;setRunning(v==='跑步')}
+      $('#ds-load').addEventListener('input',()=>{loadTouched=true})
+      $('#ds-library').onchange=e=>{
+        const v=e.target.value,i=+v.slice(1)
+        e.target.value=''
+        if(!v||(t||m.changed())&&!confirm('带入课程内容并替换当前训练段？'))return
+        let kind='跑步',steps,title,description
+        if(v[0]==='s'){kind=planType(i);title=plans[i][0];description=plans[i][2];steps=preset(i)}
+        else if(v[0]==='r'){const c=courseChoices[i];title=c.n;description=c.set;steps=[{type:'训练',unit:'自由',value:''}]}
+        else{
+          const x=saved[i]
+          title=x.name;description=x.design?.description||x.courseSet||''
+          kind=x.design?.sport||kind
+          steps=x.design?structuredClone(x.design.steps):fromRows(x.reps)
+        }
+        sport(kind);name.value=title;$('#ds-desc').value=description
+        m.replace(steps);touch();draw()
+      }
+      $('#ds-sport').onchange=e=>{
+        const v=e.target.value
+        if((t||m.changed())&&!confirm('切换类型会重置当前训练段，继续吗？')){e.target.value=d.sport;return refresh()}
+        sport(v);m.replace(starter(v));draw()
+      }
+    },
+    save:async(kind,name,box)=>{
+      const steps=model.result(),$=q=>box.querySelector(q)
+      const week=+$('#ds-week').value,planName=$('#ds-title').value.trim()
+      if(!planName)throw Error('请在「更多设置」填写所属训练计划')
+      if(!Number.isInteger(week)||week<1||week>52)throw Error('「更多设置」里的第几周应为 1 到 52')
+      const load=$('#ds-load').value
+      if(load!==''&&!(+load>=0&&+load<=9999))throw Error('计划负荷应为 0 到 9999')
+      const revised=model.changed(),design=draft(steps)
+      Object.assign(design,{day:$('#ds-day').selectedIndex,week,plan:planName,description:$('#ds-desc').value.trim()})
+      if(design.estimate==null)delete design.estimate
+      const now=new Date(),{reps}=build(design)
+      const next={...createTemplate(name,reps,now),design,courseSet:describe(steps)}
       let id=next.id
-      if(!t||copy)await state.db.put('templates',next)
+      if(!t||kind==='copy')await state.db.put('templates',next)
       else{
         const {stats,...original}=t
         if(revised&&(await state.db.getAll('sessions')).some(s=>s.templateId===t.id)){
@@ -340,22 +294,15 @@ function editor(root,state,{plan,week,day,t,all}){
           await state.db.revise('templates',original,{...original,...next,id,createdAt:t.createdAt})
         }
       }
-      dlg.close()
-      if(start){
+      box.close()
+      if(kind==='start'){
         const student=currentStudent()
         if(!student){toast('课表已保存，请先添加学生');return showView('settings')}
         if(await state.db.activeSession(student.id)){toast('请先完成当前课程');return showView('record')}
         return showView('record',{templateId:id})
       }
-      toast(copy?'已保存副本':'已保存课程')
-      await showView('library',{designer:true,plan:d.plan,week:d.week})
-    }catch(err){error.textContent=err.message}
-    finally{saving=false}
-  }
-  $('form').onsubmit=e=>{e.preventDefault();save(false,false)}
-  if(t){
-    $('#ds-copy').onclick=()=>save(true,false)
-    $('#ds-start').onclick=()=>save(false,true)
-  }
-  redraw();dlg.showModal()
+      toast(kind==='copy'?'已保存副本':'已保存课程')
+      await back(design.plan,week)
+    }
+  })
 }

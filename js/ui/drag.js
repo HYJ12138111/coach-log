@@ -7,7 +7,7 @@ export function bindDrag(root,selector,{label,target,drop}){
     e.preventDefault()
     active=true
     const host=root.closest('dialog')||document.body
-    const scroll=grip.closest('.ds-scroll')
+    const scroll=grip.closest('.ds-scroll,.pe-body')
     const header=grip.closest('.live')?.querySelector('.session-head')
     const startX=e.clientX,startY=e.clientY
     const listeners=new AbortController()

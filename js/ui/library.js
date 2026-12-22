@@ -1,6 +1,6 @@
-import { courseDemo, lessonSummary } from './move-preview.js'
 import { openLesson } from './lesson.js'
-import { setPreview } from './sets.js'
+import { editPlan } from '../lib/plan-edit.js'
+import { openPlanEditor, planOutline, rowTotals, saveHint } from './plan-editor.js'
 import { createTemplate, cleanRep } from '../lib/model.js'
 import { parseQuickPlan, summarizeReps } from '../lib/quickgen.js'
 import { esc, el } from './dom.js'
@@ -8,47 +8,30 @@ import { showView, toast, currentStudent } from './app.js'
 import { renderStrength } from './strength.js'
 import { icon, title } from './visual.js'
 
-function editDialog(state, template, used) {
-  const d = el(`<div class="dialog"><form class="card">
-    <h2>编辑计划</h2>
-    <label class="row">名称 <input id="tpl-name" class="grow" value="${esc(template.name)}" maxlength="30"></label>
-    <label class="row">内容 <input id="tpl-reps" class="grow" value="${esc(summarizeReps(template.reps))}"></label>
-    ${used ? '<p class="muted small">改组数、距离或间歇会生成新版，旧版移入已归档，之前的训练仍按原计划对比。只改名称会同步更新历史中的计划名。</p>' : ''}
-    <div class="row">
-      <button class="btn primary" type="submit">保存</button>
-      <span class="grow"></span>
-      <button class="btn ghost" type="button" data-action="cancel">取消</button>
-    </div></form></div>`)
-  d.addEventListener('click', (e) => { if (e.target.closest('[data-action="cancel"]') || e.target === d) d.remove() })
-  d.querySelector('form').addEventListener('submit', async (e) => {
-    e.preventDefault()
-    const name = d.querySelector('#tpl-name').value.trim()
-    if (!name) { toast('名称不能为空'); return }
-    const text = d.querySelector('#tpl-reps').value.trim()
-    const now = new Date()
-    let reps = template.reps
-    const submit = d.querySelector('[type=submit]')
-    if (submit.disabled) return
-    submit.disabled = true
-    try {
-      if (text !== summarizeReps(template.reps)) reps = parseQuickPlan(text).map(cleanRep)
-      const changed = JSON.stringify(reps) !== JSON.stringify(template.reps)
-      const linked = changed && (used || (await state.db.getAll('sessions')).some(s=>s.templateId===template.id))
+function editRows(container, state, template, count) {
+  const plan = editPlan({ reps: template.reps })
+  openPlanEditor(container, {
+    title: '编辑计划', name: template.name, plan,
+    stats: (rows) => rowTotals(rows, template.reps),
+    hint: (changed, name) => saveHint(count, changed, name !== template.name),
+    getText: (p) => summarizeReps(p.result()),
+    readText: (text) => parseQuickPlan(text.trim()).map(cleanRep),
+    save: async (kind, name, dlg) => {
+      const now = new Date(), changed = plan.changed(), reps = plan.result()
+      const linked = changed && (await state.db.getAll('sessions')).some((s) => s.templateId === template.id)
+      const autoName = name === template.name && name === summarizeReps(template.reps)
+      const title = autoName ? summarizeReps(reps) : name
       if (linked) {
-        const autoName=name===template.name&&name===summarizeReps(template.reps)
-        const next = createTemplate(autoName?summarizeReps(reps):name, reps, now)
+        const next = createTemplate(title, reps, now)
         if (template.courseSet) next.courseSet = template.courseSet
         await state.db.revise('templates', template,
-          {...template, archived:true, supersededBy:next.id, updatedAt:now.toISOString()}, next)
-        toast('已更新计划，原有记录保留在旧版')
-      } else {
-        await state.db.revise('templates', template, {...template, name, reps, updatedAt:now.toISOString()})
-      }
-    } catch (err) { submit.disabled = false; toast(err.message); return }
-    d.remove()
-    await showView('library')
+          { ...template, archived: true, supersededBy: next.id, updatedAt: now.toISOString() }, next)
+      } else await state.db.revise('templates', template, { ...template, name: title, reps, updatedAt: now.toISOString() })
+      dlg.close()
+      toast(linked ? '已存成新版，原有记录保留在旧版' : '计划已保存')
+      await showView('library')
+    }
   })
-  document.body.appendChild(d)
 }
 
 function planHeading(label, courses) {
@@ -137,7 +120,7 @@ export async function render(container, state, params = {}) {
         const i = info(t.id)
         return `<article class="card plan-item" data-name="${esc(t.name.toLowerCase())}">
           <div class="row"><span class="disc">${icon('track')}</span><h3 class="grow">${esc(t.name)}</h3><b class="set-num">${t.reps.length} ${t.reps.some(r=>r.setNo)?'趟':'组'}</b></div>
-          ${t.reps.some(r=>r.setNo)?'<details><summary>查看分组与间歇</summary>'+setPreview(t.reps)+'</details>'+courseDemo(t.reps):'<div class="summary">'+lessonSummary(t.reps)+'</div>'}
+          ${planOutline(t.reps)}
           ${t.courseSet ? `<div class="muted small">原课 · ${esc(t.courseSet)}</div>` : ''}
           <div class="muted small">${student ? esc(student.name)+' · '+(i.count ? `已练 ${i.count} 次 · 最近 ${i.last.slice(5)}` : '还没练过') : '添加学生后即可记录跑课'}</div>
           <div class="row wrap">
@@ -209,8 +192,12 @@ export async function render(container, state, params = {}) {
       return showView('record', { templateId: t.id })
     }
     if (b.dataset.libraryCompare) return showView('compare', { templateId: t.id })
-    if (b.dataset.libraryEdit && t.design) return showView('library',{designer:true,edit:t.id})
-    if (b.dataset.libraryEdit) return editDialog(state, t, sessions.some((s) => s.templateId === t.id))
+    if (b.dataset.libraryEdit) {
+      if (!t.design) return editRows(container, state, t, sessions.filter((s) => s.templateId === t.id).length)
+      const { editCourse } = await import('./designer.js')
+      if (container.isConnected) await editCourse(container, state, { t, all: templates }, () => showView('library'))
+      return
+    }
     if (b.dataset.libraryArchive) {
       if (!confirm(`从计划库删除「${t.name}」？所有学生的训练记录都会保留，可在「已归档」恢复计划。`)) return
       try { await state.db.revise('templates',t,{ ...t, archived: true, updatedAt: new Date().toISOString() }) }
