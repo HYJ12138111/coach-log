@@ -5,6 +5,9 @@ import { el, esc } from './dom.js'
 import { icon } from './visual.js'
 import { showView, toast } from './app.js'
 
+import { lapFields, lapResult } from './laps.js'
+import { isRun } from '../lib/splits.js'
+
 export function planTitle(t) {
   if (!t) return '未关联计划'
   return t.name + (t.supersededBy ? ' · 旧版 ' + summarizeReps(t.reps) : t.archived ? ' · 已归档' : '')
@@ -30,7 +33,7 @@ export function journal(all,templates,trash) {
         return `<li class="row" data-match="${esc([name,s.date,s.note,summarizeReps(s.reps.filter(kept))].join(' ').toLowerCase())}">
           <div class="grow"><small>${dateTime(s)} · ${count(s)} 组</small><h3>${esc(name)}</h3>
             <p class="muted small">${esc(s.note||summarizeReps(s.reps.filter(kept)))}</p></div>
-          ${trash?`<button class="btn small" data-restore="${esc(s.id)}">恢复</button>`:`<div class="journal-actions">${editButton(s)}
+          ${trash?`<button class="btn small" data-restore="${esc(s.id)}">恢复</button>`:`<div class="journal-actions">${s.templateId&&s.reps.some(isRun)?`<button class="btn small" data-inspect="${esc(s.id)}">分段对比</button>`:''}${editButton(s)}
             <button class="btn ghost small danger" data-trash-session="${esc(s.id)}">删除</button></div>`}
         </li>`
       }).join('')}</ul><button class="btn small" id="more-history" hidden>显示更多训练</button><p id="journal-none" hidden>没有匹配的训练。</p>`:
@@ -65,11 +68,12 @@ export function bindHistory(container,state,all,templates) {
     const b=e.target.closest('button')
     if(!b)return
     if(b.hasAttribute('data-trash'))return showView('overview',{trash:b.dataset.trash==='1',history:true})
-    const id=b.dataset.correct||b.dataset.trashSession||b.dataset.restore
+    const id=b.dataset.correct||b.dataset.trashSession||b.dataset.restore||b.dataset.inspect
     if(!id)return
     const s=all.find(x=>x.id===id)
     if(!s)return
     const name=planTitle(templates.get(s.templateId))
+    if(b.dataset.inspect)return showView('compare',{templateId:s.templateId,sessionId:s.id})
     if(b.dataset.correct)return editor(container,state,s,name)
     try {
       if(await changeStatus(state,s,name,!!b.dataset.restore)){
@@ -104,6 +108,7 @@ function repFields(r,i) {
         <div class="past-grid pair"><label>记录方式<select name="kind"><option value="timed">计时</option><option value="check">只记完成</option></select></label>
           <label>组备注<input name="note" value="${esc(r.note)}" maxlength="60"></label></div>
       </details>
+      ${lapFields(r)}
     </div></article>`)
   const field=k=>box.querySelector('[name='+k+']')
   field('kind').value=r.kind
@@ -167,7 +172,8 @@ function readRep(s,box,i,now) {
   }
   if(!kept(s.reps[i]))s=restoreRep(s,i,now)
   s=editRep(s,i,{kind,label,distanceM,restSec},now)
-  return updateRepResult(s,i,{timeSec,actualRestSec,done:kind==='check'?field('done').checked:timeSec!==null,
+  const result=lapResult(box,s.reps[i],timeSec)
+  return updateRepResult(s,i,{...result,actualRestSec,done:kind==='check'?field('done').checked:result.timeSec!==null,
     hrEnd:heart('hrEnd'),hrRecover:heart('hrRecover'),note:value('note')},now)
 }
 

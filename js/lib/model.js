@@ -67,7 +67,7 @@ function mapRep(session, index, fn, now) {
 
 export function updateRepResult(session, index, patch, now) {
   return mapRep(session, index, (r) => {
-    for (const k of ['timeSec', 'actualRestSec', 'hrEnd', 'hrRecover', 'done', 'note']) if (k in patch) r[k] = patch[k]
+    for (const k of ['timeSec', 'actualRestSec', 'hrEnd', 'hrRecover', 'done', 'note', 'laps']) if (k in patch) r[k] = patch[k]
     if ('timeSec' in patch && patch.timeSec != null) r.done = true
     return r
   }, now)

@@ -1,3 +1,4 @@
+import { mountSplits, preview } from './splits.js'
 import { restLabel, setHeading } from './sets.js'
 import { bindHistory, editButton, planTitle } from './history.js'
 import { sessionsFor } from '../lib/model.js'
@@ -99,6 +100,7 @@ export async function render(container, state, params = {}) {
       ${icon('compare')}<h2>${templateId?'还没练过这个计划':'还没有完成的训练课'}</h2>
       <p>完成跑课后，可以在这里对比每组用时、后程掉速和心率变化。</p><button class="btn primary">去记录 ${icon('arrow')}</button></section>`
     container.querySelector('.empty button').onclick=()=>showView('record')
+    preview(container)
     container.querySelector('#compare-plan')?.addEventListener('change', (e) => showView('compare', { templateId: e.target.value }))
     return
   }
@@ -116,6 +118,7 @@ export async function render(container, state, params = {}) {
   const complete=sets.filter(r=>r.done).length
   container.innerHTML = `
     ${title('COMPARE　 /　'+esc(student.name),'训练对比',picker)}
+    <section class="card splits"></section>
     <div class="row wrap recent-action"><p class="grow">最近一次　${esc(hist.at(-1).date)}</p>${editButton(hist.at(-1),'编辑本课')}</div>
     ${exerciseOnly?stats([['最近完成',complete+' / '+sets.length,'组'],['完成率',Math.round(complete/sets.length*100),'%'],['整课用时',showTime(recent.actual.elapsed)],['平均间歇',showTime(recent.actual.restAvg)]]):stats([['最近均时',dash(recent.avg,formatDuration)],['最近最快组',dash(recent.best,formatDuration)],['后程掉速',dash(recent.fade,signed)],['平均即刻心率',dash(recent.avgHrEnd),recent.avgHrEnd==null?'':'bpm']])}
     <section class="card match-panel"></section>
@@ -155,6 +158,7 @@ export async function render(container, state, params = {}) {
     for(const row of table.rows)for(let i=0;i<6;i++)row.deleteCell(4)
     table.nextElementSibling.textContent='完成率按已勾选的动作组数计算。未记录的用时和间歇显示为 —。'
   }
+  mountSplits(container.querySelector('.splits'),hist,done,templates,params.sessionId)
   renderMatch(container.querySelector('.match-panel'),hist,done,templates,params.sessionId,params.referenceId)
   container.querySelector('#compare-plan').addEventListener('change', (e) => showView('compare', { templateId: e.target.value }))
   container.addEventListener('click', (e) => {

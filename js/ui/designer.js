@@ -156,7 +156,7 @@ function openReady(root,state){
           :`<button class="blue" data-add-plan="${p.key}">加入计划库</button>`}</div></article>`)
     }
     dlg.innerHTML=`<header class="ds-line"><h2 class="spacer">现成计划</h2><button data-close aria-label="关闭">×</button></header>
-      <div class="ds-scroll"><p>按恢复期、过渡期、基础期的顺序接着练，同一时间只练一份。加入后每节课都能改。</p>${cards.join('')}
+      <div class="ds-scroll"><p>按恢复期、过渡期、基础期的顺序接着练，同一时间只练一份。加入后每节课都能改。只保存课表，不会生成训练记录。</p>${cards.join('')}
       <p>公里数是估算，实际强度看课程说明里的目标 RPE，或用<a href="#pace">配速计算</a>按近期成绩查。力量重量需要自己填。出现疼痛就停练，因伤病停训的先问过医生。</p></div>`
   }
   let busy=false

@@ -1,3 +1,4 @@
+import { lapFields, lapResult } from './laps.js'
 import { assignment, outline, withTargets } from './lesson.js'
 import { dashboard } from './dashboard.js'
 import { createWatch } from './stopwatch.js'
@@ -408,6 +409,7 @@ function finishResults(s) {
       <span>${i+1} · ${esc(r.label)}${r.exerciseType&&r.kind==='check'?'<small class="set-hint">'+(r.done?'已完成':'未勾选')+'</small>':''}${bigRest(active,active.indexOf(r))?'<small class="set-hint">大组间歇</small>':''}</span>
       <input aria-label="第${i+1}组实际用时" class="finish-time" placeholder="分:秒或秒" maxlength="14" value="${esc(formatDuration(r.timeSec))}">
       ${r===last?'<small>末组无间歇</small>':`<input aria-label="第${i+1}组实际间歇" class="finish-rest" placeholder="计划 ${esc(r.restSec)} 秒" maxlength="14" value="${esc(formatDuration(r.actualRestSec))}">`}
+      ${lapFields(r)}
     </div>`).join('')}
     <label>整课用时（含间歇，可选）<input id="finish-total" placeholder="留空时按完整分组和间歇合计" maxlength="14" value="${esc(formatDuration(s.elapsedSec))}"></label>
   </section>`
@@ -425,7 +427,8 @@ function readFinishResults(d,s,now) {
     const i=Number(row.dataset.resultIndex)
     const timeSec=read(row.querySelector('.finish-time'),'第'+(i+1)+'组用时')
     const actualRestSec=read(row.querySelector('.finish-rest'),'第'+(i+1)+'组间歇',true)
-    reps[i]={...reps[i],timeSec,actualRestSec,done:timeSec!==null||(reps[i].kind==='check'&&reps[i].done)}
+    const result=lapResult(row,reps[i],timeSec)
+    reps[i]={...reps[i],...result,actualRestSec,done:result.timeSec!==null||(reps[i].kind==='check'&&reps[i].done)}
   }
   return {...s,reps,elapsedSec:read(d.querySelector('#finish-total'),'整课用时'),updatedAt:now.toISOString()}
 }
@@ -523,7 +526,7 @@ async function finishDialog() {
     d.remove()
     clearDraft(session.id)
     toast('本课已保存')
-    await showView('compare', { templateId: session.templateId })
+    await showView('compare', { templateId: session.templateId, sessionId:session.id })
   })
   document.body.appendChild(d)
 }

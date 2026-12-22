@@ -1,4 +1,4 @@
-const RELEASE = '26'
+const RELEASE = '27'
 const CACHE_VERSION = 'coach-log-v' + RELEASE + '-navigation'
 const NAV_TIMEOUT_MS = 4000
 const PRECACHE = [
@@ -35,6 +35,11 @@ const PRECACHE = [
   './js/store/db.js',
   './js/ui/app.js',
   './js/ui/compare.js',
+  './js/lib/splits.js',
+  './js/ui/laps.js',
+  './js/ui/split-chart.js',
+  './js/ui/splits.js',
+  './splits.css',
   './js/ui/dom.js',
   './js/ui/library.js',
   './js/ui/strength.js',
