@@ -2,6 +2,7 @@ import {types,planType,preset,physicalButtons,openPhysical} from './physical.js'
 import {build,clock,days,starter,describe,fromRows} from '../lib/designer.js'
 import {validateBackup,mergeBackup} from '../lib/backup.js'
 import {createTemplate} from '../lib/model.js'
+import {readyPlans,planLessons,weeklyKm} from '../lib/plans.js'
 import {parseNarrative} from '../lib/narrative.js'
 import {courseChoices} from './courses.js'
 import {moves,plans} from '../lib/exercises.js'
@@ -43,7 +44,7 @@ export async function mount(root,state,params){
     const plans=[...new Set([plan,...items.map(t=>t.design.plan)])]
     box.innerHTML=`<div class="ds-line ds-top"><a href="#library">‹ 计划库</a><h1>设计训练</h1>
       <select aria-label="切换训练计划" id="ds-plan">${opts(plans,plan)}</select>
-      <button data-import>导入课表</button><input type="file" accept=".json,application/json" id="ds-file" hidden><button data-create>新建计划</button><button class="blue" data-day="0">＋ 训练课程</button></div>
+      <button data-ready>现成计划</button><button data-import>导入课表</button><input type="file" accept=".json,application/json" id="ds-file" hidden><button data-create>新建计划</button><button class="blue" data-day="0">＋ 训练课程</button></div>
       <div class="ds-line ds-week"><button data-week="-1" ${week===1?'disabled':''}>‹</button>
       <b>第 ${week} 周</b><button data-week="1" ${week===52?'disabled':''}>›</button>
       <span>${list.length} 节课</span><span class="spacer"></span>
@@ -58,7 +59,7 @@ export async function mount(root,state,params){
        <p>${esc(t.design.description===t.name?describe(t.design.steps):t.design.description)}</p>${bars(t.stats.bars)}</button>`).join('')}
        ${col.length?'':`<button class="ds-empty" data-day="${i}">＋ 添加</button>`}</section>`).join('')}
        <aside><header>周统计</header>${['time','km','load'].map(k=>`<div>${metrics[k]}<b>${display(k,total(list,k))}</b></div>`).join('')}</aside></div>
-      <div class="ds-note">${list.length?'点开课程可编辑、复制或开课。＋ 表示只统计已知时长，距离和负荷仅合计已填写或已导入的数值。':'点击任一天的 ＋ 安排训练，或选择「导入课表」打开本机文件。'}</div>`
+      <div class="ds-note">${list.length?'点开课程可编辑、复制或开课。＋ 表示只统计已知时长，距离和负荷仅合计已填写或已导入的数值。':'点击任一天的 ＋ 安排训练，或从「现成计划」加入一份排好的课表。也可以用「导入课表」打开本机文件。'}</div>`
   }
   draw()
   const open=(day,t=null)=>editor(root,state,{plan,week,day,t,all})
@@ -94,6 +95,7 @@ export async function mount(root,state,params){
     const b=e.target.closest('button')
     if(!b)return
     const a=b.dataset
+    if(a.ready!=null)return openReady(root,state)
     if(a.import!=null)return box.querySelector('#ds-file').click()
     if(a.open)return open(0,items.find(t=>t.id===a.open))
     if(a.day!=null)return open(+a.day)
@@ -130,6 +132,67 @@ export async function mount(root,state,params){
     }catch(err){toast(err.message)}
   }
   if(focus)open(0,focus)
+  else if(params.ready){
+    params.ready=false // do not reopen when the page redraws
+    openReady(root,state)
+  }
+}
+
+// Built-in plans are copied into the coach's own library, where every lesson stays editable.
+function openReady(root,state){
+  const dlg=el('<dialog class="ds ds-ready" aria-label="现成计划"></dialog>')
+  root.append(dlg)
+  dlg.onclose=()=>dlg.remove()
+  const saved=async name=>(await state.db.getAll('templates')).filter(t=>t.design?.plan===name)
+  async function draw(){
+    const cards=[]
+    for(const p of readyPlans){
+      const active=(await saved(p.name)).filter(t=>!t.archived).length
+      const lessons=planLessons(p),days=Math.max(...Array.from({length:p.weeks},(_,w)=>lessons.filter(t=>t.design.week===w+1).length))
+      cards.push(`<article><h3>${esc(p.name)}</h3><p><b>适合：</b>${esc(p.fit)}</p><p>${esc(p.about)}</p>
+        <p>共 ${lessons.length} 节课，每周最多练 ${days} 天</p>
+        <p>每周约 ${weeklyKm(lessons).join(' → ')} 公里</p>
+        <div class="ds-line">${active?`<button class="blue" data-view-plan="${p.key}">查看课表</button><button data-drop="${p.key}">从计划库移出</button>`
+          :`<button class="blue" data-add-plan="${p.key}">加入计划库</button>`}</div></article>`)
+    }
+    dlg.innerHTML=`<header class="ds-line"><h2 class="spacer">现成计划</h2><button data-close aria-label="关闭">×</button></header>
+      <div class="ds-scroll"><p>按恢复期、过渡期、基础期的顺序接着练，同一时间只练一份。加入后每节课都能改。</p>${cards.join('')}
+      <p>公里数是估算，实际强度看课程说明里的目标 RPE，或用<a href="#pace">配速计算</a>按近期成绩查。力量重量需要自己填。出现疼痛就停练，因伤病停训的先问过医生。</p></div>`
+  }
+  let busy=false
+  dlg.onclick=async e=>{
+    if(e.target.closest('a'))return dlg.close()
+    const b=e.target.closest('button')
+    if(!b||busy)return
+    const a=b.dataset
+    if(a.close!=null)return dlg.close()
+    const p=readyPlans.find(p=>p.key===(a.viewPlan||a.addPlan||a.drop))
+    if(!p)return
+    busy=true
+    try{
+      const now=new Date().toISOString()
+      if(a.drop){
+        const active=(await saved(p.name)).filter(t=>!t.archived)
+        if(!confirm('从计划库移出「'+p.name+'」的 '+active.length+' 节课？训练记录会保留，以后可以再加入。'))return
+        await state.db.importAll({templates:active.map(t=>({...t,archived:true,updatedAt:now}))})
+        dlg.close()
+        toast('已移出 '+active.length+' 节课')
+        return showView('library',{designer:true})
+      }
+      if(a.addPlan){
+        const local=await state.db.getAll('templates'),known=new Set(local.map(t=>t.id))
+        // Bring back edited copies as they were. Superseded versions stay in the archive.
+        const back=local.filter(t=>t.design?.plan===p.name&&t.archived&&!t.supersededBy).map(t=>({...t,archived:false,updatedAt:now}))
+        const fresh=planLessons(p).filter(t=>!known.has(t.id))
+        await state.db.importAll({templates:[...back,...fresh]})
+        toast('已加入 '+(back.length+fresh.length)+' 节课')
+      }
+      dlg.close()
+      await showView('library',{designer:true,plan:p.name,week:1})
+    }catch(err){toast(err.message)}
+    finally{busy=false}
+  }
+  draw().then(()=>dlg.showModal()).catch(err=>{dlg.remove();toast(err.message)})
 }
 
 function editor(root,state,{plan,week,day,t,all}){

@@ -129,7 +129,8 @@ export async function render(container, state, params = {}) {
       </form>
     </section>
     <div class="plan-search"><input id="plan-search" placeholder="搜索我的计划" aria-label="搜索我的计划" autocomplete="off" type="search">
-      <a href="#pace" class="btn">${icon('timer')}配速计算</a></div>
+      <a href="#pace" class="btn">${icon('timer')}配速计算</a>
+      <button type="button" class="btn" data-ready-plans>${icon('calendar')}现成计划</button></div>
     <div class="plans">
       ${templates.map((t) => {
         const i = info(t.id)
@@ -146,7 +147,7 @@ export async function render(container, state, params = {}) {
             <button class="btn small ghost" type="button" data-library-archive="${esc(t.id)}">删除</button>
           </div>
         </article>`
-      }).join('') || '<div class="card plan-empty"><h3>还没有跑步计划</h3><p class="muted">可以在上方新建，也可以从中长跑课程里选一节来编排。</p><button class="btn small soft" data-plan="courses">浏览中长跑课程 '+icon('arrow')+'</button></div>'}
+      }).join('') || '<div class="card plan-empty"><h3>还没有跑步计划</h3><p class="muted">可以在上方新建，也可以从中长跑课程里选一节来编排，或直接加入排好的多周计划。</p><button class="btn small primary" data-ready-plans>查看现成计划</button> <button class="btn small soft" data-plan="courses">浏览中长跑课程 '+icon('arrow')+'</button></div>'}
     </div><p class="empty" id="no-match" hidden>没有匹配的计划，请换个名称搜索。</p>
     ${archived.length?`<details class="card plan-archive"><summary>已归档 · 已删除计划（${archived.length}）</summary>
       ${archived.map(t=>`<div class="row"><div class="grow"><strong>${esc(t.name)}${t.supersededBy?' · 旧版':''}</strong>
@@ -187,6 +188,7 @@ export async function render(container, state, params = {}) {
   container.addEventListener('click', async (e) => {
     const b = e.target.closest('button')
     if (!b) return
+    if (b.dataset.readyPlans != null) return showView('library',{designer:true,ready:true})
     if (b.dataset.lesson) return openLesson(state,student,templates,b.dataset.lesson)
     if (b.dataset.restorePlan) {
       const old = archived.find(t=>t.id===b.dataset.restorePlan)

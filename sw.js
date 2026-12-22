@@ -1,4 +1,4 @@
-const RELEASE = '25'
+const RELEASE = '26'
 const CACHE_VERSION = 'coach-log-v' + RELEASE + '-navigation'
 const NAV_TIMEOUT_MS = 4000
 const PRECACHE = [
@@ -56,6 +56,7 @@ const PRECACHE = [
   './js/lib/sets.js',
   './js/ui/sets.js',
   './js/lib/designer.js',
+  './js/lib/plans.js',
   './js/ui/designer.js',
   './js/ui/step-editor.js',
   './designer.css',
