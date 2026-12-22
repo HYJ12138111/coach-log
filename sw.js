@@ -1,4 +1,4 @@
-const RELEASE = '29'
+const RELEASE = '30'
 const CACHE_VERSION = 'coach-log-v' + RELEASE + '-navigation'
 const NAV_TIMEOUT_MS = 4000
 const PRECACHE = [
@@ -74,6 +74,8 @@ const PRECACHE = [
   './js/ui/stopwatch.js',
   './field.css',
   './icons/field-track.svg',
+  './js/lib/adjust.js',
+  './js/ui/adjust.js',
   './js/ui/record.js',
   './js/ui/settings.js'
 ]

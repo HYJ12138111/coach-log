@@ -1,6 +1,7 @@
 import { demoLink } from './move-preview.js'
 import { lapFields, lapResult } from './laps.js'
-import { assignment, outline, withTargets } from './lesson.js'
+import { openAdjust } from './adjust.js'
+import { assignedSession, outline, withTargets } from './lesson.js'
 import { dashboard } from './dashboard.js'
 import { createWatch } from './stopwatch.js'
 import {physicalButtons,openPhysical} from './physical.js'
@@ -10,7 +11,7 @@ import { restLabel, setHeading } from './sets.js'
 import { bigRest } from '../lib/sets.js'
 import { openNarrative } from './narrative.js'
 import {
-  createTemplate, startSession, updateRepResult, editRep, addRep, removeRep, restoreRep,
+  createTemplate, updateRepResult, editRep, addRep, removeRep, restoreRep,
   listChanges, finishSession, saveAsNewTemplate, sessionsFor, sessionNumber, cleanRep
 } from '../lib/model.js'
 import { parseDuration, formatDuration, localTime, optionalTime } from '../lib/time.js'
@@ -114,8 +115,7 @@ async function renderStart(container, state, student) {
   const begin = async (template, extraReps = [], course=null) => {
     if (starting) return
     starting = true
-    let s = startSession({ student, template, now: now() })
-    if(template)s.cue=assignment(student,template.id)?.cue||''
+    let s = assignedSession(student,template,now())
     extraReps.forEach((r, i) => { s = addRep(s, r, i, now()) })
     if(course)s={...s,blankTitle:course.title,blankNotes:[course.description]}
     try{await state.db.put('sessions', s);await showView('record')}finally{starting=false}
@@ -221,14 +221,14 @@ function renderSession(kept = captureInputs(ctx.container)) {
       <div class="progress"><i style="width:${active.length?complete/active.length*100:0}%"></i></div>
       <div class="field-watch" hidden></div>
       ${active.length&&complete===active.length?`<button class="btn primary field-finish" data-finish-now>核对成绩并完成 ${icon('arrow')}</button>`:''}
-      ${changes.length ? `<p class="changes">${changes.map((c) => `<span class="chg">${esc(c)}</span>`).join(' ')}</p>` : ''}
+      <div class="row wrap live-entry"><button type="button" class="btn small grow adjust-trigger" data-action="adjust">${icon('settings')} 调整本课</button><button class="btn small" type="button" data-action="narrative">${icon('note')} 文字录入</button></div>
+      ${changes.length ? `<details class="changes"><summary>查看与原计划的 ${changes.length} 处差异</summary><p>${changes.map((c) => `<span class="chg">${esc(c)}</span>`).join(' ')}</p></details>` : ''}
       ${active.length?`<details class="ds-reference live-outline" ${ctx.outlineOpen?'open':''}>
         <summary>整堂教案 · ${active.length} 项${template?.design?' · '+esc(template.design.plan)+' 第 '+esc(template.design.week)+' 周':''}</summary>
         ${s.cue?'<p>'+esc(s.cue)+'</p>':''}
         ${outline(ctx.guidance)}
         ${template?.design?.description?'<p>'+esc(template.design.description)+'</p>':''}
-        ${template?.courseSet?'<p>'+esc(template.courseSet)+'</p>':''}</details>`:''}
-      <div class="row wrap live-entry"><span class="small muted grow">可一次填入整节课的成绩</span><button class="btn small" type="button" data-action="narrative">${icon('note')} 文字录入</button></div>
+        ${template?.courseSet?'<p>原计划 · '+esc(template.courseSet)+'</p>':''}</details>`:''}
       ${!s.templateId?`<div class="blank-mount"></div>
         ${s.blankNotes?.length?`<details class="ds-reference"><summary>编排时的训练要求</summary><p>${s.blankNotes.map(esc).join('<br>')}</p></details>`:''}
         ${s.reps.length?'<div class="drag-help">按住 ⠿ 拖动记录行排序</div>':''}`:''}
@@ -346,6 +346,23 @@ function onKeydown(e) {
   }, 30)
 }
 
+function adjustLive(){
+  const owner=ctx,{session,container,state}=owner
+  const invalid=container.querySelector('input.invalid')
+  if(invalid){invalid.focus();toast('请先修正标红的输入');return}
+  openAdjust({session,rows:owner.guidance,running:owner.watch.running(),accept:async({next,indexOf})=>{
+    if(ctx!==owner||!container.isConnected||session!==owner.session)throw Error('本课已变化，请重新打开调整')
+    const kept=captureInputs(container)
+    await state.db.revise('sessions',session,next)
+    if(ctx!==owner||!container.isConnected)return
+    owner.watch.rebase(next,indexOf)
+    if(owner.timer)owner.timer.index=indexOf(owner.timer.index)
+    owner.session=next
+    renderSession(kept)
+    toast('已调整本课，原计划保留')
+  }})
+}
+
 function editDialog(index) {
   const r = ctx.session.reps[index]
   const d = el(`<div class="dialog"><form class="card">
@@ -455,7 +472,7 @@ async function finishDialog() {
     ${matching.length?`<label>相同内容的计划<select id="finish-existing">${matching.map(t=>`<option value="${esc(t.id)}">计入「${esc(t.name)}」的对比</option>`).join('')}<option value="">另建计划</option></select></label>`:''}
     ${isNew ? `<div id="finish-new"><label class="row">计划名称 <input id="plan-name" class="grow" value="${esc(s.blankTitle||summarizeReps(s.reps))}" maxlength="80"></label>
       <p class="muted">这节课的内容会存进计划库，下次可直接调出。</p></div>` : ''}
-    ${changes.length ? `<p>本课有改动：${changes.map((c) => `<span class="chg">${esc(c)}</span>`).join(' ')}</p>
+    ${changes.length ? `<details class="changes"><summary>查看与原计划的 ${changes.length} 处差异</summary><p>${changes.map((c) => `<span class="chg">${esc(c)}</span>`).join(' ')}</p></details>
       <label class="row"><input type="radio" name="save-mode" value="minor" checked style="min-height:auto;width:22px;height:22px"> 保存为本课小改动（计划不变，仍计入「${esc(ctx.template.name)}」的对比）</label>
       <label class="row"><input type="radio" name="save-mode" value="new" style="min-height:auto;width:22px;height:22px"> 另存为新计划（大改，单独对比）</label>
       <label class="row">新计划名称 <input id="new-plan-name" class="grow" value="${esc(summarizeReps(s.reps.filter((r) => r.change !== 'removed')))}" maxlength="30"></label>` : ''}
@@ -609,6 +626,7 @@ function bindSession() {
     const stars = e.target.closest('[data-stars]')
     if (stars) { await save({ ...ctx.session, stars: Number(stars.dataset.stars), updatedAt: now().toISOString() }); return renderSession() }
     const a = e.target.closest('[data-action]')?.dataset.action
+    if (a === 'adjust') return adjustLive()
     if (a === 'add-rep') {
       const last = [...ctx.session.reps].reverse().find((r) => r.change !== 'removed')
       await save(addRep(ctx.session, last ? cleanRep(last) : DEFAULT_REP, ctx.session.reps.length, now()))
@@ -661,8 +679,7 @@ export async function render(container, state, params = {}) {
   if (!session && params.templateId) {
     const template = await state.db.get('templates', params.templateId)
     if (template) {
-      session = startSession({ student, template, now: now() })
-      session.cue=assignment(student,template.id)?.cue||''
+      session = assignedSession(student,template,now())
       await state.db.put('sessions', session)
     }
   }

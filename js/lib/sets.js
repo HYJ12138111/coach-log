@@ -17,7 +17,10 @@ export function blocks(rows){
 }
 
 export function bigRest(rows,i){
-  return !!rows[i]?.setNo&&!!rows[i+1]?.setNo&&rows[i].setNo!==rows[i+1].setNo
+  if(!rows[i]?.setNo||rows[i].change==='removed')return false
+  let j=i+1
+  while(rows[j]?.change==='removed')j++
+  return !!rows[j]?.setNo&&rows[i].setNo!==rows[j].setNo
 }
 
 export function restText(sec){

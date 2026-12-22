@@ -275,6 +275,7 @@ function editor(container,state,original,name) {
       await state.db.revise('sessions',original,s,template)
       dialog.close()
       if(!moved&&state.view==='compare')await showView('compare',{templateId:s.templateId,all:state.params.all,sessionId:s.id,referenceId:container.querySelector('#match-prior')?.value})
+      else if(state.view==='record')await showView('record',{day:s.date})
       else await showView('overview',{history:true})
       toast(moved?'本课已移到所选学生':'本课已更新')
     }catch(err){$('[role=alert]').textContent=err.message||'未能保存，请重试'}

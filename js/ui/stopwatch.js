@@ -140,5 +140,14 @@ export function createWatch(owner,save,startTimer,stopTimer,redraw) {
       if(running&&!nextMark)toast('已记入 '+formatDuration(elapsed))
     }
   }
-  return {mount,reset}
+  // The stopwatch continues while the coach changes the following work.
+  function rebase(next,indexOf){
+    if(!mark)return
+    const i=pending(next)
+    if(i<0||next.reps[i].kind!=='timed')return reset()
+    const row=identity(next,i)
+    if(mark.phase==='rest')set({...mark,row,prev:indexOf(mark.prev)})
+    else set({...mark,row})
+  }
+  return {mount,reset,rebase,running:()=>mark?.phase==='run'?pending(owner.session):-1}
 }

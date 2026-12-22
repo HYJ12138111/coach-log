@@ -5,16 +5,16 @@ import { formatDuration } from '../lib/time.js'
 export function restLabel(rows,i){
   const r=rows[i]
   if(!r.setNo)return '休'+r.restSec+'s'
-  if(i===rows.length-1)return '末趟'
+  if(!rows.slice(i+1).some(r=>r.change!=='removed'))return '末趟'
   return (bigRest(rows,i)?'大组间歇 ':'休 ')+restText(r.restSec)
 }
 
 export function setHeading(rows,i,results=false){
   const r=rows[i]
   if(!r.setNo||rows[i-1]?.setNo===r.setNo)return ''
-  const group=blocks(rows.slice(i))[0].rows
+  const group=blocks(rows.slice(i))[0].rows.filter(row=>row.change!=='removed')
   const times=group.map(x=>x.timeSec).filter(x=>x!=null)
-  const mean=results&&times.length===group.length?' · 平均 '+formatDuration(times.reduce((a,b)=>a+b,0)/times.length):''
+  const mean=results&&group.length&&times.length===group.length?' · 平均 '+formatDuration(times.reduce((a,b)=>a+b,0)/times.length):''
   return `<div class="set-heading">第 ${esc(r.setNo)} 大组 · ${group.length} 趟${mean}</div>`
 }
 

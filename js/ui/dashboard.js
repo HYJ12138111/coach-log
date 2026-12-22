@@ -1,3 +1,4 @@
+import { bindHistory, editButton } from './history.js'
 import { lessonCard, openLesson } from './lesson.js'
 import { localDate, localTime, formatDuration } from '../lib/time.js'
 import { summarizeReps } from '../lib/quickgen.js'
@@ -19,6 +20,10 @@ export function dashboard(state, student, mine, templates) {
   let pins = new Set()
   try { pins = new Set(JSON.parse(localStorage.getItem(key)) || []) } catch {}
   let week = 0, selected = null, onlyPins = false
+  if(state.params.day&&mine.some(s=>s.date===state.params.day)){
+    selected=state.params.day
+    week=Math.floor(Math.round((new Date(selected+'T12:00:00')-monday)/86400000)/7)
+  }
   const days = new Map()
   for (const s of mine.sort((a,b)=>String(b.startedAt).localeCompare(String(a.startedAt)))) {
     if (!days.has(s.date)) days.set(s.date, [])
@@ -54,9 +59,9 @@ export function dashboard(state, student, mine, templates) {
         ${detail.map(s=>{
           const reps=completed(s)
           const times=reps.filter(r=>r.timeSec!=null).map(r=>formatDuration(r.timeSec))
-          return `<button data-review="${esc(s.id)}"><span class="grow"><strong>${esc(names.get(s.templateId)||s.blankTitle||'训练课')}</strong>
+          return `<div class="day-review"><button data-review="${esc(s.id)}"><span class="grow"><strong>${esc(names.get(s.templateId)||s.blankTitle||'训练课')}</strong>
             <small>${localTime(new Date(s.startedAt))} · ${meters(reps)?km(meters(reps))+' km · ':''}${reps.length} 组完成${times.length?' · '+times.slice(0,3).join(' / ')+(times.length>3?' …':''):''}</small></span>
-            ${s.templateId?'对比':'历史'} ${icon('chevron')}</button>`
+            ${s.templateId?'对比':'历史'} ${icon('chevron')}</button>${editButton(s,'编辑')}</div>`
         }).join('')||'<small>当天还没有完成的训练</small>'}
       </div>`:''}`
   }
@@ -82,6 +87,7 @@ export function dashboard(state, student, mine, templates) {
   function mount(container) {
     const calendar=container.querySelector('.field-calendar')
     const plans=container.querySelector('.recent')
+    bindHistory(container,state,mine,new Map(templates.map(t=>[t.id,t])))
     renderWeek(calendar)
     renderPlans(plans)
     container.addEventListener('click',e=>{
@@ -90,7 +96,7 @@ export function dashboard(state, student, mine, templates) {
     })
     calendar.addEventListener('click',e=>{
       const b=e.target.closest('button')
-      if(!b||b.hasAttribute('data-lesson'))return
+      if(!b||b.hasAttribute('data-lesson')||b.hasAttribute('data-correct'))return
       const {week:delta,day,review}=b.dataset
       if(review){
         const s=mine.find(s=>s.id===review)
