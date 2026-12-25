@@ -1,5 +1,17 @@
 import { esc } from './dom.js'
 
+// A chart is drawn for the width it has, so its text keeps one size on every screen and in a fold opened later.
+export function fit(box,draw){
+  let last=0
+  const watch=new ResizeObserver(()=>{
+    if(!box.isConnected){watch.disconnect();return}
+    if(!box.clientWidth||box.clientWidth===last)return
+    last=box.clientWidth
+    draw(last,box)
+  })
+  watch.observe(box)
+}
+
 const colors=['#62758a','#8450a3','#b74518','#135cca']
 export function color(i,n){return colors[i+4-n]}
 const dash=['3 5','8 4','7 3 2 3','none']

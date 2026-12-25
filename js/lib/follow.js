@@ -12,6 +12,26 @@ export function latestPlan(id, all) {
   return t && !t.archived ? t.id : id
 }
 
+// How a plan went before, newest first. A plan edited after it was practised starts a new version,
+// so `old` holds the lessons of its earlier versions as long as the new one has none.
+// Cards ask this for every plan at every keystroke: group the lessons once per page.
+const grouped = new WeakMap()
+export function lastTimes(id, mine, all) {
+  let index = grouped.get(mine)
+  if (index?.all !== all) {
+    index = { all, own: new Map(), old: new Map() }
+    const newest = new Map(), add = (map, key, s) => map.has(key) ? map.get(key).push(s) : map.set(key, [s])
+    for (const s of mine.filter((x) => x.status === 'done').sort((a, b) => b.startedAt.localeCompare(a.startedAt))) {
+      if (!newest.has(s.templateId)) newest.set(s.templateId, latestPlan(s.templateId, all))
+      add(index.own, s.templateId, s)
+      if (newest.get(s.templateId) !== s.templateId) add(index.old, newest.get(s.templateId), s)
+    }
+    grouped.set(mine, index)
+  }
+  const own = index.own.get(id) || []
+  return { own, old: own.length ? [] : index.old.get(id) || [] }
+}
+
 // A lesson adjusted by hand keeps its own work. Only its links to the plan's reps are renewed.
 function relink(rows, reps) {
   const same = (a, b) => a.label === b.label && a.distanceM === b.distanceM && a.kind === b.kind && a.exerciseType === b.exerciseType

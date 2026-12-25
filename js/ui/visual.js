@@ -21,6 +21,10 @@ const paths={
  check:'M4 12l5 5 11-11',
  calendar:'M4 5h16v16H4z M4 10h16 M8 3v4 M16 3v4',
  heart:'M12 21 3 12A5.6 5.6 0 0 1 12 5a5.6 5.6 0 0 1 9 7z',
+ search:'M4 11a7 7 0 1 1 14 0 7 7 0 1 1-14 0 M16.5 16.5 21 21',
+ more:'M5 12h.01 M12 12h.01 M19 12h.01',
+ back:'M15 5l-7 7 7 7',
+ trash:'M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14',
  track:'M9 5h6a7 7 0 1 1 0 14H9A7 7 0 1 1 9 5ZM9 9h6a3 3 0 1 1 0 6H9a3 3 0 1 1 0-6Z'
 }
 export function icon(name){

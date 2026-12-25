@@ -12,7 +12,13 @@ export function lapFields(r){
     <p>依次填每公里用时，用空格或换行隔开。末段不足一公里可写 400m=1:58。实际用时留空时自动合计。</p>
     <textarea name="laps" aria-label="每公里实测用时" placeholder="5:18 5:12 5:09 400m=1:58" maxlength="3400">${esc(value)}</textarea></details>`
 }
-export function lapResult(box,r,timeSec){
+// A box that needs a look may sit in a fold inside another fold.
+export function reveal(field){
+  for(let box=field.closest('details');box;box=box.parentElement.closest('details'))box.open=true
+  field.focus()
+}
+// Throws with .field set to the box that is wrong.
+export function readLaps(box,r,timeSec){
   const field=box.querySelector('[name=laps]')
   if(!field||r.kind!=='timed')return {timeSec,laps:null}
   try{
@@ -24,9 +30,9 @@ export function lapResult(box,r,timeSec){
     if(Math.abs(timeSec-total)>Math.max(1,laps.length*.5))
       throw Error('分段合计 '+formatDuration(total)+'，与实际用时不符。请核对，或清空该组实际用时后自动合计。')
     return {timeSec,laps}
-  }catch(err){
-    field.closest('details').open=true
-    field.focus()
-    throw err
-  }
+  }catch(err){throw Object.assign(err,{field})}
+}
+export function lapResult(box,r,timeSec){
+  try{return readLaps(box,r,timeSec)}
+  catch(err){reveal(err.field);throw err}
 }

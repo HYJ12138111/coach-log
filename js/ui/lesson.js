@@ -1,15 +1,14 @@
 import { applyLesson, lessonRows } from '../lib/adjust.js'
-import { startSession } from '../lib/model.js'
+import { cleanRep, startSession } from '../lib/model.js'
 import { openAdjust } from './adjust.js'
 import { demoLink } from './move-preview.js'
 import { build } from '../lib/designer.js'
-import { esc, el } from './dom.js'
+import { esc, el, WEEKDAYS } from './dom.js'
 import { icon } from './visual.js'
+import { shortDate } from './plans.js'
 import { refresh, showView, toast } from './app.js'
 import { localDate, readable } from '../lib/time.js'
 import { restText } from '../lib/sets.js'
-import { editPlan, lineText } from '../lib/plan-edit.js'
-import { latestPlan } from '../lib/follow.js'
 
 const today = () => localDate(new Date())
 export const assignment = (student,id) => {
@@ -65,45 +64,36 @@ export function outline(reps) {
   return '<ol class="lesson-outline">'+steps.join('')+'</ol>'
 }
 
-// Sets stay sets, also when strength work follows the running.
-const inWords=reps=>editPlan({reps}).tree.filter(n=>n.name!=='恢复结束').map(lineText).join(' ＋ ')
-
-export function lessonCard(student,templates,mine,all=templates) {
-  const plan=student.lessons?.[today()]
-  const t=templates.find(x=>x.id===plan?.id)
-  const done=t&&mine.some(s=>s.date===today()&&latestPlan(s.templateId,all)===t.id)
-  const detail=t?(plan.cue||(Array.isArray(plan.rows)?inWords(plan.rows.filter(r=>r&&!r.skip)):t.design?.description)||inWords(t.reps)):
-    plan?'原计划已归档，请重新选课。':templates.length?'选一份课表，写下今天的要求。':'从已有课程选课，或自己编排。'
-  return `<section class="field-sky lesson-card" data-today="${today()}">
-    <div class="field-date">${today().slice(5).replace('-',' / ')}　${esc(student.name)} · ${done?'今日已练':plan?.rows?'今日教案 · 已调整':'今日教案'}</div>
-    <h1>${t?esc(t.name):'今天练什么？'}</h1>
-    <p>${esc(readable(detail))}</p>
-    <div class="row">
-      ${t?`<button class="btn primary" data-start-template="${esc(t.id)}">${icon('play')} ${done?'再练一次':'开始训练'}</button>`:''}
-      ${templates.length?`<button class="btn ${t?'':'primary'}" data-lesson="${esc(t?.id)}">${icon('record')} ${t?'看教案':'安排教案'}</button>`:''}
-      ${!t?'<a class="btn '+(templates.length?'':'primary')+'" href="#courses">选一堂课 '+icon('arrow')+'</a>':''}
-    </div></section>`
+// What a day really holds: the plan plus the changes made for that day only.
+export function dayReps(student,template,date){
+  const now=new Date()
+  return applyLesson(startSession({student,template,now}),student.lessons?.[date],now).reps
+    .filter(r=>r.change!=='removed').map(cleanRep)
 }
 
+const inDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return localDate(d)}
+
 export function openLesson(state,student,templates,id,date=today()) {
-  const d=el(`<dialog class="lesson-sheet" aria-label="训练教案"><form>
-    <header class="row"><h2 class="grow">${esc(student.name)} · 训练教案</h2><button type="button" data-close aria-label="关闭">${icon('close')}</button></header>
-    <div class="lesson-body">
-      <label>上课日期<input type="date" required value="${esc(date)}"></label>
-      <label>选用计划<select>${templates.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>
-      <div class="row lesson-tools">
-        <button class="btn small" type="button" data-edit-lesson>${icon('note')} 调整训练内容</button>
-        <button class="btn ghost small" type="button" data-reset-lesson hidden>恢复原计划</button>
+  const days=Array.from({length:7},(_,i)=>inDays(i))
+  const d=el(`<dialog class="sheet arrange-sheet" aria-labelledby="arrange-title"><form novalidate>
+    <header><h2 id="arrange-title">安排训练 <small>${esc(student.name)}</small></h2><button type="button" data-close aria-label="关闭">${icon('close')}</button></header>
+    <div class="sheet-body">
+      <div class="chips" role="group" aria-label="哪天练">
+        ${days.map((day,i)=>`<button type="button" class="chip${student.lessons?.[day]?' has':''}" data-date="${day}">${i?i===1?'明天':'周'+WEEKDAYS[new Date(day+'T12:00').getDay()]:'今天'}<small>${shortDate(day)}</small></button>`).join('')}
+        <label class="arrange-other">其他日期<input type="date" value="${esc(date)}"></label>
       </div>
-      <div class="lesson-preview"></div>
-      <label>本次要求<textarea placeholder="例如，前两趟控制节奏，最后一组提醒摆臂" maxlength="500"></textarea></label>
-      <small class="lesson-info"></small>
-      <button type="button" data-unplan hidden>取消这天的安排</button>
+      <label>练哪份计划<select>${templates.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>
+      <section><div class="lesson-preview"></div>
+        <div class="row wrap"><button class="btn small" type="button" data-edit-lesson>${icon('note')} 只改这天的内容</button>
+          <button class="btn small ghost" type="button" data-reset-lesson hidden>恢复原计划</button></div></section>
+      <label>本次要求<textarea rows="2" placeholder="例如：前两趟控制节奏，最后一组提醒摆臂" maxlength="500"></textarea></label>
+      <p class="muted lesson-info"></p>
     </div>
-    <footer class="row"><button class="btn grow" type="submit">保存安排</button><button class="btn primary grow" type="submit" name="start">保存并开课</button></footer>
+    <footer><p role="alert"></p><button type="button" class="btn ghost danger" data-unplan hidden>取消安排</button>
+      <button class="btn grow" type="submit" data-save>保存安排</button><button class="btn primary grow" type="submit" name="start">${icon('play')} 保存并开始</button></footer>
   </form></dialog>`)
   const $=q=>d.querySelector(q)
-  const dateField=$('input'), picker=$('select'), cue=$('textarea')
+  const dateField=$('input'), picker=$('select'), cue=$('textarea'), msg=$('[role=alert]')
   const drafts=new Map(),adjusted=new Map()
   function draftSession(){
     const now=new Date()
@@ -113,21 +103,25 @@ export function openLesson(state,student,templates,id,date=today()) {
   const current=()=>student.lessons?.[dateField.value]
   const chosen=()=>templates.find(t=>t.id===picker.value)
   const custom=()=>adjusted.has(key())?adjusted.get(key()):current()?.id===picker.value?current().rows:null
+  const named=plan=>templates.find(t=>t.id===plan.id)?.name||'已删除的计划'
   picker.value=id||current()?.id||templates[0].id
   cue.oninput=()=>drafts.set(key(),cue.value)
   function preview(){
     const plan=current()
     if(!chosen())picker.selectedIndex=0
     const t=chosen()
-    const match=plan?.id===t.id
+    const match=plan?.id===t.id, isToday=dateField.value===today()
     cue.value=drafts.get(key())??(match?plan.cue||'':'')
     const rows=custom()?draftSession().reps:t.reps
+    for(const b of d.querySelectorAll('[data-date]'))b.setAttribute('aria-pressed',b.dataset.date===dateField.value)
     $('[data-reset-lesson]').hidden=!custom()
     $('.lesson-preview').innerHTML=`${t.design?.description?'<p>'+esc(t.design.description)+'</p>':''}
-      ${outline(withTargets(rows,t))}${t.courseSet?'<details><summary>原课要求与强度</summary>'+esc(t.courseSet)+'</details>':''}`
-    $('[name=start]').hidden=dateField.value!==today()
+      ${outline(withTargets(rows,t))}${t.courseSet?'<details class="fold"><summary>原课要求与强度</summary><p>'+esc(t.courseSet)+'</p></details>':''}`
+    $('[name=start]').hidden=!isToday
+    $('[data-save]').classList.toggle('primary',!isToday)
     $('[data-unplan]').hidden=!match
-    $('.lesson-info').textContent=adjusted.has(key())?'已调整，点击下方保存后生效。':plan&&!match?'保存后将替换当天教案，训练记录保留。':'每天可安排一份教案，其他课程随时可加练。'
+    msg.textContent=''
+    $('.lesson-info').textContent=adjusted.has(key())?'内容改好了，保存后只对这天生效。':plan&&!match?'这天原来安排的是「'+named(plan)+'」，保存后换成这份。':''
   }
   $('[data-edit-lesson]').onclick=()=>{
     const session=draftSession()
@@ -138,22 +132,27 @@ export function openLesson(state,student,templates,id,date=today()) {
   }
   $('[data-reset-lesson]').onclick=()=>{adjusted.set(key(),null);preview()}
   dateField.onchange=()=>{if(current())picker.value=current().id;preview()}
+  $('.chips').onclick=e=>{
+    const day=e.target.closest('[data-date]')?.dataset.date
+    if(day){dateField.value=day;dateField.onchange()}
+  }
   picker.onchange=preview
-  const abandon=()=>!adjusted.size||confirm('放弃尚未保存的教案调整？')
+  const abandon=()=>!busy&&(!adjusted.size&&!drafts.size||confirm('放弃还没保存的改动？'))
   d.oncancel=e=>{if(!abandon())e.preventDefault()}
+  d.onclick=e=>{if(e.target===d&&abandon())d.close()}
   $('[data-close]').onclick=()=>{if(abandon())d.close()}
   let busy=false
   async function commit(start,remove=false){
-    if(busy||!dateField.value||!d.open)return
+    if(busy||!d.open)return
     const t=chosen(), date=dateField.value
+    if(!date){msg.textContent='请先选日期。';return}
     if(start&&(date!==today()||await state.db.activeSession(student.id))){
-      toast('请先结束当前训练，再开新课')
-      $('.lesson-info').textContent='已有进行中的训练。请先完成，或只保存教案。'
+      msg.textContent='有一节课还没下课。请先下课，或者只保存安排。'
       return
     }
     if(busy||!d.open)return
-    if(remove&&!confirm('取消当天教案？已有训练记录会保留。'))return
-    if(!remove&&current()&&current().id!==t.id&&!confirm('替换这天已有的教案？'))return
+    if(remove&&!confirm('取消这天的安排？训练记录会保留。'))return
+    if(!remove&&current()&&current().id!==t.id&&!confirm('这天已经安排了「'+named(current())+'」，换成「'+t.name+'」？'))return
     busy=true
     const lessons={...student.lessons}
     if(remove)delete lessons[date]
@@ -162,9 +161,9 @@ export function openLesson(state,student,templates,id,date=today()) {
       await state.db.revise('students',student,{...student,lessons,updatedAt:new Date().toISOString()})
       await refresh()
       d.close()
-      await showView('record',start?{templateId:t.id}:{})
-      if(!start)toast(remove?'已取消安排':date+' 教案已保存')
-    }catch(e){busy=false;$('.lesson-info').textContent=e.message}
+      await showView('record',start?{templateId:t.id}:{day:date})
+      if(!start)toast(remove?'已取消安排':'已安排到 '+(date===today()?'今天':shortDate(date)))
+    }catch(e){busy=false;msg.textContent=e.message}
   }
   $('[data-unplan]').onclick=()=>commit(false,true)
   $('form').onsubmit=e=>{e.preventDefault();commit(e.submitter?.name==='start')}

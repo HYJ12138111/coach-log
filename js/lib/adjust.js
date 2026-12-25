@@ -95,6 +95,26 @@ export function reviseSession(session,edits,extra,now){
   return {next,indexOf:old=>mapping.indexOf(old)}
 }
 
+// More work at the end of a lesson. Its sets count on from those already there.
+export function appendRows(session,rows,now){
+  if(!rows.length)throw Error('还没有要加的内容')
+  return reviseSession(session,[],rows,now).next
+}
+
+// Change the order of a lesson without a plan. A long recovery belongs at the set boundary,
+// even when its rep moves. null: there is nothing to move.
+export function moveRep(session,from,to,now){
+  if(from===to||!session.reps[from]||!session.reps[to])return null
+  const order=session.reps.map((_,i)=>i)
+  order.splice(to,0,...order.splice(from,1))
+  const reps=order.map((old,i)=>{
+    const {setNo,...rep}=session.reps[old],slot=session.reps[i]
+    if(!setNo&&!slot.setNo)return session.reps[old]
+    return {...rep,restSec:slot.restSec,...(slot.setNo?{setNo:slot.setNo}:{})}
+  })
+  return {next:{...session,reps,updatedAt:now.toISOString()},indexOf:old=>order.indexOf(old)}
+}
+
 // Persist only the plan changes with a dated lesson. Never copy results between sessions.
 export function lessonRows(session){
   return session.reps.map(r=>({...cleanRep(r),origin:r.origin,...(r.change==='removed'?{skip:true}:{})}))

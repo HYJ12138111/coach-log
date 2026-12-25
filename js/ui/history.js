@@ -1,4 +1,5 @@
 import { addRep, editRep, removeRep, restoreRep, updateRepResult, cleanRep, saveAsNewTemplate } from '../lib/model.js'
+import { resultText } from '../lib/stats.js'
 import { formatDuration, readable, optionalTime, localTime, localDate } from '../lib/time.js'
 import { summarizeReps, parseDistance } from '../lib/quickgen.js'
 import { el, esc } from './dom.js'
@@ -13,36 +14,41 @@ export function planTitle(t) {
   return t.name + (t.supersededBy ? ' · 旧版 ' + summarizeReps(t.reps) : t.archived ? ' · 已归档' : '')
 }
 
+// 成绩 has two pages.
+export const resultsHead = page => `<div class="page-head"><h1>成绩</h1><nav class="tabs" aria-label="成绩">${
+  [['compare','看进步'],['overview','训练记录']].map(([id,name])=>`<a href="#${id}"${id===page?' aria-current="page"':''}>${name}</a>`).join('')}</nav></div>`
+
 const kept = r => r.change !== 'removed'
 const count = s => s.reps.filter(kept).length
-const dateTime = s => esc(s.date) + '　' + localTime(new Date(s.startedAt))
 export const editButton = (s,label='编辑') =>
   `<button class="btn small" data-correct="${esc(s.id)}">${icon('note')}${label}</button>`
 
+// Every lesson, newest first. One without a plan has nothing to be held against, so it only opens for changes.
 export function journal(all,templates,trash) {
   const rows = all.filter(s=>s.status==='done'||s.status==='deleted').sort((a,b)=>b.startedAt.localeCompare(a.startedAt))
-  const deleted = rows.filter(s=>s.status==='deleted')
+  const deleted = rows.filter(s=>s.status==='deleted').length
   const list = rows.filter(s=>s.status===(trash?'deleted':'done'))
-  return `<section class="card journal" id="journal">
-    <div class="row wrap"><h2 class="grow">${trash?'回收站':'训练历史'} <small>${list.length} 节</small></h2>
-      <button class="btn small ghost" data-trash="${trash?'0':'1'}">${trash?'返回历史':'回收站（'+deleted.length+'）'}</button></div>
-    ${trash?'<p class="muted small">已删除的课不参与统计。恢复后会回到原来的日期和计划。</p>':''}
-    ${list.length?`<input type="search" id="journal-filter" placeholder="搜索计划、日期或备注" aria-label="搜索训练历史">
-      <ul class="list">${list.map(s=>{
-        const name=planTitle(templates.get(s.templateId))
-        return `<li class="row" data-match="${esc([name,s.date,s.note,summarizeReps(s.reps.filter(kept))].join(' ').toLowerCase())}">
-          <div class="grow"><small>${dateTime(s)} · ${count(s)} 组</small><h3>${esc(name)}</h3>
-            <p class="muted small">${esc(s.note||readable(summarizeReps(s.reps.filter(kept))))}</p></div>
-          ${trash?`<button class="btn small" data-restore="${esc(s.id)}">恢复</button>`:`<div class="journal-actions">${s.templateId&&s.reps.some(isRun)?`<button class="btn small" data-inspect="${esc(s.id)}">分段对比</button>`:''}${editButton(s)}
-            <button class="btn ghost small danger" data-trash-session="${esc(s.id)}">删除</button></div>`}
-        </li>`
-      }).join('')}</ul><button class="btn small" id="more-history" hidden>显示更多训练</button><p id="journal-none" hidden>没有匹配的训练。</p>`:
-      `<p class="muted">${trash?'回收站为空。':'还没有完成的训练。'}</p>`}
+  const item = s=>{
+    const name=s.templateId?planTitle(templates.get(s.templateId)):s.blankTitle||'没有计划的一课',what=readable(summarizeReps(s.reps.filter(kept)))
+    const text=`<time>${esc(s.date.slice(5).replace('-','/'))}<small>${esc(localTime(new Date(s.startedAt)))}</small></time>
+      <span><b>${esc(name)}</b><span>${esc(resultText(s))}</span>${name===what?'':`<small>${esc(what)}</small>`}${s.note?`<small class="jr-note">${esc(s.note)}</small>`:''}</span>`
+    return `<li data-match="${esc([name,s.date,s.date.replaceAll('-','/'),s.note,what].join(' ').toLowerCase())}">
+      ${!trash&&s.templateId?`<button type="button" class="jr-open" data-inspect="${esc(s.id)}">${text}${icon('arrow')}</button>`:`<div class="jr-open">${text}</div>`}
+      ${trash?`<button type="button" class="btn small" data-restore="${esc(s.id)}">恢复</button>`:`${editButton(s,'修改')}
+        <button type="button" class="btn small danger" data-trash-session="${esc(s.id)}" aria-label="删除 ${esc(s.date)} ${esc(name)}">${icon('trash')}</button>`}</li>`
+  }
+  return `<section class="rs-box journal" id="journal">
+    <div class="rs-top"><h2>${trash?'回收站':'全部训练'} <small>${list.length} 节</small></h2>
+      ${trash||deleted?`<button type="button" class="btn small" data-trash="${trash?'0':'1'}">${trash?'返回记录':`${icon('trash')} 回收站（${deleted}）`}</button>`:''}</div>
+    ${trash?'<p class="muted">删除的课不计入成绩。恢复后回到原来的日期和计划。</p>':''}
+    ${list.length?`${list.length>5?'<input type="search" id="journal-filter" placeholder="搜索计划、日期或备注" aria-label="搜索训练记录">':''}
+      <ul class="jr-list">${list.map(item).join('')}</ul><button type="button" class="btn" id="more-history" hidden>显示更多</button><p class="muted" id="journal-none" hidden>没有匹配的训练。</p>`:
+      `<p class="muted">${trash?'回收站是空的。':'还没有上过课。'}</p>`}
   </section>`
 }
 
 async function changeStatus(state,s,name,restore=false) {
-  if (!restore && !confirm(`删除 ${s.date} 的「${name}」？只移除这一节，可在「总览 → 回收站」恢复。`)) return false
+  if (!restore && !confirm(`删除 ${s.date} 的「${name}」？只移除这一节，可在「成绩 → 训练记录 → 回收站」恢复。`)) return false
   const updatedAt=new Date().toISOString()
   await state.db.revise('sessions',s,{...s,status:restore?'done':'deleted',updatedAt})
   return true
@@ -50,18 +56,19 @@ async function changeStatus(state,s,name,restore=false) {
 
 export function bindHistory(container,state,all,templates) {
   const filter=container.querySelector('#journal-filter')
-  if(filter){
+  {
     const more=container.querySelector('#more-history')
-    let limit=5
+    let limit=8
     function filterRows(){
-      const key=filter.value.trim().toLowerCase()
+      const key=filter?.value.trim().toLowerCase()||''
       let matches=0
       for(const row of container.querySelectorAll('#journal [data-match]'))row.hidden=!row.dataset.match.includes(key)||++matches>limit
+      if(!more)return
       container.querySelector('#journal-none').hidden=matches>0
       more.hidden=matches<=limit
     }
-    more.onclick=()=>{limit+=15;filterRows()}
-    filter.oninput=()=>{limit=5;filterRows()}
+    if(more)more.onclick=()=>{limit+=20;filterRows()}
+    if(filter)filter.oninput=()=>{limit=8;filterRows()}
     filterRows()
   }
   container.addEventListener('click',async e=>{
@@ -90,7 +97,7 @@ const options=(n,v)=>'<option value="">未评</option>'+Array.from({length:n},(_
 function repFields(r,i) {
   const box=el(`<article class="past-rep">
     <div class="row"><b class="grow">${r.setNo?`第 ${esc(r.setNo)} 大组 · 第 ${i+1} 趟`:`第 ${i+1} 组`}</b>
-      <button type="button" class="btn ghost small" data-skip></button></div>
+      <button type="button" class="btn small" data-skip></button></div>
     <div class="past-fields">
       <div class="past-grid result-fields">
         <label>实际用时<input name="time" value="${esc(formatDuration(r.timeSec))}" placeholder="分:秒或秒" maxlength="14"></label>
@@ -99,7 +106,7 @@ function repFields(r,i) {
         <label>休息末心率<input name="hrRecover" value="${esc(r.hrRecover)}" inputmode="numeric" maxlength="3"></label>
       </div>
       <label class="row check-result"><input type="checkbox" name="done" ${r.done?'checked':''}> 已完成</label>
-      <details ${r.note?'open':''}><summary>${esc(readable(r.label))} · 休 ${esc(r.restSec)} 秒（计划）· 编辑组内容和备注</summary>
+      <details ${r.note?'open':''}><summary>${esc(readable(r.label))} · 休 ${esc(r.restSec)} 秒（计划）· 改内容和备注</summary>
         <div class="past-grid">
           <label>内容<input name="label" value="${esc(r.label)}" maxlength="60"></label>
           <label>距离（米）<input name="distance" value="${esc(r.distanceM)}" inputmode="numeric"></label>
@@ -128,7 +135,7 @@ function repFields(r,i) {
   field('distance').oninput=()=>{
     if(parseDistance(field('label').value)&&field('distance').value)field('label').value=field('distance').value+'m'
   }
-  box.oninput=()=>{box.querySelector('summary').textContent=field('label').value+' · 休 '+field('rest').value+' 秒 · 编辑组内容和备注'}
+  box.oninput=()=>{box.querySelector('summary').textContent=field('label').value+' · 休 '+field('rest').value+' 秒 · 改内容和备注'}
   sync()
   return box
 }
@@ -180,11 +187,10 @@ function readRep(s,box,i,now) {
 function editor(container,state,original,name) {
   if (container.querySelector('.correction[open]'))return
   const students=state.students.filter(s=>!s.archived||s.id===original.studentId)
-  const dialog=el(`<dialog class="correction" aria-labelledby="correct-title">
+  const dialog=el(`<dialog class="sheet correction" aria-labelledby="correct-title">
     <form novalidate>
-      <header><div class="row"><h2 class="grow" id="correct-title">编辑训练记录</h2><button type="button" class="btn ghost small" data-cancel>取消</button></div>
-        <p>${esc(name)} · 仅修改本次</p></header>
-      <div class="correction-body">
+      <header><h2 id="correct-title">修改训练记录<small>${esc(name)}</small></h2><button type="button" data-cancel aria-label="关闭">${icon('close')}</button></header>
+      <div class="sheet-body">
         <div class="past-grid pair">
           <label>训练日期<input type="date" id="past-date" value="${esc(original.date)}"></label>
           <label>学生<select id="past-student">${students.map(s=>`<option value="${esc(s.id)}" ${s.id===original.studentId?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
@@ -192,19 +198,17 @@ function editor(container,state,original,name) {
         <label>整课用时（含间歇，可选）<input id="past-total" value="${esc(formatDuration(original.elapsedSec))}" placeholder="留空时按完整分组和间歇合计" maxlength="14"></label>
         <div id="past-reps"></div>
         <button type="button" class="btn small" data-add>${icon('plus')} 加一组</button>
-        <p class="small muted">改动距离、间歇或组数后，原计划保持不变。原计划的均时只统计符合计划的计时组。</p>
+        <p class="small muted">只改这一次的记录，计划不会变。改过内容或加的组不计入平均。</p>
         <div class="past-grid pair">
-          <label>训练强度 RPE<select id="past-rpe">${options(10,original.rpe)}</select></label>
+          <label>强度 RPE<select id="past-rpe">${options(10,original.rpe)}</select></label>
           <label>状态（1–5 星）<select id="past-stars">${options(5,original.stars)}</select></label>
         </div>
         <label>本课备注<textarea id="past-note" maxlength="500">${esc(original.note)}</textarea></label>
         <label class="row"><input type="checkbox" id="past-fork"> 将本次训练归入新计划，单独对比</label>
         <label hidden id="fork-label">新计划名称<input id="past-plan" maxlength="40" placeholder="输入新计划名"></label>
       </div>
-      <footer><div role="alert"></div><div class="row">
-        <button type="button" class="btn ghost danger" data-remove>删除本课</button>
-        <span class="grow"></span><button type="submit" class="btn primary">保存修改</button>
-      </div></footer>
+      <footer><button type="button" class="btn danger" data-remove>删除本课</button><div role="alert" class="grow"></div>
+        <button type="submit" class="btn primary">保存修改</button></footer>
     </form></dialog>`)
   const $=sel=>dialog.querySelector(sel)
   const list=$('#past-reps')

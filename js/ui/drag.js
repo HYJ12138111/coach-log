@@ -7,8 +7,7 @@ export function bindDrag(root,selector,{label,target,drop}){
     e.preventDefault()
     active=true
     const host=root.closest('dialog')||document.body
-    const scroll=grip.closest('.ds-scroll,.pe-body')
-    const header=grip.closest('.live')?.querySelector('.session-head')
+    const scroll=grip.closest('.lv-scroll,.ds-scroll,.pe-body')
     const startX=e.clientX,startY=e.clientY
     const listeners=new AbortController()
     let x=startX,y=startY,ghost,hit,frame
@@ -24,7 +23,7 @@ export function bindDrag(root,selector,{label,target,drop}){
     function tick(){
       if(!root.isConnected||!grip.isConnected)return end()
       const bounds=scroll?.getBoundingClientRect()
-      const top=bounds?.top??header?.getBoundingClientRect().bottom??68
+      const top=bounds?.top??68
       const bottom=bounds?.bottom??innerHeight-(innerWidth<=700?68:0)
       const dy=y<top+44?-12:y>bottom-44?12:0
       if(dy){(scroll||window).scrollBy(0,dy);locate()}

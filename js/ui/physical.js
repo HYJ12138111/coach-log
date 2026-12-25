@@ -30,16 +30,16 @@ export function openPhysical(index,submit,accept){
   let tab=+index,custom=false,busy=false
   const choices=options.map(o=>o[0].i)
   const lists=new Map()
-  const dlg=el(`<dialog class="phys-picker" aria-label="选择身体练习或力量训练"><form>
-    <header><div class="row"><h2 class="grow">选择训练内容</h2><button type="button" data-close aria-label="关闭">×</button></div>
-    <div class="phys-tabs">${types.map((t,i)=>`<button type="button" data-tab="${i}">${icon(i?'weight':'person')} ${t}</button>`).join('')}</div></header>
-    <div class="phys-body">
-      <div class="phys-source"><label class="grow">训练组合<select aria-label="训练组合"></select></label><button type="button" data-custom>自选动作</button></div>
+  const dlg=el(`<dialog class="sheet phys-picker" aria-label="选择身体练习或力量训练"><form>
+    <header><h2>选择训练内容</h2><button type="button" data-close aria-label="关闭">${icon('close')}</button></header>
+    <div class="sheet-body phys-body">
+      <div class="tabs">${types.map((t,i)=>`<button type="button" data-tab="${i}">${icon(i?'weight':'person')} ${t}</button>`).join('')}</div>
+      <div class="phys-source"><label class="grow"><span>训练组合</span><select aria-label="训练组合"></select></label><button type="button" class="btn" data-custom>自选动作</button></div>
       <div class="phys-pick" hidden><input type="search" aria-label="搜索动作" placeholder="搜动作、肌群、器材"><div class="phys-found"></div></div>
       <p class="phys-intro"></p>
       <div class="phys-list"></div>
     </div>
-    <footer><div role="alert"></div><div class="row"><div class="grow"><b></b><small>每项末组后，按该项间歇换动作</small></div><button type="submit" class="btn primary">${submit}</button></div></footer>
+    <footer><div class="grow"><b></b><small>每项最后一组后，按该项间歇换动作</small><div role="alert"></div></div><button type="submit" class="btn primary">${submit}</button></footer>
     </form></dialog>`)
   const $=q=>dlg.querySelector(q)
   const rows=()=>{

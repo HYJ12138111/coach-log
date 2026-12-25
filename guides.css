@@ -9,7 +9,7 @@
 .run-guide :is(summary,.search,.search label,.results,.search button,#guide,.tags,.zl,.pb,.g,.calc label){display:flex;align-items:center}
 .run-guide nav{position:sticky;top:var(--top);z-index:2;background:var(--bg);border-bottom:1px solid var(--line);margin:-6px 0 var(--gap)}
 .run-guide nav .in{display:flex;gap:28px}
-.run-guide nav button{border-radius:0;min-height:46px;color:var(--muted);font-weight:600;border-bottom:3px solid transparent}
+.run-guide nav button{border-radius:0;min-width:44px;min-height:46px;color:var(--muted);font-weight:600;border-bottom:3px solid transparent}
 .run-guide nav button.on{color:var(--accent);border-color:var(--accent)}
 .run-guide .course-plan{margin-block:12px 2px}
 .run-guide .out .row{align-items:start}
@@ -54,12 +54,12 @@
 .run-guide .tools+.tools{margin-top:12px}
 .run-guide .lbl{font-size:14px;color:var(--muted);padding-top:6px}
 .run-guide .tools>span+span,.run-guide .pb,.run-guide .zl,.run-guide .tags{display:flex;flex-wrap:wrap;gap:6px}
-.run-guide .chip,.run-guide .pb button{border-radius:8px;background:var(--soft);padding:5px 12px;min-height:38px;font-size:14px}
+.run-guide .chip,.run-guide .pb button{flex-direction:row;border:0;border-radius:8px;background:var(--soft);padding:5px 12px;min-width:44px;min-height:44px;font-size:14px}
 .run-guide .chip.on,.run-guide .pb button.on{background:var(--accent);color:white}
 .run-guide .chip .n{margin-left:6px;font-size:12px;opacity:.85}
 .run-guide .results{gap:16px;min-height:40px;margin-bottom:-6px}
 .run-guide .results h2{font-size:18px}
-.run-guide .results button{font-size:14px;min-height:40px;color:var(--accent)}
+.run-guide .results button{font-size:14px;min-height:44px;color:var(--accent)}
 .run-guide #guide{margin-left:auto;color:var(--muted);gap:4px}
 .run-guide .zl{font-size:13px;gap:6px 16px}
 .run-guide .zl i,.run-guide .g i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
@@ -110,7 +110,7 @@ body:has(.run-guide dialog[open]){overflow:hidden}
 .run-guide .modal li{margin-block:3px}
 .run-guide .box,.run-guide .modal .how{padding:10px 14px;background:#eaf3ff;border-left:3px solid var(--acc);border-radius:5px}
 .run-guide .modal .how{background:var(--soft);border-color:var(--accent);padding-left:32px}
-.run-guide .close{position:sticky;float:right;margin-left:-40px;top:12px;background:var(--chip);color:var(--ink);border-radius:50%;width:40px;height:40px;font-size:24px;line-height:1}
+.run-guide .close{position:sticky;float:right;margin-left:-44px;top:12px;background:var(--chip);color:var(--ink);border-radius:50%;width:44px;height:44px;font-size:24px;line-height:1}
 @media(max-width:950px){
   .run-guide #lib{display:flex;flex-direction:column;gap:12px}
   .run-guide .calc,.run-guide.technique .calc{grid-template-columns:1fr}
@@ -165,13 +165,14 @@ body:has(.run-guide dialog[open]){overflow:hidden}
 .run-guide .drill-stage{margin-top:14px}
 .drill-heading{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:14px;background:#f2f8fa}
 .drill-heading div{display:flex;gap:3px}
-.drill-heading button{padding:5px 9px;min-height:36px;font-size:14px;background:white;color:var(--accent);font-weight:600}
+.drill-heading button{padding:5px 9px;min-width:44px;min-height:44px;font-size:14px;background:white;color:var(--accent);font-weight:600}
 .drill-heading button[aria-pressed=true]{background:var(--accent);color:white}
 .drill-time{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
 .drill-stage .st-art{flex:none}
 .drill-stage .st-art canvas{height:clamp(215px,31vh,365px)}
 .drill-stage .st-art.st-large canvas{height:clamp(320px,55vh,600px)}
-.drill-stage .st-scrub input{min-height:40px}
+.drill-stage .st-scrub input{min-height:44px}
+.drill-stage :is(.st-orbit,.st-phases) button{min-width:44px;min-height:44px}
 .drill-stage .drill-context{font-size:13px;color:var(--muted);padding:0 12px 10px}
 .drill-stage .st-force{min-height:0}
 @media(max-width:500px){
@@ -179,14 +180,13 @@ body:has(.run-guide dialog[open]){overflow:hidden}
   .drill-heading div{order:2;width:100%}
   .drill-heading div button{flex:1}
   .drill-stage .st-art canvas{height:clamp(180px,26vh,268px)}
-  .drill-stage .st-orbit button{font-size:13px;padding:4px 6px;min-width:36px}
+  .drill-stage .st-orbit button{font-size:13px;padding:4px 6px}
   .drill-stage .st-phases{padding:6px 4px 0;gap:3px}
   .drill-stage .st-phases button{font-size:13px;padding:3px 6px}
   .drill-stage .st-force{font-size:14px;padding:8px 10px}
 }
 
 /* Athlete results and course split tables */
-.plan-search .btn{flex:none;padding-inline:12px}
 .run-guide.courses,.run-guide .split-board{scroll-margin-top:calc(var(--top) + 54px)}
 .run-guide #preview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .run-guide .assistant>summary strong,.run-guide .expand{flex:none}
@@ -195,7 +195,7 @@ body:has(.run-guide dialog[open]){overflow:hidden}
 #pace-save{font-size:13px}
 .pace-layout{margin:16px 0;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:24px}
 .pace-modes{display:flex;background:var(--soft);padding:3px;border-radius:10px}
-.pace-modes button{flex:1;font-weight:600;font-size:15px;min-height:42px;color:var(--muted)}
+.pace-modes button{flex:1;font-weight:600;font-size:15px;min-height:44px;color:var(--muted)}
 .pace-modes [aria-pressed=true]{color:white;background:var(--accent)}
 #pace-panel p,#asr{margin:8px 0 12px;color:var(--muted);font-size:14px;line-height:1.6}
 #asr{padding-left:18px}
@@ -222,7 +222,7 @@ body:has(.run-guide dialog[open]){overflow:hidden}
 .race-bands b{color:#164992;text-align:right}
 .race-bands button:active{background:#d6eaff}
 .split-board{background:var(--soft);font-weight:600;color:var(--navy)}
-.split-board select{min-height:42px}
+.split-board select{min-height:44px}
 .split-times{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr));gap:6px;margin-top:10px}
 .split-times>div{padding:7px 4px;text-align:center;background:white;border:1px solid var(--line);border-radius:8px}
 .split-times small,.split-times b{display:block;font-size:13px}

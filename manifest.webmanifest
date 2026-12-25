@@ -6,7 +6,7 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f3f6f7",
+  "background_color": "#f1f6ff",
   "theme_color": "#ffffff",
   "icons": [
     { "src": "icons/lanes-180.png", "sizes": "180x180", "type": "image/png" },

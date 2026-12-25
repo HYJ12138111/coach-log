@@ -1,0 +1,55 @@
+/* 下课: what is needed to save is in sight, the rest is folded. */
+@media(min-width:701px){.closing{width:min(720px,94vw)}}
+.closing h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+.closing h3 small{font-weight:500}
+.closing-result{display:grid;gap:6px;padding:14px 18px 16px;border-radius:16px;background:var(--bg)}
+.closing-result small{overflow-wrap:anywhere}
+.closing-result div{display:grid;gap:10px}
+.closing-result p{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
+.closing-result b{font-size:28px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+.closing-result em{font-style:normal;font-weight:700;color:var(--warn)}
+.closing-gain{font-size:18px;font-weight:700;color:var(--ok)}
+.closing-gain.slower{color:var(--warn)}
+
+.closing-rpe{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px}
+.closing-rpe .chip{min-width:0;min-height:56px;padding:0;font-size:20px}
+.closing-two{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 22px}
+.closing-stars{display:flex}
+.closing-stars button{width:54px;height:56px;font-size:36px;line-height:1;color:white;-webkit-text-stroke:1.5px var(--muted)}
+.closing-stars :is([aria-pressed=true],:has(~[aria-pressed=true])){color:var(--accent);-webkit-text-stroke-color:var(--accent)}
+#closing-note{min-height:56px;height:56px;max-height:220px;border-radius:13px;resize:none}
+
+.closing .fold{border-top:1px solid var(--line);padding-top:4px;margin-bottom:-10px}
+.closing-plan summary span{display:grid;min-width:0}
+.closing-plan summary b{color:var(--ink);font-size:16px;overflow-wrap:anywhere}
+.closing-plan summary small{font-weight:500}
+.closing-plan summary i{margin-left:auto;font-style:normal;white-space:nowrap}
+.closing-plan summary:after{margin-left:0}
+.closing-plan[open] summary small{display:none}
+.closing-changes{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.closing-choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:10px;margin-bottom:12px}
+.closing-choice label{display:flex;align-items:center;gap:12px;min-height:62px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;cursor:pointer}
+.closing-choice label:has(:checked){border-color:var(--accent);background:var(--tint)}
+.closing-choice input{width:22px;min-height:22px;flex:none;margin:0;accent-color:var(--accent)}
+.closing-choice span{display:grid;min-width:0;overflow-wrap:anywhere}
+.closing-name{display:grid;gap:5px;font-size:14px;color:var(--muted);margin-bottom:14px}
+.closing-name input{width:100%;color:var(--ink)}
+
+.closing-rep{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,150px));align-items:center;gap:8px 10px;padding:5px 0}
+.closing-cols{padding-bottom:0}
+.closing-rep>span{font-weight:650;overflow-wrap:anywhere}
+.closing-rep>span small{display:block;font-weight:500}
+.closing-rep input{width:100%;padding-inline:10px}
+.closing-more>.closing-name{margin-top:12px}
+.closing .invalid{border-color:var(--bad);background:#fff3ef}
+
+.closing footer{flex-wrap:wrap}
+.closing footer p{flex:1 0 100%}
+.closing footer p:empty{display:none}
+.closing footer .btn:not(.primary){min-height:58px}
+@media(max-width:700px){
+ .closing-rpe{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .closing-rpe .chip{min-height:50px}
+ .closing-two{grid-template-columns:minmax(0,1fr)}
+ .closing-rep{grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,1.05fr))}
+}

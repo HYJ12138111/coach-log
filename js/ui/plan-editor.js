@@ -66,13 +66,13 @@ export function saveHint(count, changed, renamed) {
 
 /* Shared editor. The caller owns saving; this owns what the lesson looks like.
    save(kind, name) may throw: the message is shown and the editor stays open. */
-export function openPlanEditor(host, { title, name, nameMax = 30, plan, fresh = false, settings = '', settingsLabel = () => '', actions = [], running = true,
+export function openPlanEditor(host, { title, name, nameMax = 30, plan, fresh = false, settings = '', settingsTitle = '更多设置', settingsLabel = () => '', actions = [], running = true,
   exerciseType, stats, hint, getText, readText, addSteps, bind, save }) {
   const dlg = el(`<dialog class="pe" aria-label="${esc(title)}"><form novalidate>
     <header><h2>${esc(title)}</h2><input id="pe-name" aria-label="计划名称" maxlength="${nameMax}" value="${esc(name)}" autocomplete="off">
       <button type="button" data-close aria-label="关闭">${icon('close')}</button></header>
-    <div class="pe-body">
-      ${settings ? `<details class="pe-settings"${fresh ? ' open' : ''}><summary>更多设置<small></small></summary><div>${settings}</div></details>` : ''}
+    <div class="pe-body" tabindex="-1" autofocus>
+      ${settings ? `<details class="pe-settings"${fresh ? ' open' : ''}><summary>${settingsTitle}<small></small></summary><div>${settings}</div></details>` : ''}
       <section class="pe-edit" aria-label="训练内容">
         <div class="pe-cards"></div>
         <div class="pe-add"></div>
@@ -173,11 +173,12 @@ export function openPlanEditor(host, { title, name, nameMax = 30, plan, fresh = 
     let total = '', error = [...bad.values()][0]?.message || ''
     try { total = result().info } catch (e) { error ||= e.message }
     $('.pe-total').textContent = total
-    $('.pe-mini').innerHTML = `<b>${esc(total || '有内容要核对')}</b>${changes.length ? `<span>改了 ${changes.length} 处</span>` : ''}`
+    $('.pe-mini').innerHTML = `<b>${esc(total || (plan.tree.length ? '有内容要核对' : '还没有训练内容'))}</b>${changes.length ? `<span>改了 ${changes.length} 处</span>` : ''}`
     $('.pe-hint').textContent = hint ? hint(plan.changed(), $('#pe-name').value.trim()) : ''
     $('.pe-settings small')?.replaceChildren(settingsLabel(dlg))
     blocked = error
-    say(error)
+    // A new plan starts without content. The empty list says so, no need for an error yet.
+    say(fresh && !plan.tree.length ? '' : error)
     if ($('[data-reset]')) $('[data-reset]').disabled = !plan.changed() && !bad.size
   }
   function say(message) {
@@ -281,6 +282,6 @@ export function openPlanEditor(host, { title, name, nameMax = 30, plan, fresh = 
   host.append(dlg)
   draw()
   dlg.showModal()
-  $('.pe-body').focus?.()
+  $('.pe-body').focus() // not the name box, which would bring up the keyboard
   return dlg
 }

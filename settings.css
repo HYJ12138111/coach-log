@@ -1,0 +1,32 @@
+/* 设置: one clean page on the first visit, later three blocks. */
+.setup-first{justify-self:center;width:min(460px,100%);display:grid;justify-items:center;gap:14px;text-align:center;padding-top:clamp(8px,6vh,72px)}
+.setup-first img{border-radius:20px}
+.setup-first>p{font-size:17px;line-height:1.7;color:var(--muted);text-wrap:pretty}
+.setup-first>small{color:var(--muted);line-height:1.6}
+.setup-first .card{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:10px}
+.setup-first input{min-height:58px;font-size:19px;border-radius:15px;text-align:center}
+
+.setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:start}
+.setup>.card{border-radius:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.setup :is(h2,h3){margin:0}
+.setup p{line-height:1.7}
+.setup-about{grid-column:1/-1}
+#student-list{list-style:none;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#student-list li{display:flex;align-items:center;gap:10px;padding:0;border:0}
+#student-list i{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:var(--me-soft);color:var(--me);font-weight:750;font-style:normal}
+#student-list input{flex:1;min-width:0;border-color:var(--line);background:white;font-weight:650;font-size:17px}
+#student-list small{flex:none}
+.setup-away i,.setup-away input{opacity:.6}
+.setup-people form{display:flex;gap:10px}
+.setup-people form input{flex:1;min-width:0}
+.setup-me{display:flex;align-items:center;gap:12px;color:var(--muted)}
+.setup-me select{flex:1;min-width:0;color:var(--ink)}
+.setup-last{padding:11px 14px;border-radius:12px;background:var(--bg);display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
+.setup-last.late{background:#fff6e9;color:var(--warn)}
+.setup-do{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.setup-do .primary{grid-column:1/-1}
+:is(.setup-first,.setup) [role=status]:empty{display:none}
+:is(.setup-first,.setup) [role=status]{color:var(--ink);font-weight:650;font-size:16px}
+.setup-about ol{margin:0;padding:0 0 0 1.4em;display:grid;gap:7px}
+.setup-about a{display:inline-flex;align-items:center;min-height:44px;margin-left:12px}
+@media(max-width:900px){.setup{grid-template-columns:minmax(0,1fr)}}

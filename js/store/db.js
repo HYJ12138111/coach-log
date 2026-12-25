@@ -47,6 +47,18 @@ function wrap(idb) {
       tx.objectStore('sessions').add(session)
       await done(tx)
     },
+    // One lesson at a time: returns the one already running, or stores and returns the new one.
+    async begin(session) {
+      const tx = idb.transaction('sessions', 'readwrite'), all = tx.objectStore('sessions')
+      let running = null
+      const read = all.index('byStudent').getAll(session.studentId)
+      read.onsuccess = () => {
+        running = read.result.filter((s) => s.status === 'active').sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1))[0] || null
+        if (!running) all.add(session)
+      }
+      await done(tx)
+      return running || session
+    },
     // Commit a correction and any new plan together. A second tab must not
     // silently overwrite a newer edit or restore a deleted entry.
     async revise(name, previous, next, newTemplate = null) {

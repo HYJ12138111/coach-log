@@ -87,7 +87,7 @@ export function renderStrength(root,student,previewMove=null) {
   if(previewMove)root.insertAdjacentHTML('beforeend','<section class="st"><div class="st-pane"></div></section>')
   else root.insertAdjacentHTML('beforeend',`
     <section class="st">
-      <div class="st-intro"><div><div class="kicker">STRENGTH　 /　中长跑</div><h1>力量训练库</h1></div>
+      <div class="st-intro">
       <button class="btn small" id="st-browse">全部 ${total} 项</button>
       <select aria-label="训练阶段和专项组合" id="st-plan">
         <optgroup label="哑铃、弹力带、瑜伽垫与低栏">${fieldPlans.map(([name],i)=>`<option value="${fieldStart+i}">${name}</option>`).join('')}</optgroup>
