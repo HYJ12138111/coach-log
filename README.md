@@ -2,7 +2,7 @@
 
 教练在操场用 iPad 记录学生训练：选一份计划或现场写一份，逐组记下用时和心率，下课时选强度和状态，再看同一份计划比以前快了多少。**不需要联网，也不需要账号**，数据只保存在这台 iPad 上。
 
-源代码与测试在私有仓库 miniprogram-2 的 `coach-log/` 目录；本仓库只放发布用的网页文件。
+源代码、测试和发布用的网页都在这个仓库：改完推到 `main`，网页自动更新。
 
 ## 一、在 iPad 上安装（只做一次）
 
@@ -70,7 +70,7 @@ npm test             # 逻辑测试（node --test）
 npm run e2e          # 浏览器测试（Playwright Chromium，iPad 和手机尺寸）；只跑一项：npm run e2e -- closing
 ```
 
-本地预览：在 `coach-log/` 目录里起任意一个静态服务器，例如 `npx serve .`，然后打开 `http://localhost:端口/`。
+本地预览：在仓库目录里起任意一个静态服务器，例如 `npx serve .`，然后打开 `http://localhost:端口/`。
 
 发布时递增 `sw.js` 的 `RELEASE`，同步更新 `index.html` 的版本号、资源参数和 importmap、`start.html` 的目标版本及 `js/ui/settings.js` 中的版本说明。旧缓存会自动清理，无需手写名单。`npm test` 会检查这几处版本号是否一致，并检查每个 JS 模块都已写进 importmap。
 
@@ -78,13 +78,8 @@ npm run e2e          # 浏览器测试（Playwright Chromium，iPad 和手机尺
 
 新增或删除文件时，要同步更新 `sw.js` 里的 `PRECACHE` 列表。`npm test` 会检查这个列表是否和实际文件一致。
 
-## 五、发布到 GitHub Pages（需要教练本人操作）
+## 五、发布
 
-小程序所在的仓库是私有的，所以单独新建一个**公开**仓库来放网页：
-
-1. 在 GitHub 新建一个公开仓库，例如 `coach-log`。
-2. 把 `coach-log/` 里的文件复制进去，**不要**复制 `node_modules/`、`tests/`、`scripts/`、`package.json`、`package-lock.json`。
-3. 打开仓库的 Settings → Pages，Source 选 `Deploy from a branch`，分支选 `main`，目录选 `/ (root)`，然后保存。
-4. 几分钟后，网址是 `https://<你的用户名>.github.io/coach-log/`。用 iPad 上的 Safari 打开，然后按第一节安装。
+GitHub Pages 从 `main` 分支的根目录发布，推送后几分钟生效。仓库名和网址不要改：iPad 主屏幕上的应用靠这个网址更新，也靠它找到本机记录。
 
 公开的只有网页代码，训练数据只在 iPad 本地，不会上传。github.io 在国内有时访问较慢，但只有首次安装和更新版本时需要联网。
